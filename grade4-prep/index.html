@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reef School</title>
+<meta name="claude:search" content="A calm, daily learning app that gets a child ready for Grade 4: phonics, sight words, read-along stories, maths and science, with a turtle teacher who reads everything aloud. Each finished lesson adds a sea creature to an underwater reef. Includes a parent corner with progress, a five-week plan and settings. Like a homeschool tutor or reading program.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e6f7f6,#0a2230);--ink:light-dark(#0c2a38,#e6f5f6);--soft:light-dark(#4c6a76,#9fbfc8);
+--card:light-dark(#ffffff,#123447);--line:light-dark(#c9e6e6,#24506a);
+--sea:#0b8fa3;--deep:light-dark(#075e74,#5fd0dc);--coral:#ff6b57;--sand:light-dark(#f7e7c4,#3d3524);--ok:#1f9d6b;--warn:#c9741c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 Andika,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Andika,sans-serif;font-weight:600;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:clamp(24px,3.6vw,34px)}h3{font-size:22px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:16px;min-height:48px;padding:10px 20px;background:var(--card);border:2px solid var(--line);font-weight:700}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:4px solid var(--coral);outline-offset:2px}
+button.go{background:var(--sea);border-color:var(--sea);color:#fff}
+button.big{font-size:24px;padding:16px 34px;min-height:64px;border-radius:22px}
+button.ghost{background:transparent}
+button:disabled{opacity:.45;cursor:default}
+input,textarea,select{font-size:18px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);width:100%}
+textarea{min-height:120px;font-size:24px;line-height:1.5}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.card{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:22px}
+.muted{color:var(--soft)}
+.small{font-size:15px}
+header.top{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--deep);color:#fff}
+:root[data-theme=dark] header.top{color:#05222c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) header.top{color:#05222c}}
+header.top b{font-family:Fredoka,sans-serif;font-size:22px}
+header.top button{background:rgba(255,255,255,.18);border-color:transparent;color:inherit;min-height:44px;padding:6px 14px}
+.reef{display:block;width:100%;height:auto;border-radius:0 0 28px 28px}
+.sched{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.sched div{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 12px;font-size:16px}
+.sched div b{display:block;font-size:18px}
+.sched .now{border-color:var(--sea);box-shadow:0 0 0 3px color-mix(in srgb,var(--sea) 30%,transparent)}
+.sched .done{opacity:.55;text-decoration:line-through}
+.bar{height:14px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sea);border-radius:9px}
+.stage{max-width:860px;margin:0 auto;padding:18px 16px 40px;text-align:center}
+.word{font-size:clamp(44px,9vw,84px);font-weight:700;letter-spacing:.04em;line-height:1.1;margin:10px 0}
+.words{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0}
+.words button{font-size:28px;min-width:120px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px auto;max-width:720px}
+.choices button{font-size:26px;min-height:76px}
+.choices button.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.choices button.wrong{border-color:var(--warn);opacity:.6}
+.say{display:inline-flex;align-items:center;gap:8px}
+.say svg,button>svg{width:26px;height:26px;vertical-align:middle;margin-inline-end:6px}
+.passage{text-align:left;font-size:clamp(24px,3.4vw,30px);line-height:1.9;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px 26px;margin:14px 0;word-spacing:.12em}
+.passage span.w{cursor:pointer;border-radius:6px;padding:0 2px}
+.passage span.w:hover{background:color-mix(in srgb,var(--sea) 18%,transparent)}
+.passage .s.on{background:color-mix(in srgb,#ffd84d 45%,transparent);border-radius:8px}
+.passage span.hit{color:var(--ok);font-weight:700}
+.passage span.miss{text-decoration:underline wavy var(--warn) 2px;text-underline-offset:6px}
+.slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+.slots span{width:62px;height:72px;border-bottom:5px solid var(--sea);font-size:46px;font-weight:700;display:flex;align-items:end;justify-content:center}
+.tiles{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.tiles button{width:72px;height:72px;font-size:36px;padding:0}
+.pad{display:grid;grid-template-columns:repeat(3,84px);gap:10px;justify-content:center;margin:12px 0}
+.pad button{font-size:30px;min-height:68px;padding:0}
+.ans{font-size:52px;font-weight:700;min-height:76px;min-width:200px;display:inline-block;border-bottom:5px solid var(--sea);padding:0 14px}
+.feedback{min-height:40px;font-size:24px;font-weight:700;margin:8px 0}
+.feedback.good{color:var(--ok)}.feedback.try{color:var(--warn)}
+.mathq{font-size:clamp(28px,4.6vw,40px);font-weight:700;margin:8px 0}
+.vis{display:flex;justify-content:center;margin:10px 0}
+.vis svg{max-width:100%;height:auto}
+.col{display:inline-grid;font-size:48px;font-weight:700;text-align:right;line-height:1.15;font-variant-numeric:tabular-nums;border-bottom:4px solid currentColor;padding:0 10px}
+.pv{display:flex;gap:10px;justify-content:center}
+.pv div{border:2px solid var(--line);border-radius:12px;padding:6px 14px;background:var(--card)}
+.pv b{display:block;font-size:42px}
+.lessonbar{display:flex;gap:10px;align-items:center;padding:10px 16px;background:var(--card);border-bottom:2px solid var(--line);position:sticky;top:0;z-index:5}
+.lessonbar .bar{flex:1}
+.ring{width:220px;height:220px;margin:12px auto}
+.faces{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.faces button{display:flex;flex-direction:column;align-items:center;width:140px;padding:12px}
+.faces svg{width:80px;height:80px}
+.stars{color:#e8a400;font-weight:700}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
+.tabs button.on{background:var(--sea);color:#fff;border-color:var(--sea)}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.skill{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:16px;margin:6px 0}
+.modal{position:fixed;inset:0;background:rgba(5,30,40,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal .card{max-width:460px;width:100%}
+.teacher{display:flex;gap:12px;align-items:center;justify-content:center;text-align:left;margin:6px auto 12px;max-width:720px}
+.teacher svg{flex:none;width:74px;height:74px}
+.bubble{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:12px 18px;font-size:21px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.calm *{animation:none!important;transition:none!important}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.bob{animation:bob 4s ease-in-out infinite}
+@media(max-width:600px){body{font-size:17px}.pad{grid-template-columns:repeat(3,72px)}.tiles button{width:60px;height:60px}.slots span{width:48px}}
+</style>
+</head>
+<body>
+<div id="app"><div class="stage"><h1>Reef School</h1><p>Getting your lesson ready…</p></div></div>
+<div id="modal"></div>
+<script>
+(()=>{"use strict";
+/* ---------------- content ---------------- */
+const START = new Date(2026, 11, 13); // Sunday 13 Dec 2026, Day 1
+const SCHOOL = new Date(2027, 0, 17);
+
+const PH = [
+ ["Short a","The letter a says /a/ like in apple.",["cat","map","bag","fan","hat","jam","van","cap","ram","pan"]],
+ ["Short i and o","i says /i/ like in insect. o says /o/ like in octopus.",["pig","sit","fin","lip","dog","hot","top","box","log","pot"]],
+ ["Short e and u","e says /e/ like in egg. u says /u/ like in umbrella.",["bed","net","hen","leg","sun","bus","cup","mud","rug","bun"]],
+ ["Blends at the start","Two letters side by side. We hear both sounds: f-r makes fr.",["frog","crab","swim","stop","flag","drum","snap","plum","grin","slip"]],
+ ["Blends at the end","Two sounds at the end of a word: s-t makes st, n-d makes nd.",["fast","hand","jump","tent","milk","desk","lamp","nest","sand","belt"]],
+ ["sh and ch","s and h together say /sh/ like a quiet finger on lips. c and h say /ch/ like a train.",["ship","fish","shop","dish","chip","chin","lunch","much","shell","chest"]],
+ ["th, wh and ck","th: put your tongue between your teeth. wh says /w/. ck says /k/ at the end of short words.",["this","that","bath","with","when","what","duck","sock","back","kick"]],
+ ["ng and nk","ng rings like a bell: ring. nk ends with a little k: pink.",["ring","sing","long","king","bank","pink","sink","think","swing","trunk"]],
+ ["Magic e: a_e and i_e","A silent e at the end makes the vowel say its name. cap becomes cape. kit becomes kite.",["cake","make","wave","gate","lake","bike","kite","time","line","smile"]],
+ ["Magic e: o_e and u_e","The magic e makes o say its name in home, and u say its name in cube.",["home","bone","rope","nose","stone","cube","tube","cute","huge","flute"]],
+ ["ai and ay","ai and ay both say the long a sound. ai is in the middle, ay is at the end.",["rain","tail","wait","paint","snail","day","play","stay","tray","spray"]],
+ ["ee and ea","ee and ea both say the long e sound, like in tree and sea.",["tree","feet","green","sleep","sheep","sea","eat","beach","read","leaf"]],
+ ["oa and ow","oa and ow can both say the long o sound, like in boat and snow.",["boat","coat","road","soap","goat","snow","grow","slow","bowl","show"]],
+ ["ar and or","ar says /ar/ like in car. or says /or/ like in fork.",["car","star","farm","shark","park","fork","corn","storm","short","horse"]],
+ ["er, ir and ur","er, ir and ur all make the same sound, like in her, bird and turn.",["her","fern","bird","girl","shirt","first","turn","burn","surf","hurt"]],
+ ["oo, ou and ow","oo says /oo/ in moon, or a short /oo/ in book. ou and ow can say /ow/ like in cloud and cow.",["moon","food","pool","book","look","out","cloud","house","cow","down"]],
+ ["Two-syllable words","Long words have parts called syllables. Clap them: rab-bit, sun-set.",["rabbit","sunset","picnic","basket","kitten","dolphin","insect","garden","napkin","magnet"]],
+ ["Endings -ing and -ed","-ing means it is happening now. -ed means it already happened.",["jumping","playing","fishing","helped","jumped","played","swimming","running","hoped","smiled"]],
+ ["Endings -s, -es, -er, -est","-s or -es means more than one. -er means more. -est means the most.",["cats","boxes","dishes","faster","fastest","taller","tallest","bigger","biggest","wishes"]],
+ ["Starts un- and re-","un- means not: unhappy is not happy. re- means again: redo is do again.",["undo","unhappy","unlock","unpack","untie","redo","replay","retell","refill","rewrite"]],
+ ["Soft c and soft g","When c or g comes before e, i or y, they often go soft: c says /s/ in city, g says /j/ in giant.",["city","face","ice","rice","nice","giant","gem","page","cage","large"]],
+ ["Endings -le and -y","-le at the end sounds like /ul/: ap-ple. y at the end of a long word says /ee/: hap-py.",["apple","table","little","bottle","candle","happy","sunny","funny","baby","puppy"]],
+ ["Compound words","Two small words join to make one big word: sun + fish = sunfish.",["sunfish","seashell","starfish","rainbow","football","bedroom","sunlight","seaweed","raincoat","homework"]],
+ ["Contractions","Two words squeeze together. A mark called an apostrophe takes the place of missing letters: do not becomes don't.",["can't","don't","it's","I'm","didn't","isn't","we're","you're","that's","let's"]],
+ ["Big review","Today we mix all the sounds we learned. You know so many now!",["shark","rainbow","turtle","beach","smiling","unpack","giant","boat","thinking","island"]]
+];
+
+const SW = [["because","would","could","should"],["there","their","where","were"],["said","again","any","many"],["people","water","words","only"],["before","after","every","very"],["always","around","found","together"],["does","done","goes","know"],["laugh","light","right","eight"],["thought","through","though","enough"],["friend","school","house","which"],["answer","earth","learn","early"],["sure","sugar","whose","busy"],["great","move","two","four"],["once","upon","other","mother"],["brother","father","half","both"],["own","show","below","follow"],["different","important","picture","question"],["country","island","ocean","minute"],["morning","evening","beautiful","special"],["began","carry","ready","until"],["heard","almost","among","wild"],["believe","piece","guess","build"],["either","already","against","often"],["listen","watch","change","answer"],["because","friend","beautiful","thought"]];
+
+// {N} = child's name
+const ST = [
+ ["{N} and the Cat","{N} has a cat. The cat is fat and tan. The cat naps on a mat. A man has a big van. The van is red. The cat sat in the van! The man ran to get the cat. {N} had a big laugh. Bad cat!",[["What colour is the van?","red","tan","blue"],["Where does the cat nap?","on a mat","in a box","on a bed"],["Who ran to get the cat?","the man","the cat","the dog"]]],
+ ["Bob and the Pot","Bob is a big dog. Bob digs in the hot sand. He got a pot! The pot had a lid. Bob did not stop. He dug and dug. Then Bob sat on a log. Mom said, 'Bob, you are a mess!' Bob is a hot, happy dog.",[["Where did Bob dig?","in the hot sand","in a box","in the sea"],["What did Bob find?","a pot","a bone","a hat"],["Where did Bob sit?","on a log","on a bed","in a bus"]]],
+ ["Fun in the Sun","Ten hens sit in the sun. The sun is hot. A red hen runs to the mud. She gets mud on her legs. Gus the pup runs up. He jumps in the mud as well! The hen and the pup are a mess. Mum gets a tub. Rub, rub, rub. Now they are wet and clean.",[["How many hens sit in the sun?","ten","two","six"],["Who jumps in the mud?","Gus the pup","the cat","Mum"],["What did Mum get?","a tub","a cup","a bus"]]],
+ ["The Crab and the Frog","A crab sat on a flat black rock. A green frog hops up. 'Can I swim with you?' asks the frog. 'Yes!' says the crab. Splash! They swim and swim. Then the crab stops. 'I am glad you are my friend,' says the crab. The frog grins.",[["What colour was the rock?","black","red","white"],["What did they do together?","swim","sleep","eat"],["How did the frog feel at the end?","happy","sad","angry"]]],
+ ["The Best Nest","A bird wants to make a nest. It must be soft. The bird finds damp sand. No, sand is not good. It finds a stick. No, it is too stiff. Then it finds soft grass and string. 'This is the best!' The bird sits in its nest. It rests at last.",[["What did the bird want to make?","a nest","a tent","a desk"],["Why was the stick not good?","it was too stiff","it was too red","it was too soft"],["What did the bird use in the end?","soft grass and string","sand","rocks"]]],
+ ["The Fish Shop","{N} and Dad go to the fish shop. The shop has lots of fresh fish. 'Which fish shall we get?' asks Dad. {N} picks a big tuna. 'Chop, chop!' says the man in the shop. At home, Dad makes fish and chips for lunch. 'Yum! This is so much fun,' says {N}.",[["Where did they go?","the fish shop","the beach","school"],["Which fish did {N} pick?","a big tuna","a shark","a small crab"],["What did Dad make for lunch?","fish and chips","cake","soup"]]],
+ ["The Duck and the Sock","There was a white duck on the dock. 'What is that?' said Tom. The duck had a black sock in its beak! A thick, wet, black sock. 'That is my sock!' said Tom. The duck ran off. Then the duck came back with the other sock. Tom said thank you.",[["What colour was the duck?","white","black","green"],["What did the duck have in its beak?","a sock","a fish","a hat"],["What did the duck bring back?","the other sock","a shell","a cake"]]],
+ ["The King's Ring","The king had a pink ring. He put it by the sink. Then he went to sing a long song. When he got back, the ring was gone! 'Think, think,' said the king. A bird sat on the window. It had the pink ring! The king laughed. 'You can keep it for one day,' he said.",[["What colour was the ring?","pink","gold","blue"],["Where did the king put it?","by the sink","in a box","on his bed"],["Who had the ring?","a bird","a frog","the queen"]]],
+ ["The Kite by the Lake","It is a fine day. {N} takes a kite to the lake. The wind is strong. The kite goes up and up. It is a big white kite with a smile on it. Then {N} sees a cake at the gate. Time to go home and eat cake! What a nice day.",[["Where did {N} take the kite?","to the lake","to school","to the shop"],["What was on the kite?","a smile","a fish","a star"],["What did {N} see at the gate?","a cake","a bike","a dog"]]],
+ ["The Stone Home","A crab lives in a hole under a stone. It is a cute home. One day a huge wave comes. The wave rolls the stone away! The crab has no home. It hides in a tube on the sand. Then it finds a shell. The shell is a perfect home. The crab is safe at last.",[["Where did the crab live first?","under a stone","in a tree","in a boat"],["What rolled the stone away?","a huge wave","a dog","a boy"],["What is the crab's new home?","a shell","a tube","a box"]]],
+ ["A Rainy Day","It is a rainy day. {N} wants to play on the beach, but the rain will not stop. 'Wait,' says Mum. 'We can paint.' {N} paints a snail with a long tail. Then {N} paints a big grey boat. At three o'clock the rain stops. Now they can play outside!",[["What was the weather like?","rainy","sunny","snowy"],["What did {N} paint first?","a snail","a dog","a tree"],["When did the rain stop?","at three o'clock","at night","never"]]],
+ ["At the Beach","We go to the beach to see the sea. The sand is hot on my feet. I see a green leaf float on the waves. Three seagulls eat a fish. I sit under a palm tree and read a book. I feel sleepy in the heat. The sea is calm and peaceful.",[["What was hot?","the sand","the sea","the book"],["What did the seagulls eat?","a fish","a leaf","bread"],["Where did I read my book?","under a palm tree","in the sea","on a boat"]]],
+ ["The Slow Boat","Dad has a slow old boat. We load it with coats and a bowl of food. The boat goes slowly on the blue sea. 'Look!' I shout. 'I can see a big fish below the boat!' It is a whale shark. It swims slowly next to us. I will show my friends the photo.",[["What was Dad's boat like?","slow and old","fast and new","tiny and red"],["What did they see?","a whale shark","a goat","a bird"],["Where did the whale shark swim?","next to the boat","on the sand","in the sky"]]],
+ ["The Shark in the Storm","A big storm came to the island. The sky was dark. The wind was strong and the rain was hard. In the sea, a small shark swam far down to the deep part, where it was calm. In the morning, the storm was gone. The shark swam back to the reef.",[["What came to the island?","a storm","a car","a horse"],["Where did the shark go?","far down where it was calm","onto the sand","into a park"],["When was the storm gone?","in the morning","at night","never"]]],
+ ["The Turtle's First Swim","A little turtle came out of her egg. She was the first one. She saw the surf and the blue water. Her legs were short, but she did not stop. A bird flew over her. She turned and kept going. At last, the water picked her up. Her first swim!",[["Who came out of the egg?","a little turtle","a bird","a fish"],["What flew over her?","a bird","a plane","a kite"],["Was she the first or the last one out?","the first","the last","the middle"]]],
+ ["A Night Out","At night, the moon is out. {N} looks out from the house. There are no clouds. 'Look at the moon!' says {N}. Dad brings a book about the moon. They sit down on the cool sand and look up. A shooting star zooms by. 'Wow!' they shout. {N} makes a wish.",[["What is out at night?","the moon","the sun","a cow"],["What did Dad bring?","a book","food","a spoon"],["What zoomed by?","a shooting star","a bird","a boat"]]],
+ ["Picnic on the Island","On Friday, we went on a picnic to a little island. I took a basket full of sandwiches and fruit. My sister found a hermit crab. We saw dolphins jump near the jetty. Under the trees, a fruit bat was sleeping. At sunset, we went home on the ferry.",[["When did they go on the picnic?","on Friday","on Monday","at night"],["What jumped near the jetty?","dolphins","rabbits","kittens"],["How did they go home?","on the ferry","on a bus","on a plane"]]],
+ ["Helping at Home","On Saturday, {N} helped at home. First, {N} cleaned the bedroom. Then {N} watered the plants in the garden. Grandma was cooking fish curry. {N} helped by washing the rice. After lunch, everyone was smiling. 'Thank you for helping,' said Grandma.",[["On which day did {N} help?","Saturday","Monday","Thursday"],["What was Grandma cooking?","fish curry","pizza","cake"],["What did {N} wash?","the rice","the car","the dog"]]],
+ ["The Biggest Fish","Three friends went fishing. Ali caught a big fish. Sam caught a bigger fish. Then Hawwa caught the biggest fish of all! It was longer than her arm. 'Hawwa is the best!' they shouted. They took the fish home to cook. It was the tastiest dinner.",[["Who caught the biggest fish?","Hawwa","Ali","Sam"],["How long was the biggest fish?","longer than her arm","as small as a coin","as big as a boat"],["What did they do with the fish?","cooked it for dinner","let it go","sold it"]]],
+ ["Rebuild It!","{N} was building a sandcastle. A wave came and knocked it down. {N} was unhappy. Then {N} said, 'I can rebuild it!' {N} refilled the bucket with wet sand. This time {N} built it far from the waves. The new castle was even better. Making mistakes is okay. We can always try again.",[["What knocked the castle down?","a wave","a dog","the wind"],["How did {N} feel at first?","unhappy","happy","sleepy"],["Where did {N} build the second castle?","far from the waves","in the sea","at school"]]],
+ ["The Giant Ice Cream","In the city of Male, there is a nice cafe. {N} went there with Mum. {N} wanted a giant ice cream. It came in a large cup with three scoops and a cherry on top. {N} had a big smile on that face! {N} ate it all, very slowly.",[["Where is the cafe?","in Male","in the sea","on a boat"],["How many scoops were there?","three","one","ten"],["Who went with {N}?","Mum","Dad","a giant"]]],
+ ["The Little Bottle","On a sunny day, {N} found a little bottle on the beach. Inside was a tiny note. It said: 'Please help keep the sea clean.' {N} picked up ten more bottles and put them in the bin. The beach looked tidy and lovely. The turtles will be happy too.",[["What did {N} find?","a little bottle","a turtle","an apple"],["What did the note say?","keep the sea clean","go home","buy candy"],["How many more bottles did {N} pick up?","ten","two","none"]]],
+ ["The Lighthouse","Near our island there is a tall white lighthouse. At night, its light shines over the sea. It helps boats find their way home. One evening I did my homework, then put on my raincoat. Dad and I walked to the lighthouse. We saw starfish and seaweed by the rocks. Then a rainbow came out over the water.",[["What colour is the lighthouse?","white","red","green"],["What does the lighthouse do?","helps boats find their way","makes rain","catches fish"],["What came out over the water?","a rainbow","the moon","a shark"]]],
+ ["Not Yet!","'I can't swim,' said {N}. 'That's okay,' said the teacher. 'You can't swim yet. Let's learn.' At first, {N} didn't want to put a face in the water. 'It's okay to go slowly,' said the teacher. Every day {N} tried a little. After two weeks, {N} could swim across the pool! 'I'm a swimmer!'",[["What did {N} learn?","to swim","to read","to cook"],["How long did it take?","two weeks","one day","a year"],["Which small word is important in this story?","yet","no","never"]]],
+ ["Ready for Grade 4","Soon it will be a big day. {N} is going to Grade 4! {N} has a new bag, new pencils and a water bottle. {N} practised reading every day. Now {N} can read lots of new words. {N} feels a little bit nervous, and that is okay. New things can feel strange at first. But {N} is ready, brave and clever.",[["Which grade is {N} going to?","Grade 4","Grade 1","Grade 10"],["What did {N} practise every day?","reading","sleeping","shouting"],["Is it okay to feel a bit nervous?","yes","no","only for grown-ups"]]]
+];
+
+const DISC = [
+ ["Living and non-living","Living things grow. They need food and water, and they make babies. A fish is living. A coconut tree is living. A rock is non-living. It does not eat or grow. Sand and water are non-living too.",[["Is a rock living?","no","yes","sometimes"],["Which one is living?","a fish","a rock","a chair"]]],
+ ["The coral reef","Coral looks like a rock, but it is alive! Coral is made of tiny animals. Many corals together make a reef. The islands of the Maldives sit on top of coral reefs. Reefs are home to fish, turtles and sharks. We must never step on coral or break it.",[["Is coral alive?","yes","no","only at night"],["What does a reef give fish?","a home","a car","a school bag"]]],
+ ["Sea turtles","Sea turtles live in the sea, but they lay eggs on the beach. At night, a mother turtle digs a hole in the sand. She lays about one hundred eggs. After about two months, the babies hatch and walk to the sea. Turtles eat sea grass and jellyfish. A plastic bag in the water looks like a jellyfish, so keep plastic out of the sea.",[["Where do turtles lay their eggs?","on the beach","in a tree","under the sea"],["Why is plastic bad for turtles?","they think it is a jellyfish","it is too heavy","it is too pretty"]]],
+ ["Parts of a plant","A plant has roots, a stem, leaves and flowers. Roots hold the plant in the soil and drink water. The stem carries the water up. Leaves use sunlight to make food for the plant. Flowers make seeds, and seeds grow into new plants.",[["Which part drinks water from the soil?","the roots","the flowers","the leaves"],["What do leaves use to make food?","sunlight","sand","stones"]]],
+ ["The coconut palm","The coconut palm is the national tree of the Maldives. It grows well in sandy soil near the sea. People use every part of it. We drink coconut water and eat the white flesh. The leaves can make roofs and mats. Long ago, the wood was used to build dhoni boats.",[["What is the national tree of the Maldives?","the coconut palm","the mango tree","the apple tree"],["What was coconut wood used to build?","dhoni boats","cars","glass"]]],
+ ["Bones and muscles","Your body has 206 bones. Bones hold you up and keep you safe. Your skull protects your brain. Your ribs protect your heart and lungs. Muscles pull on bones to help you move. Your heart is a muscle that pumps blood all day and all night.",[["What protects your brain?","the skull","the ribs","the toes"],["Which muscle pumps blood?","the heart","the arm","the tongue"]]],
+ ["Healthy food","Our bodies need different kinds of food. Fish, eggs and beans help us grow strong. Rice and bread give us energy to play. Fruit and vegetables help keep us healthy. Water is very important too. Sweets and fizzy drinks are okay sometimes, but not every day.",[["Which foods help us grow strong?","fish and eggs","sweets","fizzy drinks"],["What should we drink the most?","water","fizzy drinks","nothing"]]],
+ ["The water cycle","The sun heats the sea. Some water turns into a gas called water vapour and rises up. High in the sky, it cools down and makes clouds. When the clouds get heavy, water falls as rain. The rain flows back to the sea. This happens again and again. It is called the water cycle.",[["What heats the sea?","the sun","the moon","fish"],["What falls from heavy clouds?","rain","sand","leaves"]]],
+ ["Seasons in the Maldives","The Maldives has two main seasons, called monsoons. The dry season is called Iruvai. It is from about December to April, with lots of sunshine. The wet season is called Hulhangu. It is from about May to November, and it brings strong winds and more rain.",[["What is the dry season called?","Iruvai","Hulhangu","winter"],["What does the wet season bring?","wind and rain","snow","nothing"]]],
+ ["Earth, sun and moon","The Earth is a planet. It spins around once every day. When our side faces the sun, it is day. When our side faces away, it is night. The Earth goes all the way around the sun once a year. The moon goes around the Earth. The moon has no light of its own. It shines because sunlight bounces off it.",[["What makes day and night?","the Earth spinning","the moon","the clouds"],["How long does the Earth take to go around the sun?","one year","one day","one week"]]],
+ ["Materials","Things are made of materials. A spoon can be made of metal. A chair can be made of wood. A bottle can be made of plastic or glass. Metal is hard and strong. Glass is see-through, but it can break. Plastic is light, but it takes hundreds of years to break down, so we should reuse and recycle it.",[["Which material is see-through?","glass","wood","metal"],["Why should we recycle plastic?","it takes a very long time to break down","it is tasty","it is heavy"]]],
+ ["Animal groups","Animals can be sorted into groups. Mammals have hair and feed milk to their babies, like cats and dolphins. Birds have feathers and lay eggs. Fish live in water and breathe with gills. Reptiles have dry, scaly skin, like turtles and lizards.",[["Which animal is a mammal?","a dolphin","a tuna","a crow"],["How do fish breathe?","with gills","with lungs","with their nose"]]]
+];
+
+const WR = {2:["Tell me about you.","My name is {N}. I like"],4:["Write about your family.","In my family there is"],6:["What is your favourite food?","My favourite food is"],8:["What do you like to do at the beach?","At the beach I like to"],10:["Write about a fish. What colour is it?","The fish is"],12:["What makes you happy?","I feel happy when"],14:["Write about a storm.","In the storm, the wind"],16:["What can you see at night?","At night I can see"],18:["How do you help at home?","I help at home by"],20:["Tell about a time you tried again.","One time I tried again when"],22:["How can we keep the beach clean?","We can keep the beach clean by"],24:["What can you do now that you could not do before?","Now I can"],25:["What do you want to do in Grade 4?","In Grade 4 I want to"]};
+
+const MK = ["pv1000","add2","sub2","tab2510","pv1000","add3","sub3","tab3","tab4","arrays","share","money","add3","time1","time2","pv10000","frac","tab6","length","mass","shapes","word","mult21","mixed","mixed"];
+const MI = {
+ pv1000:["Place value","Every digit has a job. In 352, the 3 means 3 hundreds, the 5 means 5 tens, and the 2 means 2 ones."],
+ pv10000:["Thousands","Now we go bigger! In 4,352 the 4 means 4 thousands. That is four thousand."],
+ add2:["Adding","Add the ones first, then the tens. If the ones make 10 or more, carry 1 ten over."],
+ add3:["Adding big numbers","Start on the right. Ones, then tens, then hundreds. Carry when a column makes 10 or more."],
+ sub2:["Taking away","Take away the ones first, then the tens. If the top ones digit is too small, borrow 1 ten."],
+ sub3:["Taking away big numbers","Start on the right. If you cannot take away, borrow from the next column."],
+ tab2510:["Times tables 2, 5 and 10","Times means groups of. 3 times 5 is 3 groups of 5. That is 15."],
+ tab3:["The 3 times table","Count in threes: 3, 6, 9, 12, 15, 18, 21, 24, 27, 30."],
+ tab4:["The 4 times table","Count in fours: 4, 8, 12, 16, 20, 24, 28, 32, 36, 40. It is double the 2 times table!"],
+ tab6:["The 6 times table","Count in sixes: 6, 12, 18, 24, 30, 36, 42, 48, 54, 60. It is double the 3 times table!"],
+ arrays:["Arrays","An array is rows that are all the same size. Count one row, then times by the number of rows."],
+ share:["Sharing equally","Dividing means sharing so everyone gets the same. 12 shared by 3 is 4 each."],
+ money:["Money in rufiyaa","In the Maldives we use rufiyaa, written Rf. 100 laari make 1 rufiyaa. Add the notes to find the total."],
+ time1:["Telling the time","The short hand shows the hour. The long hand shows the minutes. When the long hand points to 12, it is o'clock."],
+ time2:["Time in 5 minutes","Each number on the clock is 5 minutes for the long hand. Count in fives: 5, 10, 15, 20."],
+ frac:["Fractions","A fraction is a part of a whole. If a pizza is cut into 4 equal parts, one part is one quarter."],
+ length:["Measuring length","We measure length in centimetres, written cm, and metres, written m. 100 cm make 1 metre."],
+ mass:["Weight and capacity","We weigh things in grams and kilograms. 1000 grams make 1 kilogram. We measure water in litres."],
+ shapes:["Shapes","Count the sides of a shape. A triangle has 3 sides, a square has 4, a pentagon has 5, a hexagon has 6."],
+ word:["Word problems","Read the story. Find the numbers. Decide: do we add, take away, times or share?"],
+ mult21:["Bigger times","To do 23 times 3, do 20 times 3, which is 60, then 3 times 3, which is 9. 60 and 9 make 69."],
+ mixed:["Mixed practice","Today you get a bit of everything you learned. Take your time."]
+};
+
+const BREAKS = ["Stand up and stretch up tall, like a palm tree.","Swim your arms like a sea turtle, 10 times.","Do 5 slow frog jumps.","Breathe in while I count to 4, then breathe out slowly, like a wave.","Get a drink of water.","Squeeze your hands tight, then let go. Do it 5 times.","March on the spot like a soldier crab.","Roll your shoulders back, slowly, 5 times."];
+const PRAISE = ["Great job!","Well done!","You got it!","Super reading!","Brilliant!","That's right!","Nice work!"];
+
+/* ---------------- state ---------------- */
+const KEY = "reefschool.v1";
+const blank = () => ({v:1,upd:0,set:{name:"",interests:"",time:"09:30",mode:"standard",rate:0.85,sound:true,auto:true,calm:false,voice:"airy"},days:{},sk:{},stars:0,cur:null,reads:[]});
+let S = blank();
+try{const x=JSON.parse(localStorage.getItem(KEY)||"null");if(x&&x.v===1)S=Object.assign(blank(),x,{set:Object.assign(blank().set,x.set)})}catch(e){}
+let db=null,uid=null,saving=false,again=false,saveT=null;
+function save(){S.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(push,1200)}
+async function push(){if(!db||!uid)return;if(saving){again=true;return}saving=true;try{await db.doc("data/users/"+uid+"/state").set(JSON.parse(JSON.stringify(S)))}catch(e){}saving=false;if(again){again=false;push()}}
+
+/* ---------------- capabilities ---------------- */
+let tts=null,dic=null,ai=null,desk=null;
+const use=n=>{try{return window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
+use("tts").then(t=>{tts=t||null}).catch(()=>{});
+use("dictation").then(d=>{dic=d||null;if(view==="lesson")renderStep()}).catch(()=>{});
+use("sample").then(s=>{ai=s||null}).catch(()=>{});
+use("desktop").then(async d=>{desk=d||null;if(d&&d.app&&d.app.dock){d.app.dock.setIcon(icon()).catch(()=>{})}if(view==="home")render()}).catch(()=>{});
+Promise.all([use("db"),use("user")]).then(async([d,u])=>{if(!d||!u)return;try{uid=await u.id()}catch(e){return}if(!uid)return;db=d;
+ const t=setTimeout(()=>{},10000);
+ try{const snap=await db.doc("data/users/"+uid+"/state").get();clearTimeout(t);
+  if(snap.exists){const r=snap.data();if(r&&r.v===1&&(r.upd||0)>(S.upd||0)){S=Object.assign(blank(),JSON.parse(JSON.stringify(r)));S.set=Object.assign(blank().set,S.set);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(view==="setup"&&S.set.name)view="home";if(view!=="lesson")render()}else if((S.upd||0)>(r.upd||0))push()}
+  else if(!(snap.metadata&&snap.metadata.fromCache)&&S.upd)push()}catch(e){clearTimeout(t)}
+}).catch(()=>{});
+
+/* ---------------- speech ---------------- */
+let speakingId=0;
+function stopSpeak(){speakingId++;try{tts&&tts.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
+function speak(text,opt={}){
+ const id=++speakingId;const rate=opt.rate||S.set.rate;
+ const lines=Array.isArray(text)?text:[text];
+ if(tts){try{tts.stop()}catch(e){}
+  const unsub=opt.onLine&&tts.onLine?tts.onLine(({id:lid})=>{if(id===speakingId&&lid!=null)opt.onLine(+lid)}):null;
+  return tts.speak(lines.map((t,i)=>({text:t,id:String(i),voice:S.set.voice,rate,language:"en"}))).catch(e=>{if(e&&(e.code==="not_granted"||e.code==="unavailable"))tts=null;if(!tts&&id===speakingId)return webSpeak(lines,rate,opt,id)}).finally(()=>{if(typeof unsub==="function")unsub();opt.onEnd&&id===speakingId&&opt.onEnd()})}
+ return webSpeak(lines,rate,opt,id).finally(()=>{opt.onEnd&&id===speakingId&&opt.onEnd()});
+}
+function webSpeak(lines,rate,opt,id){return new Promise(res=>{try{const ss=window.speechSynthesis;if(!ss)return res();ss.cancel();let n=0;
+ const voices=ss.getVoices().filter(v=>/^en/i.test(v.lang));const v=voices.find(v=>/natural|aria|jenny|zira|female/i.test(v.name))||voices[0];
+ lines.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);u.rate=rate;u.lang="en-GB";if(v)u.voice=v;u.onstart=()=>{if(id===speakingId&&opt.onLine)opt.onLine(i)};u.onend=u.onerror=()=>{if(++n>=lines.length)res()};ss.speak(u)});}catch(e){res()}})}
+
+/* ---------------- sound ---------------- */
+let ac=null;
+function chime(good){if(!S.set.sound)return;try{ac=ac||new AudioContext();const t=ac.currentTime;(good?[660,880]:[330]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.12);g.gain.linearRampToValueAtTime(.12,t+i*.12+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.12+.5);o.connect(g).connect(ac.destination);o.start(t+i*.12);o.stop(t+i*.12+.6)})}catch(e){}}
+
+/* ---------------- helpers ---------------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nm=()=>S.set.name||"friend";
+const fill=s=>s.split("{N}").join(nm());
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1));
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const shuf=(r,a)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const sayBtn=(label,id)=>`<button class="say" id="${id||"sayit"}">${SPK}<span>${label||"Hear it"}</span></button>`;
+function dayDate(n){const d=new Date(START);let c=0;while(true){const w=d.getDay();if(w!==5&&w!==6){c++;if(c===n)return new Date(d)}d.setDate(d.getDate()+1)}}
+const fmt=d=>d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const nextDay=()=>{for(let n=1;n<=25;n++)if(!S.days[n]||!S.days[n].done)return n;return 26};
+const doneCount=()=>Object.values(S.days).filter(d=>d.done).length;
+function skill(k){return S.sk[k]||(S.sk[k]={lv:1,r:0,w:0,st:0})}
+function mark(k,ok,first){const s=skill(k);if(ok&&first){s.r++;s.st=Math.max(0,s.st)+1;if(s.st>=3&&s.lv<3){s.lv++;s.st=0}}else if(!ok){s.w++;s.st=Math.min(0,s.st)-1;if(s.st<=-2&&s.lv>1){s.lv--;s.st=0}}}
+
+/* ---------------- pictures ---------------- */
+function turtle(x,y,s,c){c=c||"#2bb673";return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="-34" cy="-14" rx="14" ry="7" fill="${c}" transform="rotate(-30 -34 -14)"/><ellipse cx="34" cy="-14" rx="14" ry="7" fill="${c}" transform="rotate(30 34 -14)"/><ellipse cx="-30" cy="18" rx="11" ry="6" fill="${c}" transform="rotate(30 -30 18)"/><ellipse cx="30" cy="18" rx="11" ry="6" fill="${c}" transform="rotate(-30 30 18)"/><circle cx="0" cy="-34" r="12" fill="${c}"/><circle cx="-4" cy="-37" r="2.2" fill="#0c2a38"/><circle cx="4" cy="-37" r="2.2" fill="#0c2a38"/><ellipse cx="0" cy="0" rx="30" ry="26" fill="#8a5a2b"/><path d="M0-22 L12-8 L8 10 L-8 10 L-12-8Z M-26-4 L-12-8 M26-4 L12-8 M-20 16 L-8 10 M20 16 L8 10" fill="none" stroke="#5d3a19" stroke-width="2.5"/></g>`}
+function fish(x,y,s,c,f){return `<g transform="translate(${x} ${y}) scale(${f?-s:s} ${s})"><path d="M18 0 L36-14 L36 14Z" fill="${c}"/><ellipse cx="0" cy="0" rx="24" ry="14" fill="${c}"/><circle cx="-12" cy="-3" r="3" fill="#0c2a38"/></g>`}
+function clown(x,y,s,f){return `<g transform="translate(${x} ${y}) scale(${f?-s:s} ${s})"><path d="M18 0 L34-12 L34 12Z" fill="#ff7a1a"/><ellipse cx="0" cy="0" rx="22" ry="13" fill="#ff7a1a"/><path d="M-8-12 Q-4 0 -8 12 M6-13 Q10 0 6 13" stroke="#fff" stroke-width="5" fill="none"/><circle cx="-14" cy="-3" r="2.6" fill="#0c2a38"/></g>`}
+function sstar(x,y,s,c){let p="";for(let i=0;i<10;i++){const r=i%2?9:22,a=Math.PI/5*i-Math.PI/2;p+=(i?"L":"M")+(r*Math.cos(a)).toFixed(1)+" "+(r*Math.sin(a)).toFixed(1)}return `<g transform="translate(${x} ${y}) scale(${s})"><path d="${p}Z" fill="${c||"#ff9f43"}"/></g>`}
+function crab(x,y,s){return `<g transform="translate(${x} ${y}) scale(${s})" stroke="#e8453c" stroke-width="4" stroke-linecap="round"><path d="M-18 6 L-30 16 M-14 10 L-24 22 M18 6 L30 16 M14 10 L24 22 M-14-6 L-26-20 M14-6 L26-20" fill="none"/><circle cx="-28" cy="-24" r="7" fill="#e8453c" stroke="none"/><circle cx="28" cy="-24" r="7" fill="#e8453c" stroke="none"/><ellipse cx="0" cy="0" rx="20" ry="13" fill="#e8453c" stroke="none"/><circle cx="-6" cy="-14" r="3" fill="#0c2a38" stroke="none"/><circle cx="6" cy="-14" r="3" fill="#0c2a38" stroke="none"/></g>`}
+function jelly(x,y,s){return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-20 0 A20 20 0 0 1 20 0Z" fill="#c58cf0" opacity=".85"/><path d="M-14 0 q4 10 0 20 M-4 0 q4 12 0 24 M6 0 q4 10 0 20 M15 0 q-3 8 0 16" stroke="#c58cf0" stroke-width="3" fill="none"/></g>`}
+function octo(x,y,s){let l="";for(let i=0;i<6;i++){const dx=-15+i*6;l+=`<path d="M${dx} 6 q${i%2?6:-6} 14 ${i<3?-6:6} 24" stroke="#ef5da8" stroke-width="5" fill="none" stroke-linecap="round"/>`}return `<g transform="translate(${x} ${y}) scale(${s})">${l}<ellipse cx="0" cy="-6" rx="18" ry="17" fill="#ef5da8"/><circle cx="-6" cy="-6" r="3" fill="#0c2a38"/><circle cx="6" cy="-6" r="3" fill="#0c2a38"/></g>`}
+function ray(x,y,s){return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0-16 C20-16 34 0 40 4 C24 6 10 12 0 14 C-10 12 -24 6 -40 4 C-34 0 -20-16 0-16Z" fill="#3f6f8f"/><path d="M0 14 Q4 30 18 38" stroke="#3f6f8f" stroke-width="3" fill="none"/></g>`}
+function whale(x,y,s){let d="";for(let i=0;i<9;i++)d+=`<circle cx="${-26+i*7}" cy="${-4+(i%3)*4}" r="1.8" fill="#fff"/>`;return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M36 0 L58-18 L54 0 L58 16Z" fill="#46637a"/><ellipse cx="0" cy="0" rx="40" ry="16" fill="#46637a"/><path d="M-4-14 L6-28 L12-14Z" fill="#46637a"/>${d}<circle cx="-30" cy="-3" r="2.4" fill="#0c2a38"/></g>`}
+const CRE=[(x,y)=>fish(x,y,1,"#ffd23f"),(x,y)=>sstar(x,y,1),(x,y)=>clown(x,y,1),(x,y)=>crab(x,y,.9),(x,y)=>turtle(x,y,.8),(x,y)=>jelly(x,y,1),(x,y)=>fish(x,y,.9,"#4fc3f7",1),(x,y)=>octo(x,y,1),(x,y)=>ray(x,y,1),(x,y)=>sstar(x,y,.8,"#ff5e78"),(x,y)=>clown(x,y,.9,1),(x,y)=>fish(x,y,1.1,"#9be15d"),(x,y)=>crab(x,y,.8),(x,y)=>jelly(x,y,.8),(x,y)=>fish(x,y,.8,"#ff8fab",1),(x,y)=>turtle(x,y,.7,"#57c785"),(x,y)=>octo(x,y,.8),(x,y)=>sstar(x,y,.9,"#ffd23f"),(x,y)=>fish(x,y,1,"#b388ff"),(x,y)=>ray(x,y,.8),(x,y)=>clown(x,y,.8),(x,y)=>jelly(x,y,.9),(x,y)=>fish(x,y,.9,"#ffb74d",1),(x,y)=>crab(x,y,.7),(x,y)=>whale(x,y,1.3)];
+const POS=[[120,200],[210,330],[300,150],[420,345],[520,215],[640,120],[600,300],[740,330],[840,190],[950,345],[1020,130],[90,320],[380,90],[470,290],[700,230],[880,300],[260,240],[1080,250],[560,70],[790,90],[160,110],[330,320],[990,230],[1110,345],[680,170]];
+function reef(n){const coral=[[60,"#ff6b57"],[250,"#ff9f43"],[480,"#ef5da8"],[720,"#ff6b57"],[930,"#ffd23f"],[1150,"#ef5da8"]].map(([x,c])=>`<path d="M${x} 400 q-6-40 -22-60 m22 60 q4-56 -4-86 m4 86 q14-38 30-52 m-30 52 q30-20 36-34" stroke="${c}" stroke-width="12" stroke-linecap="round" fill="none"/>`).join("");
+ let c="";for(let i=0;i<25;i++){const[x,y]=POS[i];c+=i<n?`<g class="${i===n-1?"bob":""}">${CRE[i](x,y)}</g>`:`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="2"/>`}
+ return `<svg class="reef" viewBox="0 0 1200 420" role="img" aria-label="Your reef with ${n} sea friends"><defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fc4d2"/><stop offset="1" stop-color="#0b6f8c"/></linearGradient></defs><rect width="1200" height="420" fill="url(#sea)"/><path d="M0 30 L260 420 L330 420 L120 0Z M420 0 L560 420 L610 420 L520 0Z M780 0 L900 420 L950 420 L860 0Z" fill="#fff" opacity=".07"/>${coral}<path d="M0 392 Q300 370 600 392 T1200 388 V420 H0Z" fill="#f2dca8"/>${c}</svg>`}
+function face(k){const m={happy:"M28 52 Q40 64 52 52",ok:"M28 56 L52 56",tired:"M28 58 Q40 52 52 58",worried:"M28 60 Q40 50 52 60"}[k];const e=k==="tired"?'<path d="M26 36 h10 M44 36 h10" stroke="#0c2a38" stroke-width="4" stroke-linecap="round"/>':'<circle cx="31" cy="36" r="4" fill="#0c2a38"/><circle cx="49" cy="36" r="4" fill="#0c2a38"/>';const col={happy:"#ffd23f",ok:"#9be7e0",tired:"#c7d3f0",worried:"#ffc3a8"}[k];return `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="36" fill="${col}"/>${e}<path d="${m}" stroke="#0c2a38" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`}
+const coral=()=>`<svg viewBox="-50 -55 100 100">${turtle(0,0,1)}</svg>`;
+function teacher(text){return `<div class="teacher">${coral()}<div class="bubble">${text}</div></div>`}
+function icon(){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");x.fillStyle="#0b8fa3";x.beginPath();x.roundRect?x.roundRect(0,0,256,256,56):x.rect(0,0,256,256);x.fill();x.fillStyle="#2bb673";[[-50,-20,-30],[50,-20,30],[-44,40,30],[44,40,-30]].forEach(([a,b,r])=>{x.save();x.translate(128+a,140+b);x.rotate(r*Math.PI/180);x.beginPath();x.ellipse(0,0,24,12,0,0,7);x.fill();x.restore()});x.beginPath();x.arc(128,78,22,0,7);x.fill();x.fillStyle="#8a5a2b";x.beginPath();x.ellipse(128,145,56,48,0,0,7);x.fill();x.fillStyle="#0c2a38";x.beginPath();x.arc(120,72,4,0,7);x.arc(136,72,4,0,7);x.fill();return c.toDataURL("image/png")}
+
+/* ---------------- maths ---------------- */
+function clock(h,m){const ma=m*6,ha=(h%12)*30+m/2;const t=Array.from({length:12},(_,i)=>{const a=(i+1)*30*Math.PI/180;return `<text x="${(Math.sin(a)*72).toFixed(1)}" y="${(-Math.cos(a)*72+7).toFixed(1)}" text-anchor="middle" font-size="20" font-weight="700" fill="currentColor">${i+1}</text>`}).join("");
+ return `<svg viewBox="-100 -100 200 200" width="220" height="220"><circle r="94" fill="var(--card)" stroke="currentColor" stroke-width="5"/>${t}<line x1="0" y1="0" x2="0" y2="-40" stroke="var(--coral)" stroke-width="8" stroke-linecap="round" transform="rotate(${ha})"/><line x1="0" y1="0" x2="0" y2="-66" stroke="currentColor" stroke-width="5" stroke-linecap="round" transform="rotate(${ma})"/><circle r="6" fill="currentColor"/></svg>`}
+const tstr=(h,m)=>m===0?`${h} o'clock`:m===30?`half past ${h}`:m===15?`quarter past ${h}`:m===45?`quarter to ${h%12+1}`:`${h}:${String(m).padStart(2,"0")}`;
+function fracPic(k,n,round){if(round){let p="";for(let i=0;i<n;i++){const a0=i/n*2*Math.PI-Math.PI/2,a1=(i+1)/n*2*Math.PI-Math.PI/2;p+=`<path d="M0 0 L${(80*Math.cos(a0)).toFixed(1)} ${(80*Math.sin(a0)).toFixed(1)} A80 80 0 0 1 ${(80*Math.cos(a1)).toFixed(1)} ${(80*Math.sin(a1)).toFixed(1)}Z" fill="${i<k?"#ff6b57":"var(--card)"}" stroke="currentColor" stroke-width="3"/>`}return `<svg viewBox="-90 -90 180 180" width="190" height="190">${p}</svg>`}
+ const w=300/n;let p="";for(let i=0;i<n;i++)p+=`<rect x="${i*w}" y="0" width="${w}" height="90" fill="${i<k?"#0b8fa3":"var(--card)"}" stroke="currentColor" stroke-width="3"/>`;return `<svg viewBox="-4 -4 308 98" width="308" height="98">${p}</svg>`}
+function poly(n){if(n===4)return `<svg viewBox="-80 -80 160 160" width="170" height="170"><rect x="-55" y="-55" width="110" height="110" fill="#ffd23f" stroke="currentColor" stroke-width="4"/></svg>`;let p="";for(let i=0;i<n;i++){const a=i/n*2*Math.PI-Math.PI/2;p+=(i?"L":"M")+(70*Math.cos(a)).toFixed(1)+" "+(70*Math.sin(a)).toFixed(1)}return `<svg viewBox="-80 -80 160 160" width="170" height="170"><path d="${p}Z" fill="#ffd23f" stroke="currentColor" stroke-width="4"/></svg>`}
+function dots(rows,cols){let s="";for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)s+=`<circle cx="${20+c*34}" cy="${20+r*34}" r="12" fill="#ff6b57"/>`;return `<svg viewBox="0 0 ${cols*34+6} ${rows*34+6}" width="${cols*34+6}" height="${rows*34+6}">${s}</svg>`}
+function ruler(cm){let t="";for(let i=0;i<=12;i++)t+=`<line x1="${10+i*25}" y1="60" x2="${10+i*25}" y2="${i%1?72:80}" stroke="currentColor" stroke-width="2"/><text x="${10+i*25}" y="98" font-size="14" text-anchor="middle" fill="currentColor">${i}</text>`;return `<svg viewBox="0 0 320 104" width="320" height="104"><rect x="10" y="20" width="${cm*25}" height="26" rx="6" fill="#ffd23f" stroke="currentColor" stroke-width="2"/><path d="M${10+cm*25} 20 l18 13 l-18 13Z" fill="#f2c08a" stroke="currentColor" stroke-width="2"/><rect x="0" y="56" width="320" height="48" fill="none" stroke="currentColor" stroke-width="2"/>${t}</svg>`}
+const colm=(a,b,op)=>`<div class="col"><span>${a}</span><span>${op} ${b}</span></div>`;
+const PVN=["ones","tens","hundreds","thousands"];
+const MG={
+ pv1000(L,r){const d=L===1?2:3;const n=ri(r,d===2?21:120,d===2?98:987);const s=String(n);const t=ri(r,0,2);
+  if(t===0){const i=ri(r,0,s.length-1);const pl=s.length-1-i;if(s[i]==="0")return MG.pv1000(L,r);return {q:`What is the value of the ${s[i]} in ${n}?`,a:+s[i]*10**pl,hint:`The ${s[i]} is in the ${PVN[pl]} place.`}}
+  if(t===1)return {q:`What number is this?`,vis:`<div class="pv">${s.split("").map((c,i)=>`<div><span class="small">${PVN[s.length-1-i]}</span><b>${c}</b></div>`).join("")}</div>`,a:n};
+  const m=ri(r,10,999-(L===1?900:0));const x=Math.min(n,m),y=Math.max(n,m);if(x===y)return MG.pv1000(L,r);return {q:`Which number is bigger?`,ch:[String(x),String(y)],a:String(y)}},
+ pv10000(L,r){const n=ri(r,1000,9999);const s=String(n);const t=ri(r,0,L===3?3:2);
+  if(t===0){const i=ri(r,0,3);if(s[i]==="0")return MG.pv10000(L,r);return {q:`What is the value of the ${s[i]} in ${n}?`,a:+s[i]*10**(3-i),hint:`It is in the ${PVN[3-i]} place.`}}
+  if(t===1){return {q:`${s[0]} thousands, ${s[1]} hundreds, ${s[2]} tens and ${s[3]} ones. What number is it?`,a:n}}
+  if(t===2){const k=pick(r,[10,100,1000]);if(n+k>9999)return MG.pv10000(L,r);return {q:`What is ${k} more than ${n}?`,a:n+k}}
+  return {q:`Round ${n} to the nearest 10.`,a:Math.round(n/10)*10,hint:"Look at the ones. 5 or more rounds up."}},
+ add2(L,r){let a,b;do{a=ri(r,11,L===3?899:89);b=ri(r,11,L===3?99:89)}while(L===1&&((a%10)+(b%10)>9||a+b>99)||L===2&&(a%10)+(b%10)<10);return {q:`${a} + ${b} = ?`,vis:colm(a,b,"+"),a:a+b,hint:"Add the ones first."}},
+ add3(L,r){const a=ri(r,L===1?24:120,L===1?89:799),b=ri(r,L===1?17:105,L===1?89:L===2?199:899-Math.min(a,700));return {q:`${a} + ${b} = ?`,vis:colm(a,b,"+"),a:a+b,hint:"Start with the ones column."}},
+ sub2(L,r){let a,b;do{a=ri(r,20,99);b=ri(r,10,a-1)}while(L===1&&(a%10)<(b%10)||L>1&&(a%10)>=(b%10));return {q:`${a} − ${b} = ?`,vis:colm(a,b,"−"),a:a-b,hint:"Take away the ones first."}},
+ sub3(L,r){const a=ri(r,L===1?40:200,L===1?99:999),b=ri(r,L===1?11:101,a-10);return {q:`${a} − ${b} = ?`,vis:colm(a,b,"−"),a:a-b,hint:"If the top digit is smaller, borrow from the next column."}},
+ tab2510(L,r){const f=L===1?pick(r,[2,10]):L===2?5:pick(r,[2,5,10]);return tabQ(f,L,r)},
+ tab3(L,r){return tabQ(3,L,r)},tab4(L,r){return tabQ(4,L,r)},tab6(L,r){return tabQ(6,L,r)},
+ arrays(L,r){const R=ri(r,2,L===1?3:5),C=ri(r,2,L===1?5:L===2?6:8);return {q:`${R} rows of ${C}. How many in all?`,vis:dots(R,C),a:R*C,hint:`${R} times ${C}`}},
+ share(L,r){const d=L===1?pick(r,[2,5,10]):L===2?pick(r,[3,4]):ri(r,2,9);const e=ri(r,2,L===1?6:9);const thing=pick(r,["shells","sweets","coconuts","stickers","fish"]);return {q:`${d*e} ${thing} shared equally by ${d} friends. How many each?`,vis:d*e<=40?dots(d,e):"",a:e,hint:`${d} times what makes ${d*e}?`}},
+ money(L,r){const t=ri(r,0,2);if(t===0||L===1){const ns=[5,10,20,50,100];const k=L===1?2:3;const a=Array.from({length:k},()=>pick(r,L===1?[5,10,20]:ns));return {q:`How much money? ${a.map(x=>"Rf "+x).join(" + ")}`,vis:`<div class="row" style="justify-content:center">${a.map(note).join("")}</div>`,a:a.reduce((s,x)=>s+x,0),pre:"Rf"}}
+  if(t===1){const p=ri(r,3,L===2?19:45),pay=p<10?10:p<20?20:50;return {q:`A coconut costs Rf ${p}. You pay with Rf ${pay}. How much change?`,a:pay-p,pre:"Rf",hint:`${pay} take away ${p}`}}
+  const p=ri(r,2,9),n=ri(r,2,5);return {q:`One mango costs Rf ${p}. How much do ${n} mangoes cost?`,a:p*n,pre:"Rf"}},
+ time1(L,r){const h=ri(r,1,12);const ms=L===1?[0]:L===2?[0,30]:[0,15,30,45];const m=pick(r,ms);const opts=new Set([tstr(h,m)]);while(opts.size<3){opts.add(tstr(ri(r,1,12),pick(r,ms.length>1?ms:[0])))}return {q:"What time does the clock show?",vis:clock(h,m),ch:shuf(r,[...opts]),a:tstr(h,m),hint:"The short hand is the hour."}},
+ time2(L,r){const h=ri(r,1,12),m=ri(r,1,11)*5;const ok=`${h}:${String(m).padStart(2,"0")}`;const opts=new Set([ok]);while(opts.size<3){const hh=pick(r,[h,h%12+1]),mm=pick(r,[m,(m+15)%60||5,(60-m)%60||10,m-5>0?m-5:m+5]);opts.add(`${hh}:${String(mm).padStart(2,"0")}`)}return {q:"What time does the clock show?",vis:clock(h,m),ch:shuf(r,[...opts]),a:ok,hint:"Count in fives with the long hand."}},
+ frac(L,r){if(L===3&&r()<.5){const d=pick(r,[2,4]),n=d*ri(r,2,6);return {q:`What is ${d===2?"half":"a quarter"} of ${n}?`,a:n/d,hint:`Share ${n} into ${d} equal parts.`}}const n=L===1?pick(r,[2,3,4]):pick(r,[2,3,4,5,6,8]);const k=L===1?1:ri(r,1,n-1);const ok=`${k}/${n}`;const opts=new Set([ok]);while(opts.size<3){const nn=pick(r,[2,3,4,5,6,8]);opts.add(`${ri(r,1,Math.max(1,nn-1))}/${nn}`)}return {q:"What fraction is coloured?",vis:fracPic(k,n,r()<.5),ch:shuf(r,[...opts]),a:ok,hint:"Count the coloured parts, then all the parts."}},
+ length(L,r){if(L===1){const c=ri(r,2,11);return {q:"How long is the pencil?",vis:ruler(c),a:c,post:"cm"}}if(L===2){const m=ri(r,1,9);return r()<.5?{q:`${m} metres = ? centimetres`,a:m*100,post:"cm",hint:"1 metre is 100 cm."}:{q:`Which is longer?`,ch:[`${m} m`,`${m*10} cm`],a:`${m} m`,hint:"1 m is 100 cm."}}const a=ri(r,1,4),b=ri(r,10,90);return {q:`${a} m and ${b} cm = ? cm`,a:a*100+b,post:"cm"}},
+ mass(L,r){const t=ri(r,0,2);if(t===0){const it=pick(r,[["a tuna fish","kg"],["a bottle of water","L"],["a pencil","cm"],["a bag of rice","kg"],["a bucket of sea water","L"],["a boat","m"]]);return {q:`Which unit would you use for ${it[0]}?`,ch:shuf(r,[it[1],...shuf(r,["kg","L","cm","m"].filter(u=>u!==it[1])).slice(0,2)]),a:it[1]}}if(t===1){const k=ri(r,1,L===1?3:9);return {q:`${k} kilograms = ? grams`,a:k*1000,post:"g",hint:"1 kg is 1000 g."}}const l=ri(r,1,L===1?3:9);return {q:`${l} litres = ? millilitres`,a:l*1000,post:"mL",hint:"1 litre is 1000 mL."}},
+ shapes(L,r){const n=L===1?pick(r,[3,4,5,6]):ri(r,3,8);const names={3:"triangle",4:"square",5:"pentagon",6:"hexagon",7:"heptagon",8:"octagon"};if(r()<.5)return {q:"How many sides does this shape have?",vis:poly(n),a:n};const opts=new Set([names[n]]);while(opts.size<3)opts.add(names[ri(r,3,L===1?6:8)]);return {q:"What is this shape called?",vis:poly(n),ch:shuf(r,[...opts]),a:names[n]}},
+ word(L,r){const T=[()=>{const a=ri(r,12,60),b=ri(r,10,40);return {q:`A fishing boat caught ${a} fish in the morning and ${b} fish in the afternoon. How many fish in all?`,a:a+b}},()=>{const a=ri(r,30,90),b=ri(r,5,a-5);return {q:`The ferry had ${a} people. ${b} people got off at the first island. How many are still on the ferry?`,a:a-b}},()=>{const a=ri(r,2,6),b=ri(r,3,9);return {q:`There are ${a} coconut trees. Each tree has ${b} coconuts. How many coconuts?`,a:a*b}},()=>{const d=ri(r,2,5),e=ri(r,2,8);return {q:`${d*e} children get into ${d} equal teams. How many in each team?`,a:e}},()=>{const a=ri(r,100,400),b=ri(r,50,300);return {q:`A school has ${a} girls and ${b} boys. How many children altogether?`,a:a+b}}];return T[ri(r,0,L===1?2:4)]()},
+ mult21(L,r){const a=L===1?pick(r,[11,12,13,21,22,23,31,32,41,42]):ri(r,12,L===2?29:49);const b=L===1?pick(r,[2,3]):ri(r,2,L===2?5:9);return {q:`${a} × ${b} = ?`,vis:colm(a,b,"×"),a:a*b,hint:`Do ${a-a%10} × ${b}, then ${a%10} × ${b}, then add.`}},
+ mixed(L,r){const k=pick(r,["add3","sub3","tab3","tab4","money","time1","frac","pv10000","word","length","mult21","tab2510","shapes"]);const q=MG[k](skill(k).lv,r);q.k=k;return q}
+};
+function tabQ(f,L,r){const n=ri(r,1,L===1?5:L===2?10:12);if(L===3&&r()<.4)return {q:`${f} × ? = ${f*n}`,a:n,hint:`Count in ${f}s until you reach ${f*n}.`};return r()<.5?{q:`${n} × ${f} = ?`,a:n*f,hint:`${n} groups of ${f}`}:{q:`${f} × ${n} = ?`,a:n*f,hint:`${f} groups of ${n}`}}
+function note(v){const c={5:"#b07cc6",10:"#e5774f",20:"#4d9de0",50:"#3fb27f",100:"#c9a227"}[v]||"#999";return `<svg viewBox="0 0 120 60" width="110" height="55"><rect x="2" y="2" width="116" height="56" rx="8" fill="${c}" stroke="currentColor" stroke-width="2"/><text x="60" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">Rf ${v}</text></svg>`}
+
+/* ---------------- lesson plan ---------------- */
+function build(n,mode){const p=PH[n-1],r=rng(n*7919);const C={short:{lp:3,bd:2,sf:2,m:5},standard:{lp:5,bd:4,sf:4,m:8},long:{lp:6,bd:5,sf:4,m:12}}[mode];
+ const s=[{t:"hello"},{t:"sound"}];
+ for(let i=0;i<C.lp;i++)s.push({t:"listen",i});
+ shuf(r,p[2]).filter(w=>w.length<=8).slice(0,C.bd).forEach(w=>s.push({t:"build",w}));
+ s.push({t:"sight"});for(let i=0;i<C.sf;i++)s.push({t:"sfind",i});
+ s.push({t:"break"});
+ s.push({t:"read"});ST[n-1][2].forEach((q,i)=>s.push({t:"quiz",q,i}));
+ s.push({t:"mintro"});for(let i=0;i<C.m;i++)s.push({t:"math",i});
+ if(mode!=="short"){s.push({t:"break"});s.push(n%2&&n<25?{t:"disc"}:{t:"write"})}
+ if(mode==="long")s.push({t:"aistory"});
+ s.push({t:"finish"});return s}
+const SEG=[["hello","Hello"],["sound","Sounds",["sound","listen","build"]],["sight","Tricky words",["sight","sfind"]],["read","Story",["read","quiz"]],["math","Maths",["mintro","math"]],["disc","Discover or write",["disc","write","aistory"]],["finish","Reef reward"]];
+
+/* ---------------- views ---------------- */
+let view="home",L=null,ptab="progress",curKd=null;
+function render(){stopSpeak();document.documentElement.classList.toggle("calm",!!S.set.calm);if(!S.set.name&&view!=="setup")view="setup";({home,setup,lesson:renderStep,parent,play,certificate}[view]||home)()}
+function go(v){view=v;render();window.scrollTo(0,0)}
+function topbar(extra){return `<header class="top"><b>Reef School</b><span class="sp"></span>${extra||""}</header>`}
+
+function setup(){const s=S.set;$("#app").innerHTML=`${topbar()}<div class="wrap" style="max-width:640px"><div class="card"><h2>Welcome to Reef School</h2><p>This is a daily teacher for your child. A turtle named Coral reads everything aloud, so your child can learn even when reading is hard. Set it up once (a grown-up should do this part).</p>
+ <form id="sf"><p><label>Child's first name<br><input id="f-name" required maxlength="24" value="${esc(s.name)}" autocomplete="off"></label></p>
+ <p><label>Things he loves (used to make stories more interesting)<br><input id="f-int" maxlength="120" placeholder="for example: sharks, trains, football, Minecraft" value="${esc(s.interests)}"></label></p>
+ <p><label>Lesson time each day<br><input id="f-time" type="time" value="${esc(s.time)}"></label></p>
+ <p><label>Lesson length<br><select id="f-mode"><option value="short">Short – about 25 minutes</option><option value="standard">Standard – about 45 minutes</option><option value="long">Long – about 60 minutes</option></select></label></p>
+ <button class="go big" type="submit">Save and start</button></form></div></div>`;
+ $("#f-mode").value=s.mode;$("#sf").addEventListener("submit",e=>{e.preventDefault();s.name=$("#f-name").value.trim().slice(0,24);s.interests=$("#f-int").value.trim();s.time=$("#f-time").value||"09:30";s.mode=$("#f-mode").value;save();go("home")})}
+
+function home(){const n=nextDay(),dc=doneCount();const d=n<=25?dayDate(n):null;const t=today();const wd=t.getDay();
+ const daysLeft=Math.max(0,Math.round((SCHOOL-t)/864e5));
+ let msg;if(n>25)msg=`You finished all 25 lessons. You are ready for Grade 4!`;else if(S.cur&&S.cur.day===n)msg=`Let's finish Day ${n}. We stopped part way.`;else if(wd===5)msg=`It's Friday – a rest day. You can play a game if you like.`;else if(wd===6)msg=`It's Saturday – a fun review day. Play a game, or do the next lesson.`;else msg=`Today is Day ${n}. We learn: ${PH[n-1][0]} and ${MI[MK[n-1]][0].toLowerCase()}.`;
+ const sch=n<=25?SEG.map(([k,l])=>`<div><b>${l}</b>${k==="sound"?esc(PH[n-1][0]):k==="math"?esc(MI[MK[n-1]][0]):k==="read"?esc(fill(ST[n-1][0])):k==="disc"?(S.set.mode==="short"?"skipped today":n%2&&n<25?esc(DISC[(n-1)/2][0]):"Writing"):k==="sight"?SW[n-1].length+" words":k==="hello"?"How do you feel?":"New sea friend"}</div>`).join(""):"";
+ $("#app").innerHTML=`${topbar(`<button id="b-play">Games</button><button id="b-parent">Grown-ups</button>`)}${reef(dc)}
+ <div class="wrap"><div class="row"><div class="sp"><h1>Hello, ${esc(nm())}!</h1><p style="font-size:22px;margin:0">${esc(msg)}</p>
+ <p class="muted small" style="margin:.3em 0 0">${dc} of 25 lessons done · <span class="stars">${S.stars} stars</span> · ${daysLeft} days until school starts${d?` · Day ${n} planned for ${fmt(d)}, ${esc(S.set.time)}`:""}</p></div>
+ <div class="row">${n<=25?`${sayBtn("Hear it","sayhome")}<button class="go big" id="b-start">${S.cur&&S.cur.day===n?"Keep going":"Start lesson"}</button>`:`<button class="go big" id="b-cert">See my certificate</button>`}</div></div>
+ ${n<=25?`<h3 style="margin-top:22px">Today's plan</h3><div class="sched">${sch}</div>`:""}
+ <div class="bar" style="margin-top:8px"><i style="width:${dc/25*100}%"></i></div>
+ <div class="row" style="margin-top:18px"><span class="muted small">Your reef gets a new sea friend every time you finish a lesson.</span><span class="sp"></span><span id="inst"></span></div></div>`;
+ $("#b-parent").onclick=gate;$("#b-play").onclick=()=>go("play");
+ if(n<=25){$("#b-start").onclick=()=>startLesson(n);$("#sayhome").onclick=()=>speak(`Hello ${nm()}! ${msg}`)}else $("#b-cert").onclick=()=>go("certificate");
+ installBtn($("#inst"))}
+async function installBtn(el){if(!desk||desk.fs||!el)return;try{const st=await desk.install.state();if(st==="available"||(st==="installed"&&desk.install.open)){el.innerHTML=`<button id="b-inst">${st==="installed"?"Open the app":"Install as a desktop app"}</button>`;$("#b-inst").onclick=()=>desk.install[st==="installed"?"open":"request"]().then(()=>render()).catch(()=>{})}}catch(e){}}
+
+/* ---------------- lesson runner ---------------- */
+function startLesson(n,mode){mode=mode||S.set.mode;const keep=S.cur&&S.cur.day===n;L={day:n,mode:keep?S.cur.mode:mode,i:keep?S.cur.i:0,stars:keep?S.cur.stars||0:0,read:null};L.steps=build(n,L.mode);if(L.i>=L.steps.length)L.i=0;S.cur={day:n,i:L.i,mode:L.mode,stars:L.stars};save();view="lesson";renderStep()}
+function next(){stopSpeak();L.i++;S.cur={day:L.day,i:L.i,mode:L.mode,stars:L.stars};save();renderStep();window.scrollTo(0,0)}
+function addStar(){L.stars++;S.stars++;}
+function shell(inner){const pct=Math.round(L.i/(L.steps.length-1)*100);const seg=SEG.findIndex(s=>(s[2]||[s[0]]).includes(L.steps[L.i].t));
+ $("#app").innerHTML=`<div class="lessonbar"><button id="b-home" class="ghost">Home</button><div class="bar"><i style="width:${pct}%"></i></div><span class="stars">${L.stars} ★</span><button id="b-brk">I need a break</button></div>
+ <div class="wrap" style="padding-top:6px"><div class="sched" style="margin:6px 0">${SEG.filter(s=>!(s[0]==="disc"&&L.mode==="short")).map(s=>{const i=SEG.indexOf(s);return `<div class="${i<seg?"done":i===seg?"now":""}"><b>${s[1]}</b></div>`}).join("")}</div></div>
+ <div class="stage">${inner}</div>`;
+ $("#b-home").onclick=()=>{stopSpeak();go("home")};$("#b-brk").onclick=()=>breakTime(true)}
+function autoSay(t){if(S.set.auto)setTimeout(()=>speak(t),250)}
+function renderStep(){if(!L){go("home");return}const s=L.steps[L.i];const n=L.day,p=PH[n-1];const r=rng(n*1000+L.i*31+7);
+ const T={
+ hello(){const t=`Hi ${nm()}! I'm Coral. How are you feeling today?`;shell(`${teacher(esc(t))}<div class="faces">${["happy","ok","tired","worried"].map(k=>`<button data-f="${k}">${face(k)}<span>${{happy:"Happy",ok:"Okay",tired:"Tired",worried:"Worried"}[k]}</span></button>`).join("")}</div><p>${sayBtn("Hear it")}</p>`);
+  $("#sayit").onclick=()=>speak(t);autoSay(t);
+  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{const f=b.dataset.f;(S.moods||(S.moods={}))[n]=f;
+   if((f==="tired"||f==="worried")&&L.mode!=="short"){L.mode="short";L.steps=build(n,"short");const m=`Thank you for telling me. Let's do a shorter lesson today. You can ask for a break any time.`;shell(`${teacher(esc(m))}<button class="go big" id="nx">Okay</button>`);speak(m);$("#nx").onclick=next}else next()})},
+ sound(){const t=`Today's sounds: ${p[0]}. ${p[1]}`;shell(`<h2>${esc(p[0])}</h2>${teacher(esc(p[1]))}<p>${sayBtn("Hear it")}</p><p class="muted">Tap a word to hear it.</p><div class="words">${p[2].map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div><button class="go big" id="nx">Next</button>`);
+  $("#sayit").onclick=()=>speak(t);document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>speak(b.dataset.w));$("#nx").onclick=next;autoSay(t)},
+ listen(){const w=pick(r,p[2]);const pool=shuf(r,p[2].filter(x=>x!==w)).slice(0,2);const opts=shuf(r,[w,...pool]);
+  ask({h:"Listen and tap the word you hear.",say:w,ch:opts,a:w,k:"phon-listen",big:true})},
+ build(){const w=s.w;const letters=w.split("");const extra=shuf(r,"abcdefghilmnoprstu".split("").filter(c=>!letters.includes(c))).slice(0,2);const tiles=shuf(r,letters.concat(extra).map((c,i)=>({c,i})));let got=[],tries=0;
+  const draw=()=>{shell(`<h2>Build the word</h2><p>${sayBtn("Hear the word")}</p><div class="slots">${letters.map((_,i)=>`<span>${esc(got[i]?got[i].c:"")}</span>`).join("")}</div><div class="tiles">${tiles.map((t,i)=>`<button data-t="${i}" ${got.includes(t)?"disabled":""}>${esc(t.c)}</button>`).join("")}</div><p class="feedback" id="fb"></p><div class="row" style="justify-content:center"><button id="undo">Undo</button><button id="skip" class="ghost">Show me</button></div>`);
+   $("#sayit").onclick=()=>speak(w);$("#undo").onclick=()=>{got.pop();draw()};$("#skip").onclick=()=>{mark("phon-build",false);got=letters.map(c=>({c}));finishB(false)};
+   document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const t=tiles[+b.dataset.t];got.push(t);if(got.length===letters.length){const ok=got.map(g=>g.c).join("")===w;if(ok){mark("phon-build",true,tries===0);if(tries===0)addStar();finishB(true)}else{tries++;mark("phon-build",false);got=[];draw();const f=$("#fb");f.className="feedback try";f.textContent="Almost! Listen again and try once more.";speak("Almost! Try again. "+w)}}else draw()})};
+  const finishB=ok=>{shell(`<h2>${ok?esc(pick(r,PRAISE)):"Here it is"}</h2><div class="word">${esc(w)}</div><p>${sayBtn("Hear it")}</p><button class="go big" id="nx">Next</button>`);chime(ok);$("#sayit").onclick=()=>speak(w);speak(w);$("#nx").onclick=next};
+  draw();setTimeout(()=>speak("Build the word: "+w),250)},
+ sight(){const ws=SW[n-1];const t="These are tricky words. We learn them by heart. Tap each one to hear it.";shell(`<h2>Tricky words</h2>${teacher(esc(t))}<div class="words">${ws.map(w=>`<button data-w="${w}" style="font-size:40px;min-width:180px">${w}</button>`).join("")}</div><p class="muted">Say each word out loud after Coral.</p><button class="go big" id="nx">Next</button>`);
+  document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>speak(b.dataset.w));$("#nx").onclick=next;autoSay(t+" "+ws.join(". "))},
+ sfind(){const ws=SW[n-1];const w=ws[s.i%ws.length];const others=shuf(r,SW.flat().filter(x=>x!==w&&x[0]!==w[0])).slice(0,2);ask({h:"Find the tricky word.",say:w,ch:shuf(r,[w,...others]),a:w,k:"sight",big:true})},
+ break(){breakTime(false)},
+ read(){readStep(ST[n-1],"story",()=>next())},
+ quiz(){const[q,a,b,c]=s.q;ask({h:fill(q),say:fill(q),ch:shuf(r,[a,b,c].map(fill)),a:fill(a),k:"comp",showPassage:fill(ST[n-1][1])})},
+ mintro(){const m=MI[MK[n-1]];shell(`<h2>${esc(m[0])}</h2>${teacher(esc(m[1]))}<p>${sayBtn("Hear it")}</p><button class="go big" id="nx">Let's practise</button>`);$("#sayit").onclick=()=>speak(m[1]);$("#nx").onclick=next;autoSay(m[0]+". "+m[1])},
+ math(){const k=MK[n-1];const q=MG[k](skill(k).lv,r);const kk=q.k||k;mathAsk(q,kk)},
+ disc(){const d=DISC[(n-1)/2];readStep([d[0],d[1],d[2].map(x=>x.concat([x[2]]))],"discover",()=>{let j=0;const one=()=>{if(j>=d[2].length){next();return}const[qq,a,b,c]=d[2][j];const opts=c?[a,b,c]:[a,b];const rr=rng(n*99+j);ask({h:qq,say:qq,ch:shuf(rr,[...new Set(opts)]),a,k:"science",after:()=>{j++;one()}})};one()})},
+ write(){writeStep(WR[n]||WR[25])},
+ aistory(){aiStory(false)},
+ finish(){const dc=doneCount()+(S.days[n]&&S.days[n].done?0:1);S.days[n]={done:true,stars:L.stars,mode:L.mode,ts:Date.now(),mood:(S.moods||{})[n]||""};S.cur=null;save();
+  const nx=n<25?`Tomorrow we will learn ${PH[n][0]} and ${MI[MK[n]][0].toLowerCase()}.`:"You finished every lesson!";
+  const t=`Amazing work, ${nm()}! You finished Day ${n} and got ${L.stars} stars. A new sea friend joined your reef. ${nx}`;
+  $("#app").innerHTML=`${topbar()}${reef(dc)}<div class="stage"><h1>Day ${n} done!</h1>${teacher(esc(t))}<p>${sayBtn("Hear it")}</p><div class="row" style="justify-content:center"><button class="go big" id="b-h">Back to my reef</button>${n===25?`<button class="big" id="b-c">My certificate</button>`:""}<button class="big" id="b-g">Play a game</button></div></div>`;
+  chime(true);$("#sayit").onclick=()=>speak(t);autoSay(t);$("#b-h").onclick=()=>{L=null;go("home")};$("#b-g").onclick=()=>{L=null;go("play")};if(n===25)$("#b-c").onclick=()=>{L=null;go("certificate")}}
+ };
+ (T[s.t]||next)()}
+
+function ask(o){let tries=0;const draw=()=>{shell(`<h2>${esc(o.h)}</h2>${o.vis||""}<p>${sayBtn(o.say?"Hear it":"Hear it")}</p>${o.showPassage?`<details style="text-align:left;margin:8px 0"><summary class="muted">Look at the story again</summary><p style="font-size:22px">${esc(o.showPassage)}</p></details>`:""}<div class="choices">${o.ch.map((c,i)=>`<button data-c="${i}" style="${o.big?"font-size:34px":""}">${esc(c)}</button>`).join("")}</div><p class="feedback" id="fb"></p><div id="nxw"></div>`);
+  $("#sayit").onclick=()=>speak(o.say||o.h);
+  document.querySelectorAll("[data-c]").forEach(b=>{b.onclick=()=>{const c=o.ch[+b.dataset.c];if(b.classList.contains("wrong"))return;
+   if(c===o.a){b.classList.add("right");document.querySelectorAll("[data-c]").forEach(x=>x.disabled=true);mark(o.k,true,tries===0);if(tries===0)addStar();chime(true);const pr=pick(Math.random,PRAISE);const f=$("#fb");f.className="feedback good";f.textContent=pr;speak(pr+(o.big?"":""));done()}
+   else{tries++;mark(o.k,false);b.classList.add("wrong");chime(false);const f=$("#fb");f.className="feedback try";if(tries>=2){document.querySelectorAll("[data-c]").forEach(x=>{if(o.ch[+x.dataset.c]===o.a)x.classList.add("right");x.disabled=true});f.textContent=`The answer is: ${o.a}`;speak(`The answer is ${o.a}. That's okay, let's keep going.`);done()}else{f.textContent="Not quite. Try again.";speak("Not quite. Try again. "+(o.say||""))}}}});
+  if(o.ch.length&&!o.noauto)setTimeout(()=>speak(o.say||o.h),250)};
+ const done=()=>{$("#nxw").innerHTML=`<button class="go big" id="nx">Next</button>`;$("#nx").onclick=o.after||next;$("#nx").focus()};draw()}
+
+function mathAsk(q,k){if(q.ch){ask({h:q.q,say:q.q,ch:q.ch,a:q.a,k,vis:q.vis?`<div class="vis">${q.vis}</div>`:""});return}
+ let v="",tries=0;const ans=String(q.a);
+ shell(`<p class="mathq">${esc(q.q)}</p>${q.vis?`<div class="vis">${q.vis}</div>`:""}<p>${sayBtn("Hear it")}</p><div><span class="muted" style="font-size:30px">${esc(q.pre||"")}</span> <span class="ans" id="ans"></span> <span class="muted" style="font-size:30px">${esc(q.post||"")}</span></div><div class="pad">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-d="${d}">${d}</button>`).join("")}<button data-d="b" aria-label="Delete">⌫</button><button data-d="0">0</button><button data-d="ok" class="go">Check</button></div><p class="feedback" id="fb"></p><div id="nxw"></div>`);
+ const sayQ=()=>speak(q.q.replace(/−/g," take away ").replace(/×/g," times ").replace(/\?/g," what ").replace(/Rf /g,"rufiyaa ").replace(/ = /g," equals "));
+ $("#sayit").onclick=sayQ;if(S.set.auto)setTimeout(sayQ,250);
+ if(curKd)document.removeEventListener("keydown",curKd);let fin=false;const upd=()=>$("#ans").textContent=v;
+ const press=d=>{if(fin)return;if(d==="b")v=v.slice(0,-1);else if(d==="ok"){if(!v)return;check();return}else if(v.length<6)v+=d;upd()};
+ const check=()=>{const f=$("#fb");if(v===ans){fin=true;mark(k,true,tries===0);if(tries===0)addStar();chime(true);const pr=pick(Math.random,PRAISE);f.className="feedback good";f.textContent=pr;speak(pr);done()}else{tries++;mark(k,false);chime(false);if(tries>=2){fin=true;f.className="feedback try";f.textContent=`The answer is ${ans}.`;v=ans;upd();speak(`The answer is ${ans}. Good try! Let's keep going.`);done()}else{f.className="feedback try";f.textContent="Not quite. "+(q.hint||"Try again.");speak("Not quite. "+(q.hint||"Try again."));v="";upd()}}};
+ const done=()=>{document.removeEventListener("keydown",kd);$("#nxw").innerHTML=`<button class="go big" id="nx">Next</button>`;$("#nx").onclick=next;$("#nx").focus()};
+ document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>press(b.dataset.d));
+ const kd=e=>{if(view!=="lesson"&&view!=="play"||!$("#ans")){document.removeEventListener("keydown",kd);return}if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==="Backspace")press("b");else if(e.key==="Enter"&&!fin){e.preventDefault();press("ok")}};curKd=kd;document.addEventListener("keydown",kd)}
+
+function breakTime(manual){const b=BREAKS[Math.floor(Math.random()*BREAKS.length)];const t=`Break time! ${b}`;const back=manual?()=>(L&&L.free?renderFree():renderStep()):next;
+ $("#app").innerHTML=`${topbar()}<div class="stage"><h1>Break time</h1>${teacher(esc(b))}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="rg" cx="50" cy="50" r="44" fill="none" stroke="var(--sea)" stroke-width="8" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5" transform="rotate(-90 50 50)"/></svg><p class="muted">Take your time. Press the button when you are ready.</p><p>${sayBtn("Hear it")}</p><button class="go big" id="nx">I'm ready</button></div>`;
+ $("#sayit").onclick=()=>speak(t);autoSay(t);const t0=Date.now(),D=90000;const tick=()=>{const g=$("#rg");if(!g)return;const f=Math.min(1,(Date.now()-t0)/D);g.setAttribute("stroke-dashoffset",(276.5*(1-f)).toFixed(1));if(f<1)setTimeout(tick,500)};tick();
+ $("#nx").onclick=()=>{stopSpeak();back()}}
+
+/* read-along + your turn */
+function readStep(st,kind,after){const title=fill(st[0]),text=fill(st[1]);const sents=text.match(/[^.!?]+[.!?]+['’]?|[^.!?]+$/g).map(x=>x.trim());
+ const html=sents.map((s,i)=>`<span class="s" data-s="${i}">${s.split(/\s+/).map((w,j)=>`<span class="w" data-w="${esc(w)}">${esc(w)}</span>`).join(" ")}</span>`).join(" ");
+ const canDic=!!dic;
+ shell(`<h2>${esc(title)}</h2>${teacher(kind==="story"?"First, listen and follow the yellow line. Then it is your turn to read.":"Let's find out something new. Listen and follow along.")}<div class="passage" id="pg">${html}</div>
+ <div class="row" style="justify-content:center"><button class="go" id="b-listen">${SPK} Read it to me</button><button id="b-slow">Read it slowly</button>${kind==="story"?(canDic?`<button id="b-turn">My turn to read</button>`:`<button id="b-turn">My turn (a grown-up listens)</button>`):""}</div>
+ <p class="feedback" id="fb"></p><p class="muted small">Tap any word to hear it.</p><div id="turn"></div><button class="go big" id="nx" style="margin-top:12px">Next</button>`);
+ const hl=i=>document.querySelectorAll("#pg .s").forEach((e,j)=>e.classList.toggle("on",j===i));
+ const read=rate=>speak(sents,{rate,onLine:hl,onEnd:()=>hl(-1)});
+ $("#b-listen").onclick=()=>read();$("#b-slow").onclick=()=>read(Math.max(.7,S.set.rate-.15));
+ document.querySelectorAll("#pg .w").forEach(w=>w.onclick=()=>speak(w.dataset.w.replace(/[^\w']/g,"")));
+ $("#nx").onclick=()=>{stopSpeak();after()};
+ const tb=$("#b-turn");if(tb)tb.onclick=()=>canDic?myTurn(sents,text):grownTurn();
+ setTimeout(()=>{if(S.set.auto)read()},300)}
+function norm(s){return s.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' ]/g," ").split(/\s+/).filter(Boolean)}
+function myTurn(sents,text){stopSpeak();const box=$("#turn");let heard="",part="";
+ box.innerHTML=`<div class="card" style="margin-top:10px"><p style="font-size:22px"><b>Read the story out loud.</b> Press stop when you finish.</p><button class="go big" id="b-stop">Stop</button><p class="muted" id="live"></p></div>`;
+ const offF=dic.onFinal?dic.onFinal(({text})=>{heard+=" "+text;$("#live")&&($("#live").textContent=heard)}):null;
+ const offP=dic.onPartial?dic.onPartial(({text})=>{part=text;$("#live")&&($("#live").textContent=heard+" "+text)}):null;
+ let started=true;dic.start().catch(e=>{started=false;box.innerHTML=`<p class="muted">The microphone is not available. A grown-up can listen instead.</p>`;grownTurn()});
+ $("#b-stop").onclick=async()=>{try{await dic.stop()}catch(e){}if(typeof offF==="function")offF();if(typeof offP==="function")offP();if(!started)return;
+  const said=norm(heard+" "+(heard.trim()?"":part));const target=[...document.querySelectorAll("#pg .w")];const tw=target.map(e=>norm(e.dataset.w)[0]||"");
+  // LCS alignment
+  const n=tw.length,m=said.length,D=Array.from({length:n+1},()=>new Uint16Array(m+1));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)D[i][j]=tw[i]===said[j]?D[i+1][j+1]+1:Math.max(D[i+1][j],D[i][j+1]);
+  const hit=new Set();let i=0,j=0;while(i<n&&j<m){if(tw[i]===said[j]){hit.add(i);i++;j++}else if(D[i+1][j]>=D[i][j+1])i++;else j++}
+  target.forEach((e,k)=>{e.classList.toggle("hit",hit.has(k));e.classList.toggle("miss",!hit.has(k))});
+  const pct=n?Math.round(hit.size/n*100):0;S.reads.push({d:L?L.day:0,p:pct,ts:Date.now()});if(S.reads.length>200)S.reads.shift();save();
+  const msg=pct>=90?"Wow! You read nearly every word!":pct>=70?"Great reading! Tap the wavy words to hear them.":pct>=40?"Good try! Tap the wavy words to hear them, then try again.":"Thank you for trying! Let's listen once more, then read together.";
+  if(pct>=70&&L)addStar();
+  box.innerHTML=`<div class="card" style="margin-top:10px"><h3>${esc(msg)}</h3><p class="muted">Green words: Coral heard them. Wavy words: practise these.</p><div class="bar"><i style="width:${pct}%"></i></div><p class="small muted">${pct}% of words heard. Coral sometimes mishears, so do not worry.</p><button id="b-again">Try again</button></div>`;
+  speak(msg);chime(pct>=70);$("#b-again").onclick=()=>myTurn(sents,text)}}
+function grownTurn(){stopSpeak();const box=$("#turn");box.innerHTML=`<div class="card" style="margin-top:10px"><p style="font-size:22px"><b>Read the story out loud to a grown-up.</b></p><p class="muted">Grown-up: how did it go?</p><div class="row" style="justify-content:center"><button data-g="95">Read it well</button><button data-g="70">Needed a little help</button><button data-g="40">Needed lots of help</button></div></div>`;
+ document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const p=+b.dataset.g;S.reads.push({d:L?L.day:0,p,ts:Date.now(),g:1});save();if(p>=70&&L)addStar();chime(true);const m=p>=90?"Fantastic reading!":"Well done for reading out loud. That is how we get better!";box.innerHTML=`<h3>${m}</h3>`;speak(m)})}
+
+function writeStep(w){const prompt=fill(w[0]),starter=fill(w[1]);
+ shell(`<h2>Writing time</h2>${teacher(esc(prompt)+" Finish the sentence.")}<p>${sayBtn("Hear it")}</p><textarea id="wt" spellcheck="true" aria-label="Your sentence">${esc(starter)} </textarea>
+ <div class="row" style="justify-content:center;margin-top:10px">${dic?`<button id="b-mic">Say it instead</button>`:""}<button id="b-rd">${SPK} Read my writing</button><button class="go" id="b-ck">I'm done</button></div><p class="feedback" id="fb"></p><div id="aifb"></div><div id="nxw"></div>`);
+ const ta=$("#wt");ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
+ $("#sayit").onclick=()=>speak(prompt+" Finish the sentence: "+starter);autoSay(prompt+" Finish the sentence: "+starter);
+ $("#b-rd").onclick=()=>speak(ta.value||"There is nothing written yet.");
+ const mic=$("#b-mic");if(mic){let on=false,off=null;mic.onclick=()=>{if(on){dic.stop().catch(()=>{});return}dic.start().catch(()=>{mic.remove()});on=true;mic.textContent="Stop";off=dic.onFinal(({text})=>{ta.value=(ta.value.trimEnd()+" "+text).trim()});dic.onState&&dic.onState(({state})=>{if(state==="idle"){on=false;mic.textContent="Say it instead";if(typeof off==="function")off()}})}}
+ $("#b-ck").onclick=()=>{const v=ta.value.trim();const f=$("#fb");const words=v.split(/\s+/).filter(Boolean);const tips=[];
+  if(words.length<3||v.replace(/\s+/g," ")===starter.trim()){f.className="feedback try";f.textContent="Add some more words to finish the sentence.";speak(f.textContent);return}
+  if(!/^[A-Z]/.test(v))tips.push("start with a capital letter");if(!/[.!?]$/.test(v))tips.push("end with a full stop");
+  f.className="feedback good";f.textContent=tips.length?`Good writing! Next time, remember to ${tips.join(" and ")}.`:"Brilliant sentence! Capital letter and full stop – perfect.";speak(f.textContent+" Now listen to your writing. "+v);if(!tips.length&&L)addStar();chime(true);mark("write",!tips.length,true);
+  (S.writes||(S.writes=[])).push({d:L?L.day:0,t:v.slice(0,300),ts:Date.now()});if(S.writes.length>60)S.writes.shift();save();
+  $("#nxw").innerHTML=`${ai?`<button id="b-ai">What does Coral think?</button> `:""}<button class="go big" id="nx">Next</button>`;$("#nx").onclick=next;
+  const ab=$("#b-ai");if(ab)ab.onclick=async()=>{ab.disabled=true;const box=$("#aifb");box.innerHTML=`<p class="muted">Coral is reading…</p>`;try{const r=await ai(`You are Coral, a kind, calm turtle teacher for an 8-year-old autistic boy who is learning to read and write in English. He wrote this sentence in answer to "${prompt}":\n\n${v}\n\nReply in at most 2 short, simple, literal sentences (no idioms or sarcasm). First say one specific thing you like. Then give one small, gentle tip about spelling or punctuation, only if needed, showing the corrected word. Plain text only.`,{modelTier:"quick",cache:false});box.innerHTML=`<div class="bubble" style="margin:10px auto;max-width:640px" id="aitx"></div>`;$("#aitx").textContent=r.text.trim();speak(r.text.trim())}catch(e){box.innerHTML=`<p class="muted">Coral can't answer right now.</p>`}}}}
+
+async function aiStory(free){const n=L?L.day:Math.max(1,nextDay()-1);const p=PH[Math.min(25,n)-1];
+ const out=free?$("#app"):null;
+ const base=s=>free?($("#app").innerHTML=`${topbar(`<button id="b-back">Back</button>`)}<div class="stage">${s}</div>`,$("#b-back").onclick=()=>go("play")):shell(s);
+ if(!ai){if(free){base(`<h2>Story time</h2><p>Coral can't make new stories here. Try the story library instead.</p>`);return}next();return}
+ base(`<h2>A brand new story</h2>${teacher("I can write a new story just for you, using today's sounds. Want one?")}<div class="row" style="justify-content:center"><button class="go big" id="b-mk">Yes, make a story</button>${free?"":`<button class="big" id="b-sk">No thanks</button>`}</div><div id="out"></div>`);
+ if(!free)$("#b-sk").onclick=next;
+ $("#b-mk").onclick=async()=>{$("#b-mk").disabled=true;$("#out").innerHTML=`<p class="muted">Coral is writing your story…</p>`;
+  try{const j=await ai.json(`Write a short story for an 8-year-old autistic boy named ${nm()} who is learning to read. He lives in the Maldives.${S.set.interests?" He loves: "+S.set.interests+".":""}
+Rules: 60 to 90 words. Short, simple sentences. Literal language only: no idioms, no sarcasm, nothing scary or sad. Use many words with this spelling pattern: ${p[0]} (examples: ${p[2].join(", ")}). A calm, happy ending.
+Return JSON: {"title": string, "text": string, "questions": [{"q": string, "answer": string, "wrong": [string, string]}]} with exactly 3 simple questions whose answers are in the story.`,{modelTier:"quick",cache:false});
+   if(!j||!j.text)throw 0;const qs=(j.questions||[]).filter(q=>q&&q.q&&q.answer&&Array.isArray(q.wrong)).slice(0,3).map(q=>[String(q.q),String(q.answer),String(q.wrong[0]||""),String(q.wrong[1]||"")]);
+   const st=[String(j.title||"A new story").slice(0,80),String(j.text).slice(0,1200).replace(/[{}]/g,""),qs];
+   const after=()=>{let k=0;const one=()=>{if(k>=st[2].length){if(free)go("play");else next();return}const[q,a,b,c]=st[2][k];const rr=rng(k+5);ask({h:q,say:q,ch:shuf(rr,[a,b,c].filter(Boolean)),a,k:"comp",after:()=>{k++;one()}})};one()};
+   if(free){view="lesson";L={day:n,mode:"standard",i:0,stars:0,steps:[{t:"read"},{t:"ffin"}],free:true}}
+   readStep(st,"story",after)}catch(e){$("#out").innerHTML=`<p class="muted">Coral couldn't write a story right now. Let's keep going.</p>`;$("#b-mk").disabled=false}}}
+
+/* ---------------- free play ---------------- */
+function play(){L=null;const done=Math.max(1,doneCount());
+ $("#app").innerHTML=`${topbar(`<button id="b-back">Home</button>`)}<div class="wrap"><h1>Games</h1><p class="muted">Pick anything. There is no wrong choice.</p><div class="grid2">
+ ${[["tt","Times tables","Practise any times table."],["wb","Word builder","Build words from the sounds you learned."],["sw","Tricky word hunt","Find the tricky words."],["lib","Story library","Read any story again."],ai?["ai","New story with Coral","Coral writes a story just for you."]:null,ai?["ask","Ask Coral a question","Ask about animals, the sea, anything."]:null].filter(Boolean).map(([id,t,d])=>`<button class="card" data-g="${id}" style="text-align:left;min-height:110px"><h3>${t}</h3><span class="muted" style="font-weight:400">${d}</span></button>`).join("")}</div></div>`;
+ $("#b-back").onclick=()=>go("home");
+ document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>({tt:ttPick,wb:()=>freeRun("wb"),sw:()=>freeRun("sw"),lib,ai:()=>aiStory(true),ask:askCoral}[b.dataset.g])())}
+function freeRun(kind,arg){const max=Math.max(1,Math.min(25,nextDay()>25?25:nextDay()));let i=0;const r=rng(Date.now()%1e9);
+ L={day:max,mode:"standard",i:0,stars:0,free:true,steps:[]};
+ for(let k=0;k<10;k++){if(kind==="wb"){const d=ri(r,1,max);L.steps.push({t:"build",w:pick(r,PH[d-1][2].filter(w=>w.length<=7))})}else if(kind==="sw")L.steps.push({t:"fsw"});else L.steps.push({t:"ftt",f:arg})}
+ L.steps.push({t:"ffin"});view="lesson";renderFree()}
+function renderFree(){const s=L.steps[L.i];const r=rng(Date.now()%1e9);
+ if(s.t==="ffin"){$("#app").innerHTML=`${topbar()}<div class="stage"><h1>Well done!</h1>${teacher(`You got ${L.stars} stars.`)}<button class="go big" id="b">Back to games</button></div>`;chime(true);speak(`Well done! You got ${L.stars} stars.`);save();$("#b").onclick=()=>go("play");return}
+ if(s.t==="fsw"){const pool=SW.slice(0,Math.min(25,Math.max(1,nextDay()))).flat();const w=pick(r,pool);ask({h:"Find the tricky word.",say:w,ch:shuf(r,[w,...shuf(r,pool.filter(x=>x!==w)).slice(0,2)]),a:w,k:"sight",big:true});return}
+ if(s.t==="ftt"){const q=tabQ(s.f,s.f>5?2:3,r);mathAsk(q,"tab"+s.f);return}
+ renderStep()}
+const _next=next;
+next=function(){if(L&&L.free){stopSpeak();L.i++;if(L.i>=L.steps.length){go("play");return}renderFree();window.scrollTo(0,0)}else _next()};
+function ttPick(){$("#app").innerHTML=`${topbar(`<button id="b-back">Back</button>`)}<div class="stage"><h1>Which times table?</h1><div class="words">${[2,3,4,5,6,7,8,9,10].map(f=>`<button data-f="${f}" style="font-size:36px">${f}</button>`).join("")}</div></div>`;$("#b-back").onclick=()=>go("play");document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>freeRun("tt",+b.dataset.f))}
+function lib(){const max=Math.min(25,nextDay());$("#app").innerHTML=`${topbar(`<button id="b-back">Back</button>`)}<div class="wrap"><h1>Story library</h1><div class="grid2">${ST.slice(0,max).map((s,i)=>`<button class="card" data-s="${i}" style="text-align:left"><span class="muted small">Day ${i+1}</span><h3>${esc(fill(s[0]))}</h3></button>`).join("")}</div></div>`;$("#b-back").onclick=()=>go("play");
+ document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{const i=+b.dataset.s;L={day:i+1,mode:"standard",i:0,stars:0,free:true,steps:[{t:"read"},...ST[i][2].map((q,k)=>({t:"quiz",q,i:k})),{t:"ffin"}]};view="lesson";renderStep()})}
+function askCoral(){view="ask";$("#app").innerHTML=`${topbar(`<button id="b-back">Back</button>`)}<div class="stage"><h1>Ask Coral</h1>${teacher("What would you like to know? Type or say your question.")}<textarea id="q" style="min-height:90px" placeholder="Why is the sea salty?"></textarea><div class="row" style="justify-content:center;margin-top:10px">${dic?`<button id="b-mic">Say it</button>`:""}<button class="go big" id="b-ask">Ask</button></div><div id="ans" style="margin-top:16px"></div></div>`;
+ $("#b-back").onclick=()=>go("play");const ta=$("#q");
+ const mic=$("#b-mic");if(mic)mic.onclick=()=>{dic.start().catch(()=>mic.remove());mic.textContent="Listening… press Ask when done";const off=dic.onFinal(({text})=>{ta.value=(ta.value+" "+text).trim()});$("#b-ask").addEventListener("click",()=>{dic.stop().catch(()=>{});if(typeof off==="function")off()},{once:true})};
+ $("#b-ask").onclick=async()=>{const q=ta.value.trim();if(!q)return;const box=$("#ans");box.innerHTML=`<p class="muted">Coral is thinking…</p>`;
+  try{const r=await ai(`You are Coral, a gentle sea-turtle teacher talking with ${nm()}, an 8-year-old autistic boy in the Maldives who is learning to read. Answer his question in 2 to 4 short, simple, literal sentences (no idioms, sarcasm or scary details). Be warm and factual. If the question is not suitable for a child, kindly say that is a good question for a grown-up at home. Plain text only.\n\nHis question: ${q}`,{modelTier:"quick",cache:false});
+   box.innerHTML=`<div class="bubble" style="max-width:680px;margin:auto;text-align:left" id="a"></div><p>${sayBtn("Hear it again")}</p>`;const t=r.text.trim();$("#a").textContent=t;$("#sayit").onclick=()=>speak(t);speak(t)}catch(e){box.innerHTML=`<p class="muted">Coral can't answer right now. Try again later.</p>`}}}
+
+function certificate(){$("#app").innerHTML=`${topbar(`<button id="b-back">Home</button>`)}<div class="stage"><div class="card" style="border:6px solid var(--sea);padding:34px">${coral()}<h1>Certificate</h1><p style="font-size:24px">This is to say that</p><h1 style="color:var(--deep)">${esc(nm())}</h1><p style="font-size:24px">finished all 25 Reef School lessons, collected <b>${S.stars} stars</b> and is ready for <b>Grade 4</b>!</p><p class="muted">Signed, Coral the turtle teacher</p></div></div>`;$("#b-back").onclick=()=>go("home");speak(`Congratulations ${nm()}! You finished all 25 lessons and you are ready for Grade 4!`)}
+
+/* ---------------- grown-ups ---------------- */
+function gate(){const a=ri(Math.random,12,19),b=ri(Math.random,12,19);$("#modal").innerHTML=`<div class="modal"><div class="card"><h3>Grown-ups only</h3><p>What is ${a} × ${b}?</p><form id="gf"><input id="gi" inputmode="numeric" autocomplete="off"><div class="row" style="margin-top:12px"><button type="button" id="gc">Cancel</button><span class="sp"></span><button class="go" type="submit">Enter</button></div></form></div></div>`;
+ $("#gi").focus();$("#gc").onclick=()=>$("#modal").innerHTML="";$("#gf").onsubmit=e=>{e.preventDefault();if(+$("#gi").value===a*b){$("#modal").innerHTML="";go("parent")}else{$("#gi").value="";$("#gi").placeholder="Try again"}}}
+const SKN={"phon-listen":"Hearing sounds","phon-build":"Spelling words",sight:"Tricky words",comp:"Understanding stories",science:"Science facts",write:"Writing sentences"};
+function parent(){const tabs=[["progress","Progress"],["plan","5-week plan"],["settings","Settings"],["tips","Tips for you"]];
+ const body={progress:pProgress,plan:pPlan,settings:pSettings,tips:pTips}[ptab]();
+ $("#app").innerHTML=`${topbar(`<button id="b-back">Back to child view</button>`)}<div class="wrap"><h1>Grown-ups' corner</h1><div class="tabs">${tabs.map(([k,l])=>`<button data-t="${k}" class="${ptab===k?"on":""}">${l}</button>`).join("")}</div>${body}</div>`;
+ $("#b-back").onclick=()=>go("home");document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ptab=b.dataset.t;parent()});
+ ({settings:bindSettings,progress:bindProgress}[ptab]||(()=>{}))()}
+function pct(s){const t=s.r+s.w;return t?Math.round(s.r/t*100):null}
+function pProgress(){const dc=doneCount();const rd=S.reads.slice(-5);const ravg=rd.length?Math.round(rd.reduce((a,b)=>a+b.p,0)/rd.length):null;
+ const lit=Object.keys(SKN).map(k=>{const s=S.sk[k];const p=s?pct(s):null;return `<div class="skill"><span>${SKN[k]}</span><div class="bar"><i style="width:${p||0}%"></i></div><span>${p==null?"–":p+"%"}</span></div>`}).join("");
+ const mk=[...new Set(MK)].filter(k=>k!=="mixed").map(k=>{const s=S.sk[k];const p=s?pct(s):null;return `<div class="skill"><span>${MI[k][0]}</span><div class="bar"><i style="width:${p||0}%"></i></div><span>${p==null?"–":p+"% L"+s.lv}</span></div>`}).join("");
+ const log=Object.entries(S.days).filter(([,d])=>d.done).sort((a,b)=>a[0]-b[0]).map(([n,d])=>`<tr><td>Day ${n}</td><td>${esc(PH[n-1][0])}</td><td>${esc(MI[MK[n-1]][0])}</td><td>${d.stars} ★</td><td>${esc(d.mood||"–")}</td><td>${new Date(d.ts).toLocaleDateString("en-GB")}</td></tr>`).join("");
+ const wr=(S.writes||[]).slice(-6).reverse().map(w=>`<li><b>Day ${w.d}:</b> ${esc(w.t)}</li>`).join("");
+ return `<div class="grid2"><div class="card"><h3>${dc} of 25 lessons done</h3><div class="bar"><i style="width:${dc/25*100}%"></i></div><p>${S.stars} stars earned. ${ravg!=null?`Reading aloud, last ${rd.length} tries: about <b>${ravg}%</b> of words read correctly.`:"No reading-aloud checks yet."}</p><p class="small muted">Percentages are first-try accuracy. "L1–L3" is the difficulty the app has moved to for that maths skill: it goes up after 3 right in a row and down after 2 misses.</p></div>
+ <div class="card"><h3>Reading and writing</h3>${lit}</div><div class="card"><h3>Maths</h3>${mk}</div><div class="card"><h3>His recent writing</h3>${wr?`<ul>${wr}</ul>`:`<p class="muted">Nothing written yet.</p>`}</div></div>
+ <div class="card" style="margin-top:16px"><h3>Lesson log</h3>${log?`<div class="scroll"><table><thead><tr><th>Day</th><th>Sounds</th><th>Maths</th><th>Stars</th><th>Mood</th><th>Date</th></tr></thead><tbody>${log}</tbody></table></div>`:`<p class="muted">No lessons finished yet.</p>`}</div>
+ <div class="card" style="margin-top:16px"><h3>Copy a report</h3><p class="muted small">Copies a short summary you can paste into a message to his teacher or therapist.</p><button id="b-copy">Copy report</button> <span id="cpd" class="muted small"></span></div>`}
+function bindProgress(){$("#b-copy").onclick=()=>{const lines=[`Reef School report for ${nm()}`,`${doneCount()} of 25 lessons done, ${S.stars} stars.`];Object.keys(SKN).forEach(k=>{const s=S.sk[k];if(s)lines.push(`${SKN[k]}: ${pct(s)}% first-try`)});[...new Set(MK)].forEach(k=>{const s=S.sk[k];if(s&&MI[k])lines.push(`${MI[k][0]}: ${pct(s)}% (level ${s.lv})`)});const rd=S.reads.slice(-5);if(rd.length)lines.push(`Reading aloud (last ${rd.length}): ~${Math.round(rd.reduce((a,b)=>a+b.p,0)/rd.length)}% of words`);navigator.clipboard.writeText(lines.join("\n")).then(()=>$("#cpd").textContent="Copied.").catch(()=>$("#cpd").textContent="Copy is blocked here.")}}
+function pPlan(){const W=[["Week 1","13–17 Dec","Short vowels and blends; settle into the routine","Place value to 1,000; adding and taking away; 2, 5, 10 times tables","Living things, coral reefs, turtles"],["Week 2","20–24 Dec","sh, ch, th, ng; magic e","Adding and taking away with carrying and borrowing; 3 and 4 times tables","Plants, coconut palm, writing about family and food"],["Week 3","27–31 Dec","Vowel teams (ai, ee, oa) and ar, or, er","Arrays, sharing equally, money in rufiyaa, telling the time","Bones and muscles, healthy food, water cycle"],["Week 4","3–7 Jan","Long words: syllables, -ing, -ed, -er, -est, un-, re-","Time to 5 minutes, place value to 10,000, fractions, 6 times table","Seasons in the Maldives, Earth and sun"],["Week 5","10–14 Jan","Soft c and g, -le and -y, compound words, contractions, review","Length, weight and capacity, shapes, word problems, 2-digit times 1-digit, review","Materials, animal groups, writing about Grade 4"]];
+ return `<div class="card"><h3>How the five weeks work</h3><p>25 lessons, Sunday to Thursday, from 13 December to 14 January. Friday is a rest day and Saturday is for games. 15 and 16 January are free days before school starts on Sunday 17 January. If he misses a day, nothing is lost: the app always opens the next unfinished lesson.</p>
+ <div class="scroll"><table><thead><tr><th>Week</th><th>Dates</th><th>Reading (phonics)</th><th>Maths</th><th>Science and writing</th></tr></thead><tbody>${W.map(w=>`<tr>${w.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>
+ <div class="grid2" style="margin-top:16px"><div class="card"><h3>Every lesson, in the same order</h3><ol><li>Feelings check-in (a tired or worried answer makes the lesson shorter)</li><li>Sound of the day: hear it, find it, build words</li><li>4 tricky words to learn by sight</li><li>Movement break</li><li>Read-along story, then he reads it aloud, then 3 questions</li><li>Maths: a short explanation, then practice that adapts to him</li><li>Movement break</li><li>Science reading or one sentence of writing</li><li>New sea creature for his reef, and what comes tomorrow</li></ol></div>
+ <div class="card"><h3>About the curriculum</h3><p>The Maldives National Curriculum puts Grade 4 at the start of Key Stage 2, where children move from learning to read towards reading to learn on their own. The plan targets what that needs: confident decoding of longer words, reading fluency and understanding, place value to 10,000, all four operations, fractions, time, money, measurement, and early science topics.</p><p class="small muted">I could not open the official Grade 4 syllabus documents from my side, so this plan follows the general Key Stage 2 structure and common Grade 3 to 4 expectations rather than the exact syllabus wording. Dhivehi, Islam and Quran are not covered here: please keep those going with family or his usual teacher. When school starts, ask his teacher for the term 1 topics so the app can be adjusted.</p></div></div>`}
+function pSettings(){const s=S.set;const days=Array.from({length:25},(_,i)=>`<option value="${i+1}">Day ${i+1} – ${esc(PH[i][0])}</option>`).join("");
+ return `<div class="grid2"><div class="card"><h3>About him</h3><p><label>First name<br><input id="s-name" maxlength="24" value="${esc(s.name)}"></label></p><p><label>Things he loves<br><input id="s-int" maxlength="120" value="${esc(s.interests)}"></label></p><p><label>Lesson time<br><input id="s-time" type="time" value="${esc(s.time)}"></label></p><p><label>Lesson length<br><select id="s-mode"><option value="short">Short – about 25 minutes</option><option value="standard">Standard – about 45 minutes</option><option value="long">Long – about 60 minutes (adds a new story from Coral)</option></select></label></p></div>
+ <div class="card"><h3>Sound and screen</h3><p><label>Coral's voice speed: <b id="rv">${s.rate.toFixed(2)}</b><br><input id="s-rate" type="range" min="0.7" max="1.2" step="0.05" value="${s.rate}"></label></p><p><label>Voice<br><select id="s-voice"><option value="airy">Airy</option><option value="rounded">Rounded</option><option value="buttery">Buttery</option><option value="glassy">Glassy</option></select></label></p><p><label><input type="checkbox" id="s-auto" style="width:auto" ${s.auto?"checked":""}> Read each screen aloud automatically</label></p><p><label><input type="checkbox" id="s-sound" style="width:auto" ${s.sound?"checked":""}> Soft chime on answers</label></p><p><label><input type="checkbox" id="s-calm" style="width:auto" ${s.calm?"checked":""}> Calm mode (no movement at all)</label></p><button id="s-test">${SPK} Test the voice</button></div>
+ <div class="card"><h3>Lessons</h3><p><label>Jump to a lesson<br><select id="s-day">${days}</select></label></p><button id="s-go">Open this lesson now</button><p class="small muted">Use this to repeat a day or skip ahead. Finished lessons stay finished.</p><hr style="border:0;border-top:1px solid var(--line)"><p><button id="s-reset">Start over…</button></p><div id="rs"></div></div>
+ <div class="card"><h3>Installing on the laptop</h3><p>Open this page in the Claude desktop app for Windows, then use the button below or "Install as app" in the page's menu. It gets its own window and icon on the desktop and Start menu.</p><span id="inst2"></span><p class="small muted">Progress is saved to your Claude account, so it is the same on any computer where you sign in.</p></div></div>`}
+function bindSettings(){const s=S.set;$("#s-mode").value=s.mode;$("#s-voice").value=s.voice;const sv=()=>{s.name=$("#s-name").value.trim().slice(0,24)||s.name;s.interests=$("#s-int").value.trim();s.time=$("#s-time").value||s.time;s.mode=$("#s-mode").value;s.rate=+$("#s-rate").value;s.voice=$("#s-voice").value;s.auto=$("#s-auto").checked;s.sound=$("#s-sound").checked;s.calm=$("#s-calm").checked;document.documentElement.classList.toggle("calm",s.calm);$("#rv").textContent=s.rate.toFixed(2);save()};
+ ["s-name","s-int","s-time","s-mode","s-rate","s-voice","s-auto","s-sound","s-calm"].forEach(id=>$("#"+id).addEventListener("change",sv));$("#s-rate").addEventListener("input",()=>$("#rv").textContent=(+$("#s-rate").value).toFixed(2));
+ $("#s-test").onclick=()=>{sv();speak(`Hello ${nm()}, I am Coral. This is how fast I talk.`)};
+ $("#s-go").onclick=()=>{const n=+$("#s-day").value;if(S.cur&&S.cur.day!==n)S.cur=null;startLesson(n)};
+ $("#s-reset").onclick=()=>{$("#rs").innerHTML=`<p>This removes all progress, stars and his reef. Settings stay.</p><button id="rs-y" style="border-color:var(--coral)">Yes, delete progress</button> <button id="rs-n">Keep it</button>`;$("#rs-n").onclick=()=>$("#rs").innerHTML="";$("#rs-y").onclick=()=>{const keep=S.set;S=blank();S.set=keep;save();$("#rs").innerHTML="<p>Progress cleared.</p>"}};
+ installBtn($("#inst2"))}
+function pTips(){const T=[["Same time, same place","Run the lesson at the same time each day, at the same table. A predictable routine lowers anxiety. Late morning after breakfast often works best."],["Show the plan first","The home screen shows today's steps. Go through them together before starting, and let him see the progress bar move."],["Breaks are a skill","The 'I need a break' button is always there. Praise him when he uses it: asking for a break is better than melting down."],["Stop on a good note","If he is tired, end after the story. A short, happy lesson is worth more than a long, hard one. The app remembers where he stopped."],["Sit beside him for reading","When he reads aloud, point under each word with your finger. Wait 3 to 5 seconds before helping with a word. Then tap it so Coral says it."],["Use his interests","Add his favourite things in Settings. Coral uses them in new stories (in long lessons and in Games)."],["Praise the effort","Say what he did: 'You sounded out every letter in frog.' Specific praise works better than 'good boy'."],["Reading away from the screen","Read a real book together for 10 minutes at bedtime. Let him choose. Reading to him still builds vocabulary, even at 8."],["Watch the mood log","The lesson log records how he felt each day. Patterns (tired on certain days, worried before maths) are useful to share with his teacher or therapist."],["Before school starts","In the last week, walk past the school, look at photos of the classroom or teacher if you can, and talk about the first day. The last story in the app is about getting ready for Grade 4."]];
+ return `<div class="grid2">${T.map(([h,p])=>`<div class="card"><h3>${h}</h3><p>${p}</p></div>`).join("")}</div>`}
+
+render();
+})();
+</script>
+</body>
+</html>
