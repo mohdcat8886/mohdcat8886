@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reef School</title>
-<meta name="claude:search" content="A calm, daily learning app that gets a child ready for Grade 4: phonics, sight words, read-along stories, maths and science, with a turtle teacher who reads everything aloud. Each finished lesson adds a sea creature to an underwater reef. Includes a parent corner with progress, a five-week plan and settings. Like a homeschool tutor or reading program.">
+<meta name="claude:search" content="A calm, daily learning app with real photos that gets a child ready for Grade 4: phonics, sight words, read-along stories, maths and science, with a turtle teacher who reads everything aloud. Each finished lesson adds a sea creature to an underwater reef. Includes a parent corner with progress, a five-week plan and settings. Like a homeschool tutor or reading program.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -55,6 +55,8 @@ header.top button{background:rgba(255,255,255,.18);border-color:transparent;colo
 .choices button.wrong{border-color:var(--warn);opacity:.6}
 .say{display:inline-flex;align-items:center;gap:8px}
 .say svg,button>svg{width:26px;height:26px;vertical-align:middle;margin-inline-end:6px}
+.photo{display:block;width:100%;max-height:340px;object-fit:cover;border-radius:22px;margin:10px 0;background:var(--line)}
+.thumb{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;margin-bottom:8px;background:var(--line)}
 .passage{text-align:left;font-size:clamp(24px,3.4vw,30px);line-height:1.9;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px 26px;margin:14px 0;word-spacing:.12em}
 .passage span.w{cursor:pointer;border-radius:6px;padding:0 2px}
 .passage span.w:hover{background:color-mix(in srgb,var(--sea) 18%,transparent)}
@@ -292,7 +294,7 @@ const CRE=[(x,y)=>fish(x,y,1,"#ffd23f"),(x,y)=>sstar(x,y,1),(x,y)=>clown(x,y,1),
 const POS=[[120,200],[210,330],[300,150],[420,345],[520,215],[640,120],[600,300],[740,330],[840,190],[950,345],[1020,130],[90,320],[380,90],[470,290],[700,230],[880,300],[260,240],[1080,250],[560,70],[790,90],[160,110],[330,320],[990,230],[1110,345],[680,170]];
 function reef(n){const coral=[[60,"#ff6b57"],[250,"#ff9f43"],[480,"#ef5da8"],[720,"#ff6b57"],[930,"#ffd23f"],[1150,"#ef5da8"]].map(([x,c])=>`<path d="M${x} 400 q-6-40 -22-60 m22 60 q4-56 -4-86 m4 86 q14-38 30-52 m-30 52 q30-20 36-34" stroke="${c}" stroke-width="12" stroke-linecap="round" fill="none"/>`).join("");
  let c="";for(let i=0;i<25;i++){const[x,y]=POS[i];c+=i<n?`<g class="${i===n-1?"bob":""}">${CRE[i](x,y)}</g>`:`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="2"/>`}
- return `<svg class="reef" viewBox="0 0 1200 420" role="img" aria-label="Your reef with ${n} sea friends"><defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fc4d2"/><stop offset="1" stop-color="#0b6f8c"/></linearGradient></defs><rect width="1200" height="420" fill="url(#sea)"/><path d="M0 30 L260 420 L330 420 L120 0Z M420 0 L560 420 L610 420 L520 0Z M780 0 L900 420 L950 420 L860 0Z" fill="#fff" opacity=".07"/>${coral}<path d="M0 392 Q300 370 600 392 T1200 388 V420 H0Z" fill="#f2dca8"/>${c}</svg>`}
+ return `<svg class="reef" viewBox="0 0 1200 420" role="img" aria-label="Your reef with ${n} sea friends"><defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fc4d2"/><stop offset="1" stop-color="#0b6f8c"/></linearGradient></defs><rect width="1200" height="420" fill="url(#sea)"/><image href="img/hero.webp" x="0" y="0" width="1200" height="420" preserveAspectRatio="xMidYMid slice"/><rect width="1200" height="420" fill="#06364a" opacity=".12"/>${c}</svg>`}
 function face(k){const m={happy:"M28 52 Q40 64 52 52",ok:"M28 56 L52 56",tired:"M28 58 Q40 52 52 58",worried:"M28 60 Q40 50 52 60"}[k];const e=k==="tired"?'<path d="M26 36 h10 M44 36 h10" stroke="#0c2a38" stroke-width="4" stroke-linecap="round"/>':'<circle cx="31" cy="36" r="4" fill="#0c2a38"/><circle cx="49" cy="36" r="4" fill="#0c2a38"/>';const col={happy:"#ffd23f",ok:"#9be7e0",tired:"#c7d3f0",worried:"#ffc3a8"}[k];return `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="36" fill="${col}"/>${e}<path d="${m}" stroke="#0c2a38" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`}
 const coral=()=>`<svg viewBox="-50 -55 100 100">${turtle(0,0,1)}</svg>`;
 function teacher(text){return `<div class="teacher">${coral()}<div class="bubble">${text}</div></div>`}
@@ -418,11 +420,11 @@ function renderStep(){if(!L){go("home");return}const s=L.steps[L.i];const n=L.da
   document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>speak(b.dataset.w));$("#nx").onclick=next;autoSay(t+" "+ws.join(". "))},
  sfind(){const ws=SW[n-1];const w=ws[s.i%ws.length];const others=shuf(r,[...new Set(SW.flat())].filter(x=>x!==w&&x[0]!==w[0])).slice(0,2);ask({h:"Find the tricky word.",say:w,ch:shuf(r,[w,...others]),a:w,k:"sight",big:true})},
  break(){breakTime(false)},
- read(){readStep(ST[n-1],"story",()=>next())},
+ read(){readStep(ST[n-1],"story",()=>next(),`img/s${String(n).padStart(2,"0")}.webp`)},
  quiz(){const[q,a,b,c]=s.q;ask({h:fill(q),say:fill(q),ch:shuf(r,[a,b,c].map(fill)),a:fill(a),k:"comp",showPassage:fill(ST[n-1][1])})},
  mintro(){const m=MI[MK[n-1]];shell(`<h2>${esc(m[0])}</h2>${teacher(esc(m[1]))}<p>${sayBtn("Hear it")}</p><button class="go big" id="nx">Let's practise</button>`);$("#sayit").onclick=()=>speak(m[1]);$("#nx").onclick=next;autoSay(m[0]+". "+m[1])},
  math(){const k=MK[n-1];const q=MG[k](skill(k).lv,r);const kk=q.k||k;mathAsk(q,kk)},
- disc(){const d=DISC[(n-1)/2];readStep([d[0],d[1],d[2].map(x=>x.concat([x[2]]))],"discover",()=>{let j=0;const one=()=>{if(j>=d[2].length){next();return}const[qq,a,b,c]=d[2][j];const opts=c?[a,b,c]:[a,b];const rr=rng(n*99+j);ask({h:qq,say:qq,ch:shuf(rr,[...new Set(opts)]),a,k:"science",after:()=>{j++;one()}})};one()})},
+ disc(){const d=DISC[(n-1)/2];readStep([d[0],d[1],d[2].map(x=>x.concat([x[2]]))],"discover",()=>{let j=0;const one=()=>{if(j>=d[2].length){next();return}const[qq,a,b,c]=d[2][j];const opts=c?[a,b,c]:[a,b];const rr=rng(n*99+j);ask({h:qq,say:qq,ch:shuf(rr,[...new Set(opts)]),a,k:"science",after:()=>{j++;one()}})};one()},`img/d${String((n-1)/2+1).padStart(2,"0")}.webp`)},
  write(){writeStep(WR[n]||WR[25])},
  aistory(){aiStory(false)},
  finish(){const dc=doneCount()+(S.days[n]&&S.days[n].done?0:1);S.days[n]={done:true,stars:L.stars,mode:L.mode,ts:Date.now(),mood:(S.moods||{})[n]||""};S.cur=null;save();
@@ -459,10 +461,10 @@ function breakTime(manual){const b=BREAKS[Math.floor(Math.random()*BREAKS.length
  $("#nx").onclick=()=>{stopSpeak();back()}}
 
 /* read-along + your turn */
-function readStep(st,kind,after){const title=fill(st[0]),text=fill(st[1]);const sents=text.match(/[^.!?]+[.!?]+['’]?|[^.!?]+$/g).map(x=>x.trim());
+function readStep(st,kind,after,img){const title=fill(st[0]),text=fill(st[1]);const sents=text.match(/[^.!?]+[.!?]+['’]?|[^.!?]+$/g).map(x=>x.trim());
  const html=sents.map((s,i)=>`<span class="s" data-s="${i}">${s.split(/\s+/).map((w,j)=>`<span class="w" data-w="${esc(w)}">${esc(w)}</span>`).join(" ")}</span>`).join(" ");
  const canDic=!!dic;
- shell(`<h2>${esc(title)}</h2>${teacher(kind==="story"?"First, listen and follow the yellow line. Then it is your turn to read.":"Let's find out something new. Listen and follow along.")}<div class="passage" id="pg">${html}</div>
+ shell(`<h2>${esc(title)}</h2>${img?`<img class="photo" onerror="this.remove()" src="${img}" alt="${esc(title)}">`:""}${teacher(kind==="story"?"First, listen and follow the yellow line. Then it is your turn to read.":"Let's find out something new. Listen and follow along.")}<div class="passage" id="pg">${html}</div>
  <div class="row" style="justify-content:center"><button class="go" id="b-listen">${SPK} Read it to me</button><button id="b-slow">Read it slowly</button>${kind==="story"?(canDic?`<button id="b-turn">My turn to read</button>`:`<button id="b-turn">My turn (a grown-up listens)</button>`):""}</div>
  <p class="feedback" id="fb"></p><p class="muted small">Tap any word to hear it.</p><div id="turn"></div><button class="go big" id="nx" style="margin-top:12px">Next</button>`);
  const hl=i=>document.querySelectorAll("#pg .s").forEach((e,j)=>e.classList.toggle("on",j===i));
@@ -541,7 +543,7 @@ function renderFree(){const s=L.steps[L.i];const r=rng(Date.now()%1e9);
 const _next=next;
 next=function(){if(L&&L.free){stopSpeak();L.i++;if(L.i>=L.steps.length){go("play");return}renderFree();window.scrollTo(0,0)}else _next()};
 function ttPick(){$("#app").innerHTML=`${topbar(`<button id="b-back">Back</button>`)}<div class="stage"><h1>Which times table?</h1><div class="words">${[2,3,4,5,6,7,8,9,10].map(f=>`<button data-f="${f}" style="font-size:36px">${f}</button>`).join("")}</div></div>`;$("#b-back").onclick=()=>go("play");document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>freeRun("tt",+b.dataset.f))}
-function lib(){const max=Math.min(25,nextDay());$("#app").innerHTML=`${topbar(`<button id="b-back">Back</button>`)}<div class="wrap"><h1>Story library</h1><div class="grid2">${ST.slice(0,max).map((s,i)=>`<button class="card" data-s="${i}" style="text-align:left"><span class="muted small">Day ${i+1}</span><h3>${esc(fill(s[0]))}</h3></button>`).join("")}</div></div>`;$("#b-back").onclick=()=>go("play");
+function lib(){const max=Math.min(25,nextDay());$("#app").innerHTML=`${topbar(`<button id="b-back">Back</button>`)}<div class="wrap"><h1>Story library</h1><div class="grid2">${ST.slice(0,max).map((s,i)=>`<button class="card" data-s="${i}" style="text-align:left;padding:12px"><img class="thumb" loading="lazy" onerror="this.remove()" src="img/s${String(i+1).padStart(2,"0")}.webp" alt=""><span class="muted small">Day ${i+1}</span><h3>${esc(fill(s[0]))}</h3></button>`).join("")}</div></div>`;$("#b-back").onclick=()=>go("play");
  document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{const i=+b.dataset.s;L={day:i+1,mode:"standard",i:0,stars:0,free:true,steps:[{t:"read"},...ST[i][2].map((q,k)=>({t:"quiz",q,i:k})),{t:"ffin"}]};view="lesson";renderStep()})}
 function askCoral(){view="ask";$("#app").innerHTML=`${topbar(`<button id="b-back">Back</button>`)}<div class="stage"><h1>Ask Coral</h1>${teacher("What would you like to know? Type or say your question.")}<textarea id="q" style="min-height:90px" placeholder="Why is the sea salty?"></textarea><div class="row" style="justify-content:center;margin-top:10px">${dic?`<button id="b-mic">Say it</button>`:""}<button class="go big" id="b-ask">Ask</button></div><div id="ans" style="margin-top:16px"></div></div>`;
  $("#b-back").onclick=()=>go("play");const ta=$("#q");
