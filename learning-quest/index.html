@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mizyaal's Learning Quest</title>
+<meta name="claude:search" content="A 30-day learning quest app for a young child on a tablet, with daily maths, spelling, reading, writing and general-knowledge missions. The child walks a path of 30 day stones, earns stars for each mission and races against the clock on times tables. A grown-ups page shows scores and saved writing. Like a kids' learning game or homework tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f2f5ff;--card:#fff;--ink:#141a3d;--mute:#575e86;--line:#dce2f6;--blue:#2c57f5;--coral:#ff5a46;--green:#0f9f66;--purple:#7444f0;--sun:#ffc21a;--good:#0f9f66;--bad:#e2402e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d122c;--card:#182047;--ink:#f1f3ff;--mute:#aab1d8;--line:#2b3566}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d122c;--card:#182047;--ink:#f1f3ff;--mute:#aab1d8;--line:#2b3566}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.08;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:18px;min-height:48px;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+button:disabled{cursor:default}
+.top{background:var(--blue);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 14px max(18px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:clamp(24px,4vw,34px);flex:1}
+.pill{background:#fff;color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;font-family:Fredoka,sans-serif;font-size:19px;white-space:nowrap}
+.pill b{color:#e0a100}
+.grown{background:rgba(255,255,255,.18);color:#fff;padding:0 16px;font-weight:700;font-size:15px}
+main{max-width:1240px;margin:0 auto}
+.hero{background:var(--blue);color:#fff;padding:8px 18px 28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
+.full{background:var(--blue)}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.map{background:rgba(255,255,255,.12);border-radius:28px;padding:18px}
+.map h2{font-size:22px;margin-bottom:12px}
+.stones{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.stone{aspect-ratio:1;border-radius:50%;background:#fff;color:var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Fredoka,sans-serif;padding:0;min-height:0;line-height:1;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.stone b{font-size:clamp(16px,2.6vw,24px)}
+.stone i{font-style:normal;font-size:12px;color:#c78e00;margin-top:2px}
+.stone.done{background:var(--sun);color:#3b2a00}
+.stone.done i{color:#3b2a00}
+.stone.lock{background:rgba(255,255,255,.22);color:rgba(255,255,255,.7);box-shadow:none}
+.stone.fun{border-radius:30%}
+.stone.sel{outline:5px solid var(--coral);outline-offset:2px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-top:12px;opacity:.9}
+.today .kick{font-weight:800;opacity:.85;margin:6px 0 4px}
+.today h2{font-size:clamp(30px,5vw,46px);margin-bottom:16px}
+.missions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:420px){.missions{grid-template-columns:minmax(0,1fr)}}
+.mis{text-align:left;padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:12px;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.mis:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.sym{grid-row:1/4;width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-family:Fredoka,sans-serif;font-size:22px;font-weight:700}
+.sym svg{width:30px;height:30px}
+.mn{font-family:Fredoka,sans-serif;font-size:22px;font-weight:700}
+.md{font-size:14px;opacity:.92;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.st{font-size:20px;letter-spacing:2px;color:#fff3c4}
+.blue{background:var(--blue)}.coral{background:var(--coral)}.green{background:var(--green)}.purple{background:var(--purple)}.sun{background:var(--sun);color:#2c2100}
+.sun .st{color:#7a5600}
+.mis.blue{background:#1739c4}
+.race{margin-top:12px;width:100%;background:var(--coral);color:#fff;font-family:Fredoka,sans-serif;font-size:20px;padding:12px 18px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.below{padding:24px 18px 40px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:820px){.below{grid-template-columns:minmax(0,1fr)}}
+.tile{background:var(--card);border-radius:22px;padding:18px;border:2px solid var(--line)}
+.tile h3{font-size:20px;margin-bottom:6px}
+.tile p{margin:0;color:var(--mute)}
+.big{font-family:Fredoka,sans-serif;font-size:44px;color:var(--blue);line-height:1}
+/* play screens */
+.play{min-height:calc(100vh - 70px);padding:14px 18px 30px;color:#fff}
+.ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:900px;margin:0 auto 16px}
+.ph h2{flex:1;font-size:clamp(24px,4vw,34px)}
+.back{background:rgba(255,255,255,.22);color:inherit;padding:0 18px;font-weight:800}
+.prog{font-weight:800;font-family:Fredoka,sans-serif;font-size:20px}
+.box{background:var(--card);color:var(--ink);border-radius:28px;padding:22px;max-width:900px;margin:0 auto;box-shadow:0 8px 0 rgba(0,0,0,.15)}
+.q{font-family:Fredoka,sans-serif;font-size:clamp(26px,5vw,44px);font-weight:600;margin:6px 0 14px;text-align:center}
+.q.small{font-size:clamp(20px,3.4vw,28px);text-align:left}
+.ans{font-family:Fredoka,sans-serif;font-size:clamp(40px,8vw,64px);text-align:center;background:var(--bg);border-radius:20px;padding:8px;min-height:84px;letter-spacing:2px}
+.fb{text-align:center;font-weight:800;font-size:22px;min-height:34px;margin:10px 0 0}
+.fb.good{color:var(--good)}.fb.bad{color:var(--bad)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:520px;margin:18px auto 0}
+.pad button{background:#fff;color:var(--ink);font-family:Fredoka,sans-serif;font-size:30px;min-height:68px;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.pad button:active,.opt:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.pad .del{font-size:18px;background:#ffe2de;color:#7c1d12}
+.pad .ok{font-size:22px;background:var(--sun);color:#2c2100}
+.opts{display:grid;gap:12px;margin-top:8px}
+.opt{background:var(--bg);color:var(--ink);text-align:left;padding:14px 18px;font-size:20px;font-weight:700;border:3px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.opt.right{background:#d4f5e5;border-color:var(--good);color:#063d27}
+.opt.wrong{background:#ffe0dc;border-color:var(--bad);color:#5d140b}
+.act{background:var(--sun);color:#2c2100;font-family:Fredoka,sans-serif;font-size:21px;padding:10px 22px;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.act.alt{background:var(--bg);color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.txt{width:100%;font-size:22px;padding:14px 18px;border-radius:18px;border:3px solid var(--line);background:var(--bg);color:var(--ink)}
+.spellin{text-align:center;font-family:Fredoka,sans-serif;font-size:34px;letter-spacing:2px}
+.peek{text-align:center;font-family:Fredoka,sans-serif;font-size:40px;color:var(--coral);min-height:56px;margin:6px 0}
+textarea.txt{min-height:240px;font-size:20px;line-height:1.6;resize:vertical}
+.passage{font-size:20px;line-height:1.7}
+.passage p{margin:0 0 14px}
+.checks{display:grid;gap:8px;margin:12px 0}
+.checks label{display:flex;gap:12px;align-items:center;font-weight:700;min-height:44px}
+.checks input{width:28px;height:28px;accent-color:var(--purple)}
+.wc{font-weight:800;color:var(--mute)}
+.res{text-align:center}
+.res .stars{font-size:clamp(56px,12vw,96px);color:#f0b000;letter-spacing:6px;line-height:1.1}
+.res h3{font-size:34px;margin:8px 0}
+.prompt{background:var(--bg);border-radius:18px;padding:14px 18px;font-size:20px;font-weight:700;margin-bottom:12px}
+.parent{padding:20px 18px 40px}
+.parent h2{font-size:32px;margin-bottom:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:16px;overflow:hidden}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:14px;color:var(--mute)}
+.wtext{white-space:pre-wrap;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin:8px 0 16px}
+.note{color:var(--mute);font-size:14px}
+.link{background:none;color:var(--blue);text-decoration:underline;min-height:44px;padding:0 6px;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Mizyaal's Learning Quest</h1>
+  <span class="pill" id="starsPill"><b>★</b> 0 stars</span>
+  <button class="grown" id="grownBtn">Grown-ups</button>
+</header>
+<div class="full"><main id="main"><p style="padding:20px;color:#fff">Loading the quest…</p></main></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const main=$('#main');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=(a,rnd=Math.random)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const seeded=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const fmt=n=>Number(n).toLocaleString('en-US');
+
+/* ---------- content ---------- */
+const THEMES=['The human body','Space and planet Earth','Animals and nature','The world, inventors and machines','Grand finale'];
+const wk=d=>d>28?4:Math.floor((d-1)/7);
+const kind=d=>d>=29?'final':d%7===0?'fun':d%7===6?'review':'learn';
+const KLAB={learn:'Learning day',review:'Review day',fun:'Fun day',final:'Final days'};
+
+const SPELL=[
+['bone','skull','knee','elbow','spine'],['heart','blood','pulse','beat','vein'],['lungs','breathe','breath','chest','air'],['brain','think','smell','taste','touch'],['healthy','fruit','vegetable','water','sleep'],
+['planet','star','rocket','orbit','comet'],['sun','moon','light','shadow','bright'],['earth','mars','venus','jupiter','saturn'],['ocean','island','desert','river','mountain'],['volcano','earthquake','lava','rock','crater'],
+['mammal','reptile','insect','feather','scales'],['hunter','prey','eagle','chain','plant'],['forest','jungle','polar','habitat','climate'],['caterpillar','butterfly','tadpole','frog','eggs'],['seed','root','flower','leaf','grow'],
+['country','capital','flag','city','village'],['invent','machine','engine','telephone','bulb'],['lever','pulley','wheel','push','pull'],['magnet','battery','energy','metal','switch'],['famous','tower','bridge','ancient','travel']];
+
+const PROMPTS=[
+'All about me: write 5 sentences about yourself, your family and what you love. Start each sentence with a capital letter and end it with a full stop.',
+'My day: write 5 sentences about your day. Use strong action verbs like raced, grabbed or giggled.',
+'Describe your favourite food. How does it look, smell, taste, feel and sound?',
+'Make these longer: "The dog ran." "The bird sang." "I ate." Rewrite each one using because, and, but or so.',
+'Write a diary entry about something that happened this week. Start with "Dear Diary".',
+'Review day: write about the best thing you learned about the human body this week.',
+'Fun day: write about what you did today and what you liked most.',
+'Write 8 questions you would ask an astronaut. Remember the question mark!',
+'Write a paragraph about the Sun: one topic sentence, then 3 facts.',
+'My favourite planet: write a paragraph about it and why you like it.',
+'Make it exciting: "It was a nice day. We had a good time. The food was nice." Rewrite it with better words than nice and good.',
+'What will happen next in the book you are reading? Write your prediction and why you think so.',
+'Review day: write a short note to a friend telling them 3 amazing facts about space.',
+'Imagine you are on a rocket. Write what you see, hear and feel.',
+'Plan a story: who is in it, where does it happen, what goes wrong, and how is it fixed?',
+'Story part 1: introduce your main character and the place where they live.',
+'Story part 2: something goes wrong! Use speech marks when characters talk.',
+'Story part 3: write the ending. How is the problem solved?',
+'Copy out your whole story neatly. Check every capital letter, full stop and spelling.',
+'Book review: the title, what happened, your favourite part, and how many stars out of 5 you give it.',
+'Nature walk: describe 3 things you saw outside today.',
+'Write a letter to a grandparent or a friend. Start with "Dear" and end with "Love from".',
+'Fact report, "All about a country". Use headings: Where it is, People, Food, Famous places.',
+'Write a 4-line poem that rhymes, or an acrostic poem using the letters of your name.',
+'Persuade me! Why should children have more playtime? Give 3 reasons.',
+'How to make a sandwich: write instructions using First, Next, Then and Finally.',
+'Review day: what is the most interesting place in the world? Why?',
+'Describe your cardboard invention. What is it called and what does it do?',
+'Final story: write a story about a magic door. Where does it lead?',
+'Champion writing: how have you grown this month, and what do you want to learn next?'];
+const TARGET=[20,35,50,70,80];
+
+const PASS=[
+{t:'The busy heart',p:['Put your hand on your chest. Can you feel a thump, thump, thump? That is your heart. Your heart is a strong muscle about the size of your fist. It never stops working, not even when you sleep.','Every time your heart beats, it pumps blood around your body through tubes called blood vessels. Blood carries oxygen and food to every part of you.','When you run or jump, your muscles need more oxygen, so your heart beats faster. When you rest, it slows down again. A child\'s heart beats about 80 to 100 times every minute. That is more than 100,000 times a day!'],
+ q:[['How big is your heart?','About the size of your fist','As big as your head','As small as a pea'],['Why does your heart beat faster when you run?','Your muscles need more oxygen','Your heart is scared','Your heart wants to sleep'],['What do blood vessels do?','Carry blood around the body','Help you see','Make your hair grow']]},
+{t:'Zara\'s wobbly tooth',p:['Zara\'s front tooth had been wobbly for a whole week. She wiggled it with her tongue during maths. She wiggled it during lunch. At dinner, she bit into a crunchy apple and, pop, the tooth came out!','Zara held it up and grinned. There was a gap in her smile now, just like her big brother Omar.','"Look!" she said. Omar laughed. "Now you will whistle when you talk!"','Zara tried to say "sausages". It came out "thauthageth". Everyone at the table laughed, and Zara laughed loudest of all. She wrapped the tiny tooth in a tissue and put it under her pillow.'],
+ q:[['What made the tooth come out?','Biting a crunchy apple','Omar pulled it','She fell over'],['How did Zara feel when the tooth came out?','Happy and proud','Angry','Very scared'],['Why did "sausages" sound funny?','The gap in her teeth changed the sound','She had food in her mouth','She was shouting']]},
+{t:'Footprints on the Moon',p:['In July 1969, a rocket called Apollo 11 carried three astronauts all the way to the Moon. The journey took about four days.','Neil Armstrong was the first person to step onto the Moon. As he stepped down, he said, "That\'s one small step for man, one giant leap for mankind." Buzz Aldrin followed him about twenty minutes later.','The Moon has no air and no wind. That means the footprints the astronauts left behind are probably still there today! The astronauts also collected Moon rocks to bring home, so scientists on Earth could study them.'],
+ q:[['Who was the first person to walk on the Moon?','Neil Armstrong','Buzz Aldrin','Apollo 11'],['How long did the journey to the Moon take?','About four days','About four hours','About four years'],['Why are the footprints probably still there?','There is no wind to blow them away','Astronauts guard them','They are made of glue']]},
+{t:'The shooting star',p:['Sami and his dad were camping in the hills. After dinner they lay on a blanket and looked up. The sky was full of stars.','"Look, there\'s the Moon," said Dad. "And that very bright dot is not a star at all. It\'s the planet Jupiter."','Suddenly a streak of light flashed across the sky. "A shooting star!" shouted Sami.','Dad smiled. "It\'s not really a star. It\'s a tiny piece of space rock. When it rushes into the air around Earth, it gets so hot that it glows and burns up."','Sami kept watching until his eyes felt heavy. He fell asleep counting stars.'],
+ q:[['What was the very bright dot?','The planet Jupiter','A plane','A shooting star'],['What is a shooting star really?','A tiny space rock burning up','A star falling down','A firework'],['How did Sami feel at the end?','Sleepy','Angry','Hungry']]},
+{t:'The clever octopus',p:['The octopus is one of the cleverest animals in the sea. It has eight long arms covered in suckers, which it uses to grab food and feel its way around.','An octopus has three hearts and blue blood! It has no bones at all, so it can squeeze through a gap as small as a coin.','When an octopus is in danger, it can change colour to hide against rocks or sand. If that does not work, it squirts a cloud of dark ink and zooms away. Some octopuses have even learned to open jars to get the food inside.'],
+ q:[['How many hearts does an octopus have?','Three','One','Eight'],['Why can an octopus squeeze through tiny gaps?','It has no bones','It is very small','It can fly'],['What does an octopus do when it is in danger?','Changes colour or squirts ink','Sings loudly','Goes to sleep']]},
+{t:'Mia\'s caterpillar',p:['One morning, Mia found a fat green caterpillar on a leaf in the garden. She put it in a jar with holes in the lid and gave it fresh leaves every day. The caterpillar ate and ate and grew bigger and bigger.','After two weeks, it stopped eating. It hung upside down and made a hard case around itself called a chrysalis. Mia waited. Nothing happened for days.','Then one morning the chrysalis cracked open. Out came a beautiful orange butterfly. It slowly opened its wet wings to dry them. Mia carried the jar outside and took off the lid. The butterfly flew away over the flowers.'],
+ q:[['What did Mia feed the caterpillar?','Fresh leaves','Bread','Sweets'],['What is a chrysalis?','A hard case the caterpillar makes','A kind of flower','A baby bird'],['Why did Mia open the jar outside?','So the butterfly could fly free','To catch another one','Because it was raining']]},
+{t:'The tallest building',p:['The tallest building in the world is the Burj Khalifa in Dubai. It is 828 metres tall. That is taller than two Eiffel Towers stacked on top of each other!','The building opened in 2010. It has more than 160 floors, and its lifts are some of the fastest in the world. On a clear day, people at the top can see far across the desert and the sea.','Building something so tall is hard. The top sways a little in strong winds, so engineers designed its shape to help the wind slide around it.'],
+ q:[['Where is the Burj Khalifa?','Dubai','Paris','London'],['How tall is it?','828 metres','82 metres','8 metres'],['Why did engineers design its shape carefully?','To help it cope with strong winds','To make it look like a tree','So birds can land on it']]},
+{t:'Leo\'s invention',p:['Leo\'s treehouse was high up in the old mango tree. Every day he climbed the ladder with his books, his snacks and his torch. It took four trips, and he always dropped something.','"There must be a better way," Leo thought. He found a rope, a bucket and an old wheel from his broken bike. He fixed the wheel to a strong branch, put the rope over it and tied the bucket to one end.','Now Leo puts his things in the bucket, climbs up, and pulls the rope. Up comes the bucket, smooth and easy. "I invented a pulley!" he told his mum proudly.'],
+ q:[['Why did Leo want a better way?','It took many trips and he dropped things','He was scared of the tree','His mum told him to'],['What did Leo use as the wheel?','An old bike wheel','A plate','A car tyre'],['What simple machine did Leo make?','A pulley','A lever','A ramp']]}];
+
+const GK=[
+[['How many bones does an adult have?','206','50','1,000'],['Which organ pumps blood around your body?','Heart','Lungs','Stomach'],['Which organs help you breathe?','Lungs','Kidneys','Ears'],['Which organ do you think with?','Brain','Heart','Knee'],['How many senses do we usually talk about?','5','3','10'],['Which sense uses your nose?','Smell','Taste','Touch'],['What protects your brain?','Skull','Ribs','Kneecap'],['What protects your heart and lungs?','Ribs','Skull','Toes'],['What is the largest organ of the body?','Skin','Brain','Heart'],['Which food helps build strong muscles?','Eggs, fish and beans','Sweets','Fizzy drinks'],['Which vitamin does your body make from sunlight?','Vitamin D','Vitamin C','Vitamin B'],['How many teeth does an adult usually have?','32','20','50'],['Where does food go after you swallow it?','Stomach','Lungs','Brain'],['Which gas do we breathe in that our body needs?','Oxygen','Smoke','Helium'],['How much sleep does a 7-year-old need each night?','About 9 to 11 hours','About 3 hours','About 20 hours']],
+[['Which planet is closest to the Sun?','Mercury','Mars','Neptune'],['Which planet do we live on?','Earth','Venus','Jupiter'],['Which is the biggest planet?','Jupiter','Mars','Mercury'],['Which planet is called the Red Planet?','Mars','Saturn','Uranus'],['Which planet has big bright rings?','Saturn','Mercury','Earth'],['How many planets are in our solar system?','8','5','12'],['The Sun is a…','Star','Planet','Moon'],['Who was the first person to walk on the Moon?','Neil Armstrong','Isaac Newton','Albert Einstein'],['What causes day and night?','Earth spinning around','The Sun switching off','Clouds covering the Sun'],['How long does Earth take to go around the Sun?','About one year','One day','One week'],['How many continents are there?','7','5','10'],['Which is the largest ocean?','Pacific Ocean','Atlantic Ocean','Indian Ocean'],['Which is the largest continent?','Asia','Europe','Australia'],['What hot liquid rock comes out of a volcano?','Lava','Honey','Ice'],['Which is the tallest mountain in the world?','Mount Everest','Mount Fuji','Mount Kilimanjaro']],
+[['Which of these animals is a mammal?','Whale','Shark','Eagle'],['How many legs does an insect have?','6','8','4'],['How many legs does a spider have?','8','6','10'],['What is a baby frog called?','Tadpole','Cub','Kitten'],['What does a caterpillar turn into?','Butterfly','Beetle','Bee'],['What is the largest animal that has ever lived?','Blue whale','Elephant','Giraffe'],['What is the fastest land animal?','Cheetah','Lion','Horse'],['What do plants need to make their food?','Sunlight, water and air','Only sand','Chocolate'],['Animals that eat only plants are called…','Herbivores','Carnivores','Volcanoes'],['Where do polar bears live?','The Arctic','The Sahara Desert','The Amazon rainforest'],['Which animal has three hearts?','Octopus','Cow','Lion'],['Which part of a plant takes in water from the soil?','Roots','Petals','Flowers'],['How do fish breathe?','With gills','With feathers','With a nose'],['What is a baby kangaroo called?','Joey','Puppy','Calf'],['Which bird cannot fly?','Penguin','Eagle','Sparrow']],
+[['What is the capital of the United Kingdom?','London','Paris','Rome'],['What is the capital of Japan?','Tokyo','Beijing','Seoul'],['In which country are the pyramids of Giza?','Egypt','India','Brazil'],['What is the tallest building in the world?','Burj Khalifa','Eiffel Tower','Big Ben'],['Who is famous for inventing the telephone?','Alexander Graham Bell','Thomas Edison','The Wright brothers'],['Who flew the first powered aeroplane?','The Wright brothers','Neil Armstrong','Isaac Newton'],['What does a magnet pull towards it?','Iron','Wood','Plastic'],['A seesaw is an example of a…','Lever','Pulley','Screw'],['Which simple machine helps raise a flag up a pole?','Pulley','Lever','Wedge'],['What does a battery store?','Energy','Water','Air'],['Which great river flows through Egypt?','The Nile','The Thames','The Amazon'],['Which country has the most people?','India','Canada','Australia'],['In which city is the Eiffel Tower?','Paris','London','Madrid'],['In which country is the Great Wall?','China','Mexico','Italy'],['Which language has the most native speakers?','Mandarin Chinese','French','German']]];
+
+/* ---------- maths generators ---------- */
+const FR={'1/2':'½','1/3':'⅓','1/4':'¼','3/4':'¾','2/3':'⅔','1/5':'⅕','1/10':'⅒','2/5':'⅖'};
+const tab=list=>()=>{const b=pick(list),c=R(2,12);return Math.random()<.5?{q:`${b} × ${c}`,a:b*c}:{q:`${c} × ${b}`,a:b*c}};
+const SHAPES=[['How many edges does a cube have?',12],['How many faces does a cube have?',6],['How many corners (vertices) does a cube have?',8],['How many sides does a hexagon have?',6],['How many sides does a pentagon have?',5],['How many sides does an octagon have?',8],['How many faces does a square-based pyramid have?',5],['How many edges does a square-based pyramid have?',8],['How many right angles does a rectangle have?',4],['How many faces does a cuboid have?',6],['How many faces does a triangular prism have?',5],['How many sides do 3 triangles have altogether?',9],['How many corners do 2 squares have altogether?',8],['How many sides do a square and a pentagon have altogether?',9]];
+const G={
+ place(){const n=R(1000,9999),s=String(n),t=R(0,3);
+  if(t===0){const i=pick([0,1,2,3].filter(i=>s[i]!=='0'));return{q:`In ${fmt(n)}, what is the digit ${s[i]} worth?`,a:+s[i]*10**(3-i)}}
+  if(t===1)return{q:`${s[0]}000 + ${s[1]}00 + ${s[2]}0 + ${s[3]} = ?`,a:n};
+  if(t===2)return{q:`What is 1,000 more than ${fmt(n%9000)}?`,a:n%9000+1000};
+  return{q:`What is 100 less than ${fmt(n)}?`,a:n-100}},
+ round(){const n=R(101,9899),to=pick([10,100]);return{q:`Round ${fmt(n)} to the nearest ${to}.`,a:Math.round(n/to)*to}},
+ add(){const big=S.day>12;const a=big?R(1000,6999):R(115,689),b=big?R(1000,2999):R(115,299);return{q:`${fmt(a)} + ${fmt(b)}`,a:a+b}},
+ sub(){let a,b;do{a=R(300,999);b=R(101,a-50)}while(a%10>=b%10&&Math.random()<.7);return{q:`${a} − ${b}`,a:a-b}},
+ mental(){const t=R(0,4),x=R(120,800);
+  if(t===0)return{q:`${x} + 99`,a:x+99};if(t===1)return{q:`${x} − 99`,a:x-99};
+  if(t===2){const y=R(15,49);return{q:`Double ${y}`,a:y*2}};if(t===3){const y=R(13,49)*2;return{q:`Half of ${y}`,a:y/2}}
+  const y=R(15,45);return{q:`${y} + ${y+1}`,a:2*y+1}},
+ words(){return pick([
+  ()=>{const b=R(3,9),e=R(4,9),g=R(2,b*e-2);return{q:`Mizyaal has ${b} boxes with ${e} pencils in each. He gives away ${g}. How many pencils are left?`,a:b*e-g}},
+  ()=>{const p=R(12,45),q=R(12,45);return{q:`A book costs ${p} coins and a pen costs ${q} coins. How much change do you get from 100 coins?`,a:100-p-q}},
+  ()=>{const c=R(3,8),n=c*R(3,9);return{q:`${n} sweets are shared equally between ${c} children. How many does each child get?`,a:n/c}},
+  ()=>{const a=R(120,400),b=R(50,110);return{q:`A bus must travel ${a} km. It has gone ${b} km. How many km are left?`,a:a-b}},
+  ()=>{const w=R(2,6),x=R(1,6);return{q:`How many days are in ${w} weeks and ${x} days?`,a:w*7+x}},
+  ()=>{const l=R(3,9);return{q:`A spider has 8 legs. How many legs do ${l} spiders have?`,a:8*l}},
+  ()=>{const r=R(3,8),s=R(4,9),e=R(2,9);return{q:`A hall has ${r} rows of ${s} chairs. ${e} more chairs are added. How many chairs now?`,a:r*s+e}},
+  ()=>{const a=R(20,60),b=R(10,40);return{q:`Mizyaal read ${a} pages on Monday and ${b} pages on Tuesday. How many pages did he read altogether?`,a:a+b}}])()},
+ seq(){const a=R(2,20),s=R(3,12);return{q:`What comes next? ${a}, ${a+s}, ${a+2*s}, ${a+3*s}, …`,a:a+4*s}},
+ t2510:tab([2,5,10]),t34:tab([3,4]),t67:tab([6,7]),t89:tab([8,9,11,12]),tall:tab([2,3,4,5,6,7,8,9,10,11,12]),
+ div(){const b=R(2,12),c=R(2,12);return{q:`${b*c} ÷ ${b}`,a:c}},
+ frac(){if(Math.random()<.25)return pick([{q:'How many halves make one whole?',a:2},{q:'How many quarters make one whole?',a:4},{q:'How many thirds make one whole?',a:3},{q:'How many halves are in 3 wholes?',a:6},{q:'How many quarters are in 2 wholes?',a:8}]);
+  const [n,d]=pick([[1,2],[1,4],[1,3],[1,5],[1,10]]),k=R(2,10);return{q:`What is ${FR[n+'/'+d]} of ${d*k}?`,a:n*k}},
+ frac2(){const [n,d]=pick([[1,2],[1,4],[3,4],[1,3],[2,3],[1,5],[2,5],[1,10]]),k=R(2,12);return{q:`What is ${FR[n+'/'+d]} of ${d*k}?`,a:n*k}},
+ time(){const t=R(0,5),h=R(2,5);
+  if(t===0)return{q:`How many minutes are in ${h} hours?`,a:60*h};
+  if(t===1){const m=pick([0,15,30,45]),e=pick([15,30,45,60].filter(x=>x>m));return{q:`How many minutes from ${h}:${String(m).padStart(2,'0')} to ${e===60?(h+1)+':00':h+':'+e}?`,a:e-m}}
+  if(t===2)return{q:`How many seconds are in ${h} minutes?`,a:60*h};
+  if(t===3)return{q:`How many days are in ${h} weeks?`,a:7*h};
+  if(t===4){const d=R(1,3);return{q:`How many hours are in ${d} day${d>1?'s':''}?`,a:24*d}}
+  return{q:`How many months are in ${h} years?`,a:12*h}},
+ money(){const t=R(0,2);
+  if(t===0){const p=R(11,48);return{q:`A toy costs ${p} coins. You pay with 50 coins. How much change?`,a:50-p}}
+  if(t===1){const p=R(3,12),n=R(2,6);return{q:`One mango costs ${p} coins. How much do ${n} mangoes cost?`,a:p*n}}
+  const a=R(5,30),b=R(5,30),c=R(5,30);return{q:`You buy things for ${a}, ${b} and ${c} coins. What is the total?`,a:a+b+c}},
+ measure(){const n=R(2,9);return pick([{q:`How many centimetres are in ${n} metres?`,a:100*n},{q:`How many grams are in ${n} kilograms?`,a:1000*n},{q:`How many millilitres are in ${n} litres?`,a:1000*n},{q:`How many millimetres are in ${n} centimetres?`,a:10*n},{q:`How many metres are in ${n} kilometres?`,a:1000*n},{q:'How many centimetres are in half a metre?',a:50},{q:'How many grams are in half a kilogram?',a:500}])},
+ shapes(){const s=pick(SHAPES);return{q:s[0],a:s[1]}},
+ perim(){const t=R(0,2),l=R(3,15),w=R(2,10);
+  if(t===0)return{q:`A rectangle is ${l} cm long and ${w} cm wide. What is its perimeter in cm?`,a:2*(l+w)};
+  if(t===1)return{q:`A square has sides of ${l} cm. What is its perimeter in cm?`,a:4*l};
+  const a=R(3,12),b=R(3,12),c=R(3,12);return{q:`A triangle has sides of ${a} cm, ${b} cm and ${c} cm. What is its perimeter in cm?`,a:a+b+c}},
+ area(){const l=R(2,12),w=R(2,10);return Math.random()<.7?{q:`A rectangle is ${l} cm long and ${w} cm wide. What is its area in square cm?`,a:l*w}:{q:`A square has sides of ${l} cm. What is its area in square cm?`,a:l*l}}};
+const ALL=['place','round','add','sub','mental','words','tall','div','frac2','time','money','measure','shapes','perim','area','seq'];
+const DM=[['Place value to 10,000',['place']],['Rounding to 10 and 100',['round']],['Adding with carrying',['add']],['Taking away with borrowing',['sub']],['Mental maths and word problems',['mental','words']],['Review quiz',['place','round','add','sub','mental']],['Fun mix',['add','sub','money']],
+['Tables of 2, 5 and 10',['t2510']],['Tables of 3 and 4',['t34']],['Tables of 6 and 7',['t67']],['Tables of 8, 9, 11 and 12',['t89']],['Division',['div']],['Times-table test',['tall']],['Fun mix',['tall','div','add']],
+['Fractions',['frac']],['Fractions of numbers',['frac2']],['Time',['time']],['Money',['money']],['Measuring',['measure']],['Review quiz',['frac2','time','money','measure']],['Fun mix',['tall','frac2','money']],
+['Shapes',['shapes']],['Perimeter',['perim']],['Area',['area']],['Word problems',['words']],['Patterns and multi-step problems',['words','seq']],['Review quiz',['shapes','perim','area','words']],['Fun mix',ALL],['Final test',ALL],['Champion round',ALL]];
+
+/* ---------- day content ---------- */
+function spellWords(d){const t=kind(d),r=seeded(d*7919);
+ if(t==='learn')return SPELL[wk(d)*5+(d-1)%7];
+ if(t==='review')return shuf(SPELL.slice(wk(d)*5,wk(d)*5+5).flat(),r).slice(0,10);
+ const upto=t==='final'?20:(wk(d)+1)*5;return shuf(SPELL.slice(0,upto).flat(),r).slice(0,t==='final'?15:8)}
+function gkItems(d){const t=kind(d),r=seeded(d*104729),w=wk(d);
+ if(t==='learn'){const b=GK[w],k=(d-1)%7;return Array.from({length:5},(_,i)=>b[(k*3+i)%15])}
+ if(t==='review')return shuf(GK[w],r).slice(0,8);
+ const pool=GK.slice(0,t==='final'?4:w+1).flat();return shuf(pool,r).slice(0,t==='final'?10:6)}
+const passage=d=>d>28?PASS[d%8]:PASS[wk(d)*2+d%2];
+
+/* ---------- storage ---------- */
+const LS='mizyaal-quest-v1';
+let store={},db=null,uid=null,synced=false,wq=Promise.resolve();
+try{store=JSON.parse(localStorage.getItem(LS))||{}}catch(e){store={}}
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}};
+function save(id){lsSave();if(!db||!uid)return;const data=JSON.parse(JSON.stringify(store[id]));wq=wq.then(()=>db.doc('data/users/'+uid+'/'+id).set(data)).catch(()=>{})}
+const day=d=>store['d'+d]||(store['d'+d]={});
+const KEYS=['m','sp','r','w','g'];
+const doneCount=d=>{const x=store['d'+d]||{};return KEYS.filter(k=>x[k]).length};
+function unlocked(){let u=1;for(let d=1;d<30;d++){if(doneCount(d)>=3)u=d+1;else break}return u}
+function starsFor(d,k){const x=(store['d'+d]||{})[k];if(!x)return 0;
+ if(k==='w'){const t=TARGET[wk(d)];return x.words>=t&&x.checks>=3?3:x.words>=t/2?2:1}
+ const p=x.s/x.t;return p>=.9?3:p>=.7?2:1}
+const dayStars=d=>KEYS.reduce((a,k)=>a+starsFor(d,k),0);
+const totalStars=()=>{let s=0;for(let d=1;d<=30;d++)s+=dayStars(d);return s};
+const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+
+/* ---------- speech ---------- */
+let tts=null;
+const canSpeak=()=>!!tts||('speechSynthesis' in window);
+function say(text){
+ if(tts)return tts.speak(text,{rate:.85,language:'en'}).catch(()=>{});
+ try{if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=.85;u.lang='en-GB';speechSynthesis.speak(u)}}catch(e){}
+ return Promise.resolve()}
+
+/* ---------- app ---------- */
+const S={day:unlocked(),view:'home'};
+let keyHandler=null;
+document.addEventListener('keydown',e=>{if(keyHandler&&!(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement))keyHandler(e)});
+
+function updatePill(){{const n=totalStars();$('#starsPill').innerHTML=`<b>★</b> ${n} star${n===1?'':'s'}`}}
+function record(k,val){const x=day(S.day),old=x[k];
+ if(k!=='w'&&old&&old.s/old.t>val.s/val.t){Object.assign(old,{min:val.min??old.min,book:val.book??old.book})}else x[k]=Object.assign({},val,{at:Date.now()});
+ save('d'+S.day);updatePill()}
+
+const ICON={
+ r:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5c3-1.5 6.5-1.5 10 1 3.5-2.5 7-2.5 10-1v14c-3-1.5-6.5-1.5-10 1-3.5-2.5-7-2.5-10-1z"/><path d="M12 6v14"/></svg>',
+ w:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l5 5L8 21H3v-5z"/><path d="M13 6l5 5"/></svg>',
+ g:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>'};
+
+function home(){keyHandler=null;const u=unlocked();if(S.day>u)S.day=u;const d=S.day,best=(store.meta||{}).best||0;
+ const stones=Array.from({length:30},(_,i)=>{const n=i+1,st=n>u?'lock':doneCount(n)>=3?'done':'open',s=dayStars(n);
+  return `<button class="stone ${st}${n===d?' sel':''}${kind(n)==='fun'?' fun':''}" data-day="${n}" ${n>u?'disabled':''} aria-label="Day ${n}${s?', '+s+' stars':''}"><b>${n}</b>${s?`<i>${s}★</i>`:''}</button>`}).join('');
+ const M=[['m','Maths','+×','blue',DM[d-1][0]],['sp','Spelling','Ab','coral',spellWords(d).length+' words to spell'],['r','Reading',ICON.r,'green',passage(d).t],['w','Writing',ICON.w,'purple',PROMPTS[d-1]],['g','Explore',ICON.g,'sun',THEMES[wk(d)]]];
+ const done=doneCount(d);
+ const msg=done>=5?'Amazing! You finished every mission today.':done>=3?'Brilliant! The next day is unlocked.':`Finish 3 missions to unlock day ${Math.min(d+1,30)}.`;
+ main.innerHTML=`<section class="hero">
+  <div class="map"><h2>Your 30-day path</h2><div class="stones">${stones}</div>
+   <div class="legend"><span>Yellow: done</span><span>Rounded square: fun day</span><span>Tap a day to open it</span></div></div>
+  <div class="today"><p class="kick">Day ${d} · ${KLAB[kind(d)]} · ${THEMES[wk(d)]}</p>
+   <h2>Hi Mizyaal! Ready for today's quest?</h2>
+   <div class="missions">${M.map(([k,n,sym,col,desc])=>`<button class="mis ${col}" data-go="${k}"><span class="sym">${sym}</span><span class="mn">${n}</span><span class="md">${esc(desc)}</span><span class="st" aria-label="${starsFor(d,k)} of 3 stars">${starStr(starsFor(d,k))}</span></button>`).join('')}</div>
+   <button class="race" data-go="race"><span>Times-table race: 60 seconds</span><span>Best: ${best}</span></button>
+  </div></section>
+  <section class="below" style="background:var(--bg)">
+   <div class="tile"><h3>Today</h3><p class="big">${done} / 5</p><p>${msg}</p></div>
+   <div class="tile"><h3>Stars collected</h3><p class="big">${totalStars()}</p><p>Up to 15 stars every day. 450 makes you a champion!</p></div>
+   <div class="tile"><h3>Book time</h3><p class="big">${Object.keys(store).filter(k=>k[0]==='d').reduce((a,k)=>a+(+((store[k].r||{}).min)||0),0)} min</p><p>Minutes of story-book reading so far. Log them in the Reading mission.</p></div>
+  </section>`}
+
+function shell(title,col,inner,prog=''){main.innerHTML=`<section class="play ${col}"><header class="ph"><button class="back" data-back>Back</button><h2>${esc(title)}</h2><span class="prog" id="prog">${prog}</span></header><div class="box" id="box">${inner}</div></section>`;window.scrollTo(0,0)}
+
+function result(title,col,score,total,stars,again){keyHandler=null;
+ const words=['','Good try! Practice makes progress.','Great work!','Superstar!'];
+ shell(title,col,`<div class="res"><div class="stars" aria-label="${stars} of 3 stars">${starStr(stars)}</div><h3>${words[stars]}</h3><p style="font-size:22px">You got <b>${score}</b> out of <b>${total}</b>.</p>
+  <div class="row"><button class="act" data-back>Back to today</button>${again?'<button class="act alt" id="again">Try again</button>':''}</div></div>`);
+ if(again)$('#again').onclick=again}
+const starsOf=(s,t)=>s/t>=.9?3:s/t>=.7?2:1;
+
+function numQuiz({title,col,qs,timer=0,onDone}){
+ let i=0,score=0,ans='',cur=null,locked=false,iv=null;const end=Date.now()+timer*1000;
+ shell(title,col,`<p class="q" id="q"></p><div class="ans" id="ans" aria-live="polite">?</div><p class="fb" id="fb"></p>
+  <div class="pad">${[1,2,3,4,5,6,7,8,9,'del',0,'ok'].map(k=>`<button data-k="${k}" class="${k==='del'?'del':k==='ok'?'ok':''}">${k==='del'?'Delete':k==='ok'?'Check':k}</button>`).join('')}</div>`);
+ const fb=(t,c)=>{const e=$('#fb');e.textContent=t;e.className='fb '+c};
+ const finish=()=>{clearInterval(iv);keyHandler=null;onDone(score,timer?score:qs.length)};
+ const next=()=>{if(!$('#q'))return;if(!timer&&i>=qs.length)return finish();cur=timer?qs():qs[i];ans='';locked=false;$('#q').textContent=cur.q;$('#q').className=cur.q.length>40?'q small':'q';$('#ans').textContent='?';fb('','');if(!timer)$('#prog').textContent=`${i+1} of ${qs.length}`};
+ const check=()=>{locked=true;const ok=+ans===cur.a;if(ok){score++;fb(pick(['Correct!','Yes!','Well done!','Super!']),'good')}else fb(`Not quite. The answer is ${fmt(cur.a)}.`,'bad');i++;setTimeout(next,ok?(timer?250:700):(timer?1000:2200))};
+ const press=k=>{if(locked)return;if(k==='del')ans=ans.slice(0,-1);else if(k==='ok'){if(ans)check();return}else if(ans.length<7)ans+=k;$('#ans').textContent=ans||'?'};
+ $('#box').querySelector('.pad').onclick=e=>{const b=e.target.closest('[data-k]');if(b)press(b.dataset.k)};
+ keyHandler=e=>{if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');else if(e.key==='Enter')press('ok')};
+ if(timer){const tk=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));const p=$('#prog');if(!p){clearInterval(iv);return}p.textContent=`${left}s · Score ${score}`;if(left<=0)finish()};iv=setInterval(tk,250);tk()}
+ next()}
+
+function mcq({title,col,items,intro='',onDone}){
+ let i=0,score=0;
+ const show=()=>{if(i>=items.length){onDone(score,items.length);return}
+  const [q,...o]=items[i],opts=shuf(o);$('#prog').textContent=`${i+1} of ${items.length}`;
+  $('#box').innerHTML=`${intro}<p class="q small">${esc(q)}</p><div class="opts">${opts.map(t=>`<button class="opt">${esc(t)}</button>`).join('')}</div><p class="fb" id="fb"></p>`;
+  const bs=[...$('#box').querySelectorAll('.opt')];
+  bs.forEach((b,j)=>b.onclick=()=>{const ok=opts[j]===o[0];bs.forEach((x,k)=>{x.disabled=true;if(opts[k]===o[0])x.classList.add('right')});
+   if(ok){score++;$('#fb').textContent='Correct!';$('#fb').className='fb good'}else{b.classList.add('wrong');$('#fb').textContent='The right answer is shown in green.';$('#fb').className='fb bad'}
+   i++;setTimeout(show,ok?900:2200)})};
+ shell(title,col,'');show()}
+
+function maths(){const d=S.day,[lab,gens]=DM[d-1],n=d===29?20:kind(d)==='review'?15:10;
+ const qs=[];for(let i=0;i<n;i++)qs.push(G[gens[i%gens.length]]());
+ numQuiz({title:'Maths: '+lab,col:'blue',qs:shuf(qs),onDone:(s,t)=>{record('m',{s,t});result('Maths',`blue`,s,t,starsOf(s,t),maths)}})}
+
+function race(){numQuiz({title:'Times-table race',col:'coral',qs:G.tall,timer:60,onDone:s=>{const m=store.meta||(store.meta={}),nb=s>(m.best||0);if(nb){m.best=s;save('meta')}
+ keyHandler=null;shell('Times-table race','coral',`<div class="res"><h3>${nb?'New best score!':'Time\'s up!'}</h3><p class="big" style="font-size:80px">${s}</p><p style="font-size:20px">correct answers in 60 seconds. Best: ${m.best||s}</p><div class="row"><button class="act" id="again">Race again</button><button class="act alt" data-back>Back to today</button></div></div>`);$('#again').onclick=race}})}
+
+function spelling(){const d=S.day,words=spellWords(d);let i=0,score=0,peeked=false,busy=false;const sp=canSpeak();
+ shell('Spelling','coral','');
+ const show=()=>{if(i>=words.length){record('sp',{s:score,t:words.length});return result('Spelling','coral',score,words.length,starsOf(score,words.length),spelling)}
+  peeked=false;busy=false;const w=words[i];$('#prog').textContent=`${i+1} of ${words.length}`;
+  $('#box').innerHTML=`<p class="q small">${sp?'Listen, then type the word.':'Look at the word, then it hides. Type it from memory.'}</p>
+   <div class="row">${sp?'<button class="act" id="hear">Hear the word</button>':''}<button class="act alt" id="peek">${sp?'Peek':'Show the word'}</button></div>
+   <p class="peek" id="pw"></p>
+   <input class="txt spellin" id="sp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the word">
+   <div class="row"><button class="act" id="chk">Check</button></div><p class="fb" id="fb"></p>`;
+  const peek=()=>{peeked=true;$('#pw').textContent=w;setTimeout(()=>{const p=$('#pw');if(p)p.textContent=''},2500)};
+  if(sp){$('#hear').onclick=()=>say(w);if(i>0)say(w)}else{peekNoCount()}
+  function peekNoCount(){$('#pw').textContent=w;setTimeout(()=>{const p=$('#pw');if(p)p.textContent=''},3000)}
+  $('#peek').onclick=sp?peek:peekNoCount;
+  const inp=$('#sp');inp.focus();
+  const check=()=>{if(busy||!inp.value.trim())return;busy=true;const ok=inp.value.trim().toLowerCase()===w;const f=$('#fb');
+   if(ok){if(!peeked)score++;f.textContent=peeked?'Correct! (You peeked, so no point this time.)':'Correct!';f.className='fb good'}
+   else{f.textContent=`The word is "${w}". Look carefully at it.`;f.className='fb bad';$('#pw').textContent=w}
+   i++;setTimeout(show,ok?900:3000)};
+  $('#chk').onclick=check;inp.onkeydown=e=>{if(e.key==='Enter')check()}};
+ show();
+ if(sp){const b=$('#hear');if(b)b.textContent='Hear the first word'}}
+
+function reading(){const d=S.day,P=passage(d);
+ shell('Reading: '+P.t,'green',`<div class="passage">${P.p.map(x=>`<p>${esc(x)}</p>`).join('')}</div>
+  <div class="row">${canSpeak()?'<button class="act alt" id="hear">Read it to me</button>':''}<button class="act" id="go">I've read it. Ask me questions!</button></div>`,'Read carefully');
+ if(canSpeak())$('#hear').onclick=()=>say(P.t+'. '+P.p.join(' '));
+ $('#go').onclick=()=>{if(tts)tts.stop?.();try{speechSynthesis.cancel()}catch(e){}
+  mcq({title:'Reading: '+P.t,col:'green',items:P.q,onDone:(s,t)=>{
+   const old=(store['d'+d]||{}).r||{};
+   $('#prog').textContent='Book time';
+   $('#box').innerHTML=`<div class="res"><div class="stars">${starStr(starsOf(s,t))}</div><h3>You got ${s} out of ${t}!</h3></div>
+    <p class="prompt">Did you read your story book today? Write how many minutes, and the book's name.</p>
+    <label>Minutes read<br><input class="txt" id="min" inputmode="numeric" value="${esc(old.min||'')}" placeholder="e.g. 20"></label><br><br>
+    <label>Book name<br><input class="txt" id="book" value="${esc(old.book||'')}" placeholder="e.g. Fantastic Mr Fox"></label>
+    <div class="row"><button class="act" id="fin">Save and finish</button></div>`;
+   $('#fin').onclick=()=>{const min=parseInt($('#min').value,10)||0,book=$('#book').value.trim().slice(0,80);record('r',{s,t,min,book});S.view='home';render()}}})}}
+
+function writing(){const d=S.day,x=(store['d'+d]||{}).w||{},T=TARGET[wk(d)];
+ const C=['I used capital letters at the start of sentences and for names.','I ended every sentence with a full stop, ? or !','I used a joining word like because, and, but or so.'];
+ shell('Writing','purple',`<p class="prompt">${esc(PROMPTS[d-1])}</p>
+  <textarea class="txt" id="wt" placeholder="Start writing here…" aria-label="Your writing">${esc(x.text||'')}</textarea>
+  <p class="wc" id="wc"></p>
+  <div class="checks">${C.map((c,i)=>`<label><input type="checkbox" data-c="${i}" ${(x.checks||0)>i?'checked':''}>${esc(c)}</label>`).join('')}</div>
+  <div class="row">${canSpeak()?'<button class="act alt" id="hear">Read my writing to me</button>':''}<button class="act" id="sv">Save my writing</button></div><p class="fb" id="fb"></p>`,`Goal: ${T} words`);
+ const wt=$('#wt'),cnt=()=>wt.value.trim().split(/\s+/).filter(Boolean).length;
+ const upd=()=>{const n=cnt();$('#wc').textContent=`${n} words${n>=T?' · Goal reached!':' · '+(T-n)+' more to reach your goal'}`};
+ wt.oninput=upd;upd();
+ if(canSpeak())$('#hear').onclick=()=>{if(wt.value.trim())say(wt.value.slice(0,2000))};
+ $('#sv').onclick=()=>{const n=cnt();if(n<3){$('#fb').textContent='Write a little more first!';$('#fb').className='fb bad';return}
+  const checks=[...document.querySelectorAll('[data-c]')].filter(c=>c.checked).length;
+  record('w',{text:wt.value.slice(0,6000),words:n,checks});const st=starsFor(d,'w');
+  result('Writing','purple',n,T,st,null);$('#box').querySelector('p').innerHTML=`You wrote <b>${n}</b> words. Your goal was <b>${T}</b>.`}}
+
+function explore(){const d=S.day,items=gkItems(d);
+ mcq({title:'Explore: '+THEMES[wk(d)],col:'sun',items,onDone:(s,t)=>{record('g',{s,t});result('Explore','sun',s,t,starsOf(s,t),explore)}})}
+
+function parent(){keyHandler=null;const u=unlocked();
+ const rows=Array.from({length:u},(_,i)=>{const n=i+1,x=store['d'+n]||{},f=v=>v?`${v.s}/${v.t}`:'–';
+  return `<tr><td>Day ${n}</td><td>${f(x.m)}</td><td>${f(x.sp)}</td><td>${f(x.r)}</td><td>${x.w?esc(x.w.words)+' words':'–'}</td><td>${f(x.g)}</td><td>${x.r&&x.r.min?esc(x.r.min)+' min':'–'}</td><td>${dayStars(n)}</td></tr>`}).join('');
+ const writings=Array.from({length:u},(_,i)=>i+1).filter(n=>(store['d'+n]||{}).w).map(n=>{const w=store['d'+n].w,b=(store['d'+n].r||{}).book;return `<h3 style="margin-top:14px">Day ${n}${b?' · Reading: '+esc(b):''}</h3><p class="note">${esc(PROMPTS[n-1])}</p><div class="wtext">${esc(w.text)}</div>`}).join('');
+ main.innerHTML=`<section class="parent" style="background:var(--bg);min-height:80vh"><button class="act alt" data-back>Back to the quest</button>
+  <h2 style="margin-top:16px">Grown-ups: Mizyaal's progress</h2>
+  <p class="note">${synced?'Progress is saved to your Claude account, so it shows on any device where you open this app signed in.':'Progress is saved on this device. Sign in to Claude to keep it in your account.'} Mizyaal unlocks the next day by finishing at least 3 of the 5 missions.</p>
+  <h3 style="margin:16px 0 8px">Scores by day</h3>
+  <div class="scroll"><table><thead><tr><th>Day</th><th>Maths</th><th>Spelling</th><th>Reading</th><th>Writing</th><th>Explore</th><th>Book time</th><th>Stars</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="note">Times-table race best: ${(store.meta||{}).best||0} in 60 seconds.</p>
+  <h3 style="margin:20px 0 4px">His writing</h3>${writings||'<p class="note">Nothing written yet.</p>'}
+  </section>`;window.scrollTo(0,0)}
+
+const VIEWS={home,m:maths,sp:spelling,r:reading,w:writing,g:explore,race,parent};
+function render(){updatePill();(VIEWS[S.view]||home)()}
+main.addEventListener('click',e=>{const t=e.target.closest('[data-day],[data-go],[data-back]');if(!t||t.disabled)return;
+ if(t.dataset.day){S.day=+t.dataset.day;home();return}
+ if(t.dataset.go){S.view=t.dataset.go;render();return}
+ if('back' in t.dataset){try{speechSynthesis.cancel()}catch(err){}if(tts&&tts.stop)tts.stop();S.view='home';render()}});
+$('#grownBtn').onclick=()=>{S.view='parent';render()};
+render();
+
+/* ---------- platform features ---------- */
+const use=n=>window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+use('tts').then(t=>{if(t){tts=t;if(S.view==='home')home()}});
+Promise.all([use('db'),use('user')]).then(async([d,u])=>{if(!d||!u)return;try{
+ uid=await u.id();if(!uid)return;db=d;
+ const snap=await db.collection('data/users/'+uid).get();
+ const remote=new Set();
+ snap.docs.forEach(x=>{remote.add(x.id);store[x.id]=Object.assign({},store[x.id]||{},JSON.parse(JSON.stringify(x.data())))});
+ synced=true;lsSave();
+ Object.keys(store).filter(k=>!remote.has(k)&&Object.keys(store[k]).length).forEach(save);
+ if(S.view==='home'||S.view==='parent'){if(S.view==='home')S.day=unlocked();render()}else updatePill();
+}catch(e){}});
+}
+</script>
+</body>
+</html>
