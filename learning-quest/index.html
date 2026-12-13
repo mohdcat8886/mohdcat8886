@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mizyaal's Learning Quest</title>
-<meta name="claude:search" content="A 30-day learning quest app for a young child on a tablet, with daily maths, spelling, reading, writing and general-knowledge missions. The child walks a path of 30 day stones, earns stars for each mission and races against the clock on times tables. A grown-ups page shows scores and saved writing. Like a kids' learning game or homework tracker.">
+<meta name="claude:search" content="A 60-day learning quest app for a young child on a tablet, with daily maths, spelling, reading, writing and general-knowledge missions that adjust in difficulty. The child walks a path of day stones, earns stars, badges and buddy characters, and plays brain teasers, grammar games and a times-table race. A grown-ups page shows scores, reading speed and saved writing. Like a kids' learning game or homework tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#f2f5ff;--card:#fff;--ink:#141a3d;--mute:#575e86;--line:#dce2f6;--blue:#2c57f5;--coral:#ff5a46;--green:#0f9f66;--purple:#7444f0;--sun:#ffc21a;--good:#0f9f66;--bad:#e2402e}
+:root{color-scheme:light;--bg:#f2f5ff;--card:#fff;--ink:#141a3d;--mute:#575e86;--line:#dce2f6;--blue:#2c57f5;--coral:#ff5a46;--green:#0f9f66;--purple:#7444f0;--sun:#ffc21a;--teal:#0b8fa6;--good:#0f9f66;--bad:#e2402e}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d122c;--card:#182047;--ink:#f1f3ff;--mute:#aab1d8;--line:#2b3566}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0d122c;--card:#182047;--ink:#f1f3ff;--mute:#aab1d8;--line:#2b3566}
 *{box-sizing:border-box;min-width:0}
@@ -25,59 +25,86 @@ button:disabled{cursor:default}
 .pill b{color:#e0a100}
 .grown{background:rgba(255,255,255,.18);color:#fff;padding:0 16px;font-weight:700;font-size:15px}
 main{max-width:1240px;margin:0 auto}
-.hero{background:var(--blue);color:#fff;padding:8px 18px 28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
 .full{background:var(--blue)}
+.hero{color:#fff;padding:8px 18px 28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
 @media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.left{display:grid;gap:16px}
 .art{display:block;width:100%;height:auto;border-radius:22px;background:var(--line)}
 .qart{display:block;width:100%;height:200px;object-fit:cover;border-radius:18px;margin-bottom:8px;background:var(--line)}
-.left{display:grid;gap:16px}
 .map{background:rgba(255,255,255,.12);border-radius:28px;padding:18px}
-.map h2{font-size:22px;margin-bottom:12px}
+.maphead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.maphead h2{font-size:22px;flex:1}
+.mtab{background:rgba(255,255,255,.18);color:#fff;padding:0 14px;font-weight:800;font-size:15px;min-height:44px}
+.mtab.on{background:#fff;color:var(--blue)}
 .stones{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .stone{aspect-ratio:1;border-radius:50%;background:#fff;color:var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Fredoka,sans-serif;padding:0;min-height:0;line-height:1;box-shadow:0 4px 0 rgba(0,0,0,.18)}
 .stone b{font-size:clamp(16px,2.6vw,24px)}
 .stone i{font-style:normal;font-size:12px;color:#c78e00;margin-top:2px}
-.stone.done{background:var(--sun);color:#3b2a00}
-.stone.done i{color:#3b2a00}
+.stone.done{background:var(--sun);color:#3b2a00}.stone.done i{color:#3b2a00}
 .stone.lock{background:rgba(255,255,255,.22);color:rgba(255,255,255,.7);box-shadow:none}
 .stone.fun{border-radius:30%}
 .stone.sel{outline:5px solid var(--coral);outline-offset:2px}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-top:12px;opacity:.9}
 .today .kick{font-weight:800;opacity:.85;margin:6px 0 4px}
-.today h2{font-size:clamp(30px,5vw,46px);margin-bottom:16px}
+.greet{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.greet h2{font-size:clamp(28px,4.6vw,44px)}
+.buddy{width:clamp(72px,11vw,104px);height:auto;border-radius:50%;background:#fff;flex:none;border:4px solid var(--sun)}
 .missions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(max-width:420px){.missions{grid-template-columns:minmax(0,1fr)}}
 .mis{text-align:left;padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:12px;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.2)}
-.mis:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.mis:active,.bon:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .sym{grid-row:1/4;width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-family:Fredoka,sans-serif;font-size:22px;font-weight:700}
 .sym svg{width:30px;height:30px}
 .mn{font-family:Fredoka,sans-serif;font-size:22px;font-weight:700}
 .md{font-size:14px;opacity:.92;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .st{font-size:20px;letter-spacing:2px;color:#fff3c4}
-.blue{background:var(--blue)}.coral{background:var(--coral)}.green{background:var(--green)}.purple{background:var(--purple)}.sun{background:var(--sun);color:#2c2100}
+.blue{background:var(--blue)}.coral{background:var(--coral)}.green{background:var(--green)}.purple{background:var(--purple)}.teal{background:var(--teal)}.sun{background:var(--sun);color:#2c2100}
 .sun .st{color:#7a5600}
 .mis.blue{background:#1739c4}
-.race{margin-top:12px;width:100%;background:var(--coral);color:#fff;font-family:Fredoka,sans-serif;font-size:20px;padding:12px 18px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;box-shadow:0 5px 0 rgba(0,0,0,.2)}
-.below{padding:24px 18px 40px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-@media(max-width:820px){.below{grid-template-columns:minmax(0,1fr)}}
+.bonus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+@media(max-width:560px){.bonus{grid-template-columns:minmax(0,1fr)}}
+.bon{color:#fff;font-family:Fredoka,sans-serif;font-size:18px;padding:12px 14px;text-align:left;box-shadow:0 5px 0 rgba(0,0,0,.2);display:grid;gap:2px}
+.bon small{font-family:Nunito,sans-serif;font-size:13px;font-weight:700;opacity:.92}
+.trick{margin-top:12px;background:#fff;color:var(--ink);border-radius:18px;padding:10px 14px;font-weight:700;font-size:15px}
+.below{background:var(--bg);padding:24px 18px 40px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.tiles{grid-template-columns:minmax(0,1fr)}}
 .tile{background:var(--card);border-radius:22px;padding:18px;border:2px solid var(--line)}
 .tile h3{font-size:20px;margin-bottom:6px}
 .tile p{margin:0;color:var(--mute)}
 .big{font-family:Fredoka,sans-serif;font-size:44px;color:var(--blue);line-height:1}
+.sect{font-size:26px;margin:28px 0 12px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.badge{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:12px;text-align:center}
+.badge .bi{width:58px;height:58px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;font-family:Fredoka,sans-serif;font-weight:700;font-size:20px;color:#fff;background:var(--line)}
+.badge.got .bi{background:var(--purple)}
+.badge.got:nth-child(3n+2) .bi{background:var(--coral)}.badge.got:nth-child(3n) .bi{background:var(--green)}
+.badge b{display:block;font-size:14px}
+.badge span{font-size:12px;color:var(--mute)}
+.badge:not(.got){opacity:.55}
+.buddies{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:560px){.buddies{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bud{background:var(--card);border:3px solid var(--line);border-radius:22px;padding:10px;color:var(--ink);display:grid;gap:4px;justify-items:center;font-weight:800}
+.bud img{width:100%;max-width:150px;height:auto;border-radius:50%;background:#fff}
+.bud.on{border-color:var(--sun);box-shadow:0 0 0 3px var(--sun)}
+.bud:disabled img{filter:grayscale(1) brightness(.85);opacity:.5}
+.bud small{font-weight:700;color:var(--mute)}
 /* play screens */
 .play{min-height:calc(100vh - 70px);padding:14px 18px 30px;color:#fff}
 .ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:900px;margin:0 auto 16px}
-.ph h2{flex:1;font-size:clamp(24px,4vw,34px)}
+.ph h2{flex:1;font-size:clamp(22px,4vw,32px)}
 .back{background:rgba(255,255,255,.22);color:inherit;padding:0 18px;font-weight:800}
 .prog{font-weight:800;font-family:Fredoka,sans-serif;font-size:20px}
 .box{background:var(--card);color:var(--ink);border-radius:28px;padding:22px;max-width:900px;margin:0 auto;box-shadow:0 8px 0 rgba(0,0,0,.15)}
+.tag{text-align:center;font-weight:800;color:var(--purple);min-height:24px;margin:0}
 .q{font-family:Fredoka,sans-serif;font-size:clamp(26px,5vw,44px);font-weight:600;margin:6px 0 14px;text-align:center}
 .q.small{font-size:clamp(20px,3.4vw,28px);text-align:left}
 .ans{font-family:Fredoka,sans-serif;font-size:clamp(40px,8vw,64px);text-align:center;background:var(--bg);border-radius:20px;padding:8px;min-height:84px;letter-spacing:2px}
 .fb{text-align:center;font-weight:800;font-size:22px;min-height:34px;margin:10px 0 0}
 .fb.good{color:var(--good)}.fb.bad{color:var(--bad)}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:520px;margin:18px auto 0}
-.pad button{background:#fff;color:var(--ink);font-family:Fredoka,sans-serif;font-size:30px;min-height:68px;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.pad button{background:#fff;color:#141a3d;font-family:Fredoka,sans-serif;font-size:30px;min-height:68px;box-shadow:0 5px 0 rgba(0,0,0,.2)}
 .pad button:active,.opt:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .pad .del{font-size:18px;background:#ffe2de;color:#7c1d12}
 .pad .ok{font-size:22px;background:var(--sun);color:#2c2100}
@@ -94,23 +121,30 @@ main{max-width:1240px;margin:0 auto}
 textarea.txt{min-height:240px;font-size:20px;line-height:1.6;resize:vertical}
 .passage{font-size:20px;line-height:1.7}
 .passage p{margin:0 0 14px}
+.timer{background:var(--bg);border-radius:18px;padding:12px 16px;margin:6px 0 4px;text-align:center;font-weight:800}
 .checks{display:grid;gap:8px;margin:12px 0}
 .checks label{display:flex;gap:12px;align-items:center;font-weight:700;min-height:44px}
-.checks input{width:28px;height:28px;accent-color:var(--purple)}
+.checks input{width:28px;height:28px;accent-color:var(--purple);flex:none}
 .wc{font-weight:800;color:var(--mute)}
 .res{text-align:center}
 .res .stars{font-size:clamp(56px,12vw,96px);color:#f0b000;letter-spacing:6px;line-height:1.1}
 .res h3{font-size:34px;margin:8px 0}
+.lvl{display:inline-block;background:var(--purple);color:#fff;border-radius:999px;padding:6px 16px;font-weight:800;margin-top:6px}
 .prompt{background:var(--bg);border-radius:18px;padding:14px 18px;font-size:20px;font-weight:700;margin-bottom:12px}
-.parent{padding:20px 18px 40px}
+.feedback{background:#efe8ff;color:#2a1660;border-radius:18px;padding:16px 18px;font-size:19px;line-height:1.6;white-space:pre-wrap;margin-top:14px;text-align:left}
+.hint{background:#fff6d6;color:#4a3600;border-radius:16px;padding:12px 16px;font-weight:700;margin-top:10px;text-align:center}
+.parent{background:var(--bg);min-height:80vh;padding:20px 18px 40px}
 .parent h2{font-size:32px;margin-bottom:6px}
+.parent h3{margin:22px 0 8px;font-size:22px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;background:var(--card);border-radius:16px;overflow:hidden}
 th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-size:14px;color:var(--mute)}
-.wtext{white-space:pre-wrap;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin:8px 0 16px}
+.wtext{white-space:pre-wrap;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin:8px 0 6px}
 .note{color:var(--mute);font-size:14px}
-.link{background:none;color:var(--blue);text-decoration:underline;min-height:44px;padding:0 6px;font-weight:700}
+.bars{display:grid;gap:6px;max-width:640px}
+.bar{display:grid;grid-template-columns:70px minmax(0,1fr) 60px;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:18px;border-radius:9px;background:var(--green)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -121,8 +155,10 @@ th{font-size:14px;color:var(--mute)}
   <button class="grown" id="grownBtn">Grown-ups</button>
 </header>
 <div class="full"><main id="main"><p style="padding:20px;color:#fff">Loading the quest…</p></main></div>
+<script src="content.js"></script>
 <script>
 {
+const C=window.QC;
 const $=s=>document.querySelector(s);
 const main=$('#main');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -131,144 +167,21 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuf=(a,rnd=Math.random)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const seeded=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const fmt=n=>Number(n).toLocaleString('en-US');
+const DAYS=60;
 
-/* ---------- content ---------- */
-const THEMES=['The human body','Space and planet Earth','Animals and nature','The world, inventors and machines','Grand finale'];
-const wk=d=>d>28?4:Math.floor((d-1)/7);
-const kind=d=>d>=29?'final':d%7===0?'fun':d%7===6?'review':'learn';
+/* ---------- day structure ---------- */
+const ld=d=>((d-1)%30)+1;
+const month=d=>d>30?2:1;
+const kind=d=>ld(d)>=29?'final':ld(d)%7===0?'fun':ld(d)%7===6?'review':'learn';
 const KLAB={learn:'Learning day',review:'Review day',fun:'Fun day',final:'Final days'};
-
-const SPELL=[
-['bone','skull','knee','elbow','spine'],['heart','blood','pulse','beat','vein'],['lungs','breathe','breath','chest','air'],['brain','think','smell','taste','touch'],['healthy','fruit','vegetable','water','sleep'],
-['planet','star','rocket','orbit','comet'],['sun','moon','light','shadow','bright'],['earth','mars','venus','jupiter','saturn'],['ocean','island','desert','river','mountain'],['volcano','earthquake','lava','rock','crater'],
-['mammal','reptile','insect','feather','scales'],['hunter','prey','eagle','chain','plant'],['forest','jungle','polar','habitat','climate'],['caterpillar','butterfly','tadpole','frog','eggs'],['seed','root','flower','leaf','grow'],
-['country','capital','flag','city','village'],['invent','machine','engine','telephone','bulb'],['lever','pulley','wheel','push','pull'],['magnet','battery','energy','metal','switch'],['famous','tower','bridge','ancient','travel']];
-
-const PROMPTS=[
-'All about me: write 5 sentences about yourself, your family and what you love. Start each sentence with a capital letter and end it with a full stop.',
-'My day: write 5 sentences about your day. Use strong action verbs like raced, grabbed or giggled.',
-'Describe your favourite food. How does it look, smell, taste, feel and sound?',
-'Make these longer: "The dog ran." "The bird sang." "I ate." Rewrite each one using because, and, but or so.',
-'Write a diary entry about something that happened this week. Start with "Dear Diary".',
-'Review day: write about the best thing you learned about the human body this week.',
-'Fun day: write about what you did today and what you liked most.',
-'Write 8 questions you would ask an astronaut. Remember the question mark!',
-'Write a paragraph about the Sun: one topic sentence, then 3 facts.',
-'My favourite planet: write a paragraph about it and why you like it.',
-'Make it exciting: "It was a nice day. We had a good time. The food was nice." Rewrite it with better words than nice and good.',
-'What will happen next in the book you are reading? Write your prediction and why you think so.',
-'Review day: write a short note to a friend telling them 3 amazing facts about space.',
-'Imagine you are on a rocket. Write what you see, hear and feel.',
-'Plan a story: who is in it, where does it happen, what goes wrong, and how is it fixed?',
-'Story part 1: introduce your main character and the place where they live.',
-'Story part 2: something goes wrong! Use speech marks when characters talk.',
-'Story part 3: write the ending. How is the problem solved?',
-'Copy out your whole story neatly. Check every capital letter, full stop and spelling.',
-'Book review: the title, what happened, your favourite part, and how many stars out of 5 you give it.',
-'Nature walk: describe 3 things you saw outside today.',
-'Write a letter to a grandparent or a friend. Start with "Dear" and end with "Love from".',
-'Fact report, "All about a country". Use headings: Where it is, People, Food, Famous places.',
-'Write a 4-line poem that rhymes, or an acrostic poem using the letters of your name.',
-'Persuade me! Why should children have more playtime? Give 3 reasons.',
-'How to make a sandwich: write instructions using First, Next, Then and Finally.',
-'Review day: what is the most interesting place in the world? Why?',
-'Describe your cardboard invention. What is it called and what does it do?',
-'Final story: write a story about a magic door. Where does it lead?',
-'Champion writing: how have you grown this month, and what do you want to learn next?'];
-const TARGET=[20,35,50,70,80];
-
-const PASS=[
-{t:'The busy heart',p:['Put your hand on your chest. Can you feel a thump, thump, thump? That is your heart. Your heart is a strong muscle about the size of your fist. It never stops working, not even when you sleep.','Every time your heart beats, it pumps blood around your body through tubes called blood vessels. Blood carries oxygen and food to every part of you.','When you run or jump, your muscles need more oxygen, so your heart beats faster. When you rest, it slows down again. A child\'s heart beats about 80 to 100 times every minute. That is more than 100,000 times a day!'],
- q:[['How big is your heart?','About the size of your fist','As big as your head','As small as a pea'],['Why does your heart beat faster when you run?','Your muscles need more oxygen','Your heart is scared','Your heart wants to sleep'],['What do blood vessels do?','Carry blood around the body','Help you see','Make your hair grow']]},
-{t:'Zara\'s wobbly tooth',p:['Zara\'s front tooth had been wobbly for a whole week. She wiggled it with her tongue during maths. She wiggled it during lunch. At dinner, she bit into a crunchy apple and, pop, the tooth came out!','Zara held it up and grinned. There was a gap in her smile now, just like her big brother Omar.','"Look!" she said. Omar laughed. "Now you will whistle when you talk!"','Zara tried to say "sausages". It came out "thauthageth". Everyone at the table laughed, and Zara laughed loudest of all. She wrapped the tiny tooth in a tissue and put it under her pillow.'],
- q:[['What made the tooth come out?','Biting a crunchy apple','Omar pulled it','She fell over'],['How did Zara feel when the tooth came out?','Happy and proud','Angry','Very scared'],['Why did "sausages" sound funny?','The gap in her teeth changed the sound','She had food in her mouth','She was shouting']]},
-{t:'Footprints on the Moon',p:['In July 1969, a rocket called Apollo 11 carried three astronauts all the way to the Moon. The journey took about four days.','Neil Armstrong was the first person to step onto the Moon. As he stepped down, he said, "That\'s one small step for man, one giant leap for mankind." Buzz Aldrin followed him about twenty minutes later.','The Moon has no air and no wind. That means the footprints the astronauts left behind are probably still there today! The astronauts also collected Moon rocks to bring home, so scientists on Earth could study them.'],
- q:[['Who was the first person to walk on the Moon?','Neil Armstrong','Buzz Aldrin','Apollo 11'],['How long did the journey to the Moon take?','About four days','About four hours','About four years'],['Why are the footprints probably still there?','There is no wind to blow them away','Astronauts guard them','They are made of glue']]},
-{t:'The shooting star',p:['Sami and his dad were camping in the hills. After dinner they lay on a blanket and looked up. The sky was full of stars.','"Look, there\'s the Moon," said Dad. "And that very bright dot is not a star at all. It\'s the planet Jupiter."','Suddenly a streak of light flashed across the sky. "A shooting star!" shouted Sami.','Dad smiled. "It\'s not really a star. It\'s a tiny piece of space rock. When it rushes into the air around Earth, it gets so hot that it glows and burns up."','Sami kept watching until his eyes felt heavy. He fell asleep counting stars.'],
- q:[['What was the very bright dot?','The planet Jupiter','A plane','A shooting star'],['What is a shooting star really?','A tiny space rock burning up','A star falling down','A firework'],['How did Sami feel at the end?','Sleepy','Angry','Hungry']]},
-{t:'The clever octopus',p:['The octopus is one of the cleverest animals in the sea. It has eight long arms covered in suckers, which it uses to grab food and feel its way around.','An octopus has three hearts and blue blood! It has no bones at all, so it can squeeze through a gap as small as a coin.','When an octopus is in danger, it can change colour to hide against rocks or sand. If that does not work, it squirts a cloud of dark ink and zooms away. Some octopuses have even learned to open jars to get the food inside.'],
- q:[['How many hearts does an octopus have?','Three','One','Eight'],['Why can an octopus squeeze through tiny gaps?','It has no bones','It is very small','It can fly'],['What does an octopus do when it is in danger?','Changes colour or squirts ink','Sings loudly','Goes to sleep']]},
-{t:'Mia\'s caterpillar',p:['One morning, Mia found a fat green caterpillar on a leaf in the garden. She put it in a jar with holes in the lid and gave it fresh leaves every day. The caterpillar ate and ate and grew bigger and bigger.','After two weeks, it stopped eating. It hung upside down and made a hard case around itself called a chrysalis. Mia waited. Nothing happened for days.','Then one morning the chrysalis cracked open. Out came a beautiful orange butterfly. It slowly opened its wet wings to dry them. Mia carried the jar outside and took off the lid. The butterfly flew away over the flowers.'],
- q:[['What did Mia feed the caterpillar?','Fresh leaves','Bread','Sweets'],['What is a chrysalis?','A hard case the caterpillar makes','A kind of flower','A baby bird'],['Why did Mia open the jar outside?','So the butterfly could fly free','To catch another one','Because it was raining']]},
-{t:'The tallest building',p:['The tallest building in the world is the Burj Khalifa in Dubai. It is 828 metres tall. That is taller than two Eiffel Towers stacked on top of each other!','The building opened in 2010. It has more than 160 floors, and its lifts are some of the fastest in the world. On a clear day, people at the top can see far across the desert and the sea.','Building something so tall is hard. The top sways a little in strong winds, so engineers designed its shape to help the wind slide around it.'],
- q:[['Where is the Burj Khalifa?','Dubai','Paris','London'],['How tall is it?','828 metres','82 metres','8 metres'],['Why did engineers design its shape carefully?','To help it cope with strong winds','To make it look like a tree','So birds can land on it']]},
-{t:'Leo\'s invention',p:['Leo\'s treehouse was high up in the old mango tree. Every day he climbed the ladder with his books, his snacks and his torch. It took four trips, and he always dropped something.','"There must be a better way," Leo thought. He found a rope, a bucket and an old wheel from his broken bike. He fixed the wheel to a strong branch, put the rope over it and tied the bucket to one end.','Now Leo puts his things in the bucket, climbs up, and pulls the rope. Up comes the bucket, smooth and easy. "I invented a pulley!" he told his mum proudly.'],
- q:[['Why did Leo want a better way?','It took many trips and he dropped things','He was scared of the tree','His mum told him to'],['What did Leo use as the wheel?','An old bike wheel','A plate','A car tyre'],['What simple machine did Leo make?','A pulley','A lever','A ramp']]}];
-
-const GK=[
-[['How many bones does an adult have?','206','50','1,000'],['Which organ pumps blood around your body?','Heart','Lungs','Stomach'],['Which organs help you breathe?','Lungs','Kidneys','Ears'],['Which organ do you think with?','Brain','Heart','Knee'],['How many senses do we usually talk about?','5','3','10'],['Which sense uses your nose?','Smell','Taste','Touch'],['What protects your brain?','Skull','Ribs','Kneecap'],['What protects your heart and lungs?','Ribs','Skull','Toes'],['What is the largest organ of the body?','Skin','Brain','Heart'],['Which food helps build strong muscles?','Eggs, fish and beans','Sweets','Fizzy drinks'],['Which vitamin does your body make from sunlight?','Vitamin D','Vitamin C','Vitamin B'],['How many teeth does an adult usually have?','32','20','50'],['Where does food go after you swallow it?','Stomach','Lungs','Brain'],['Which gas do we breathe in that our body needs?','Oxygen','Smoke','Helium'],['How much sleep does a 7-year-old need each night?','About 9 to 11 hours','About 3 hours','About 20 hours']],
-[['Which planet is closest to the Sun?','Mercury','Mars','Neptune'],['Which planet do we live on?','Earth','Venus','Jupiter'],['Which is the biggest planet?','Jupiter','Mars','Mercury'],['Which planet is called the Red Planet?','Mars','Saturn','Uranus'],['Which planet has big bright rings?','Saturn','Mercury','Earth'],['How many planets are in our solar system?','8','5','12'],['The Sun is a…','Star','Planet','Moon'],['Who was the first person to walk on the Moon?','Neil Armstrong','Isaac Newton','Albert Einstein'],['What causes day and night?','Earth spinning around','The Sun switching off','Clouds covering the Sun'],['How long does Earth take to go around the Sun?','About one year','One day','One week'],['How many continents are there?','7','5','10'],['Which is the largest ocean?','Pacific Ocean','Atlantic Ocean','Indian Ocean'],['Which is the largest continent?','Asia','Europe','Australia'],['What hot liquid rock comes out of a volcano?','Lava','Honey','Ice'],['Which is the tallest mountain in the world?','Mount Everest','Mount Fuji','Mount Kilimanjaro']],
-[['Which of these animals is a mammal?','Whale','Shark','Eagle'],['How many legs does an insect have?','6','8','4'],['How many legs does a spider have?','8','6','10'],['What is a baby frog called?','Tadpole','Cub','Kitten'],['What does a caterpillar turn into?','Butterfly','Beetle','Bee'],['What is the largest animal that has ever lived?','Blue whale','Elephant','Giraffe'],['What is the fastest land animal?','Cheetah','Lion','Horse'],['What do plants need to make their food?','Sunlight, water and air','Only sand','Chocolate'],['Animals that eat only plants are called…','Herbivores','Carnivores','Volcanoes'],['Where do polar bears live?','The Arctic','The Sahara Desert','The Amazon rainforest'],['Which animal has three hearts?','Octopus','Cow','Lion'],['Which part of a plant takes in water from the soil?','Roots','Petals','Flowers'],['How do fish breathe?','With gills','With feathers','With a nose'],['What is a baby kangaroo called?','Joey','Puppy','Calf'],['Which bird cannot fly?','Penguin','Eagle','Sparrow']],
-[['What is the capital of the United Kingdom?','London','Paris','Rome'],['What is the capital of Japan?','Tokyo','Beijing','Seoul'],['In which country are the pyramids of Giza?','Egypt','India','Brazil'],['What is the tallest building in the world?','Burj Khalifa','Eiffel Tower','Big Ben'],['Who is famous for inventing the telephone?','Alexander Graham Bell','Thomas Edison','The Wright brothers'],['Who flew the first powered aeroplane?','The Wright brothers','Neil Armstrong','Isaac Newton'],['What does a magnet pull towards it?','Iron','Wood','Plastic'],['A seesaw is an example of a…','Lever','Pulley','Screw'],['Which simple machine helps raise a flag up a pole?','Pulley','Lever','Wedge'],['What does a battery store?','Energy','Water','Air'],['Which great river flows through Egypt?','The Nile','The Thames','The Amazon'],['Which country has the most people?','India','Canada','Australia'],['In which city is the Eiffel Tower?','Paris','London','Madrid'],['In which country is the Great Wall?','China','Mexico','Italy'],['Which language has the most native speakers?','Mandarin Chinese','French','German']]];
-
-/* ---------- maths generators ---------- */
-const FR={'1/2':'½','1/3':'⅓','1/4':'¼','3/4':'¾','2/3':'⅔','1/5':'⅕','1/10':'⅒','2/5':'⅖'};
-const tab=list=>()=>{const b=pick(list),c=R(2,12);return Math.random()<.5?{q:`${b} × ${c}`,a:b*c}:{q:`${c} × ${b}`,a:b*c}};
-const SHAPES=[['How many edges does a cube have?',12],['How many faces does a cube have?',6],['How many corners (vertices) does a cube have?',8],['How many sides does a hexagon have?',6],['How many sides does a pentagon have?',5],['How many sides does an octagon have?',8],['How many faces does a square-based pyramid have?',5],['How many edges does a square-based pyramid have?',8],['How many right angles does a rectangle have?',4],['How many faces does a cuboid have?',6],['How many faces does a triangular prism have?',5],['How many sides do 3 triangles have altogether?',9],['How many corners do 2 squares have altogether?',8],['How many sides do a square and a pentagon have altogether?',9]];
-const G={
- place(){const n=R(1000,9999),s=String(n),t=R(0,3);
-  if(t===0){const i=pick([0,1,2,3].filter(i=>s[i]!=='0'));return{q:`In ${fmt(n)}, what is the digit ${s[i]} worth?`,a:+s[i]*10**(3-i)}}
-  if(t===1)return{q:`${s[0]}000 + ${s[1]}00 + ${s[2]}0 + ${s[3]} = ?`,a:n};
-  if(t===2)return{q:`What is 1,000 more than ${fmt(n%9000)}?`,a:n%9000+1000};
-  return{q:`What is 100 less than ${fmt(n)}?`,a:n-100}},
- round(){const n=R(101,9899),to=pick([10,100]);return{q:`Round ${fmt(n)} to the nearest ${to}.`,a:Math.round(n/to)*to}},
- add(){const big=S.day>12;const a=big?R(1000,6999):R(115,689),b=big?R(1000,2999):R(115,299);return{q:`${fmt(a)} + ${fmt(b)}`,a:a+b}},
- sub(){let a,b;do{a=R(300,999);b=R(101,a-50)}while(a%10>=b%10&&Math.random()<.7);return{q:`${a} − ${b}`,a:a-b}},
- mental(){const t=R(0,4),x=R(120,800);
-  if(t===0)return{q:`${x} + 99`,a:x+99};if(t===1)return{q:`${x} − 99`,a:x-99};
-  if(t===2){const y=R(15,49);return{q:`Double ${y}`,a:y*2}};if(t===3){const y=R(13,49)*2;return{q:`Half of ${y}`,a:y/2}}
-  const y=R(15,45);return{q:`${y} + ${y+1}`,a:2*y+1}},
- words(){return pick([
-  ()=>{const b=R(3,9),e=R(4,9),g=R(2,b*e-2);return{q:`Mizyaal has ${b} boxes with ${e} pencils in each. He gives away ${g}. How many pencils are left?`,a:b*e-g}},
-  ()=>{const p=R(12,45),q=R(12,45);return{q:`A book costs ${p} coins and a pen costs ${q} coins. How much change do you get from 100 coins?`,a:100-p-q}},
-  ()=>{const c=R(3,8),n=c*R(3,9);return{q:`${n} sweets are shared equally between ${c} children. How many does each child get?`,a:n/c}},
-  ()=>{const a=R(120,400),b=R(50,110);return{q:`A bus must travel ${a} km. It has gone ${b} km. How many km are left?`,a:a-b}},
-  ()=>{const w=R(2,6),x=R(1,6);return{q:`How many days are in ${w} weeks and ${x} days?`,a:w*7+x}},
-  ()=>{const l=R(3,9);return{q:`A spider has 8 legs. How many legs do ${l} spiders have?`,a:8*l}},
-  ()=>{const r=R(3,8),s=R(4,9),e=R(2,9);return{q:`A hall has ${r} rows of ${s} chairs. ${e} more chairs are added. How many chairs now?`,a:r*s+e}},
-  ()=>{const a=R(20,60),b=R(10,40);return{q:`Mizyaal read ${a} pages on Monday and ${b} pages on Tuesday. How many pages did he read altogether?`,a:a+b}}])()},
- seq(){const a=R(2,20),s=R(3,12);return{q:`What comes next? ${a}, ${a+s}, ${a+2*s}, ${a+3*s}, …`,a:a+4*s}},
- t2510:tab([2,5,10]),t34:tab([3,4]),t67:tab([6,7]),t89:tab([8,9,11,12]),tall:tab([2,3,4,5,6,7,8,9,10,11,12]),
- div(){const b=R(2,12),c=R(2,12);return{q:`${b*c} ÷ ${b}`,a:c}},
- frac(){if(Math.random()<.25)return pick([{q:'How many halves make one whole?',a:2},{q:'How many quarters make one whole?',a:4},{q:'How many thirds make one whole?',a:3},{q:'How many halves are in 3 wholes?',a:6},{q:'How many quarters are in 2 wholes?',a:8}]);
-  const [n,d]=pick([[1,2],[1,4],[1,3],[1,5],[1,10]]),k=R(2,10);return{q:`What is ${FR[n+'/'+d]} of ${d*k}?`,a:n*k}},
- frac2(){const [n,d]=pick([[1,2],[1,4],[3,4],[1,3],[2,3],[1,5],[2,5],[1,10]]),k=R(2,12);return{q:`What is ${FR[n+'/'+d]} of ${d*k}?`,a:n*k}},
- time(){const t=R(0,5),h=R(2,5);
-  if(t===0)return{q:`How many minutes are in ${h} hours?`,a:60*h};
-  if(t===1){const m=pick([0,15,30,45]),e=pick([15,30,45,60].filter(x=>x>m));return{q:`How many minutes from ${h}:${String(m).padStart(2,'0')} to ${e===60?(h+1)+':00':h+':'+e}?`,a:e-m}}
-  if(t===2)return{q:`How many seconds are in ${h} minutes?`,a:60*h};
-  if(t===3)return{q:`How many days are in ${h} weeks?`,a:7*h};
-  if(t===4){const d=R(1,3);return{q:`How many hours are in ${d} day${d>1?'s':''}?`,a:24*d}}
-  return{q:`How many months are in ${h} years?`,a:12*h}},
- money(){const t=R(0,2);
-  if(t===0){const p=R(11,48);return{q:`A toy costs ${p} coins. You pay with 50 coins. How much change?`,a:50-p}}
-  if(t===1){const p=R(3,12),n=R(2,6);return{q:`One mango costs ${p} coins. How much do ${n} mangoes cost?`,a:p*n}}
-  const a=R(5,30),b=R(5,30),c=R(5,30);return{q:`You buy things for ${a}, ${b} and ${c} coins. What is the total?`,a:a+b+c}},
- measure(){const n=R(2,9);return pick([{q:`How many centimetres are in ${n} metres?`,a:100*n},{q:`How many grams are in ${n} kilograms?`,a:1000*n},{q:`How many millilitres are in ${n} litres?`,a:1000*n},{q:`How many millimetres are in ${n} centimetres?`,a:10*n},{q:`How many metres are in ${n} kilometres?`,a:1000*n},{q:'How many centimetres are in half a metre?',a:50},{q:'How many grams are in half a kilogram?',a:500}])},
- shapes(){const s=pick(SHAPES);return{q:s[0],a:s[1]}},
- perim(){const t=R(0,2),l=R(3,15),w=R(2,10);
-  if(t===0)return{q:`A rectangle is ${l} cm long and ${w} cm wide. What is its perimeter in cm?`,a:2*(l+w)};
-  if(t===1)return{q:`A square has sides of ${l} cm. What is its perimeter in cm?`,a:4*l};
-  const a=R(3,12),b=R(3,12),c=R(3,12);return{q:`A triangle has sides of ${a} cm, ${b} cm and ${c} cm. What is its perimeter in cm?`,a:a+b+c}},
- area(){const l=R(2,12),w=R(2,10);return Math.random()<.7?{q:`A rectangle is ${l} cm long and ${w} cm wide. What is its area in square cm?`,a:l*w}:{q:`A square has sides of ${l} cm. What is its area in square cm?`,a:l*l}}};
-const ALL=['place','round','add','sub','mental','words','tall','div','frac2','time','money','measure','shapes','perim','area','seq'];
-const DM=[['Place value to 10,000',['place']],['Rounding to 10 and 100',['round']],['Adding with carrying',['add']],['Taking away with borrowing',['sub']],['Mental maths and word problems',['mental','words']],['Review quiz',['place','round','add','sub','mental']],['Fun mix',['add','sub','money']],
-['Tables of 2, 5 and 10',['t2510']],['Tables of 3 and 4',['t34']],['Tables of 6 and 7',['t67']],['Tables of 8, 9, 11 and 12',['t89']],['Division',['div']],['Times-table test',['tall']],['Fun mix',['tall','div','add']],
-['Fractions',['frac']],['Fractions of numbers',['frac2']],['Time',['time']],['Money',['money']],['Measuring',['measure']],['Review quiz',['frac2','time','money','measure']],['Fun mix',['tall','frac2','money']],
-['Shapes',['shapes']],['Perimeter',['perim']],['Area',['area']],['Word problems',['words']],['Patterns and multi-step problems',['words','seq']],['Review quiz',['shapes','perim','area','words']],['Fun mix',ALL],['Final test',ALL],['Champion round',ALL]];
-
-/* ---------- day content ---------- */
-function spellWords(d){const t=kind(d),r=seeded(d*7919);
- if(t==='learn')return SPELL[wk(d)*5+(d-1)%7];
- if(t==='review')return shuf(SPELL.slice(wk(d)*5,wk(d)*5+5).flat(),r).slice(0,10);
- const upto=t==='final'?20:(wk(d)+1)*5;return shuf(SPELL.slice(0,upto).flat(),r).slice(0,t==='final'?15:8)}
-function gkItems(d){const t=kind(d),r=seeded(d*104729),w=wk(d);
- if(t==='learn'){const b=GK[w],k=(d-1)%7;return Array.from({length:5},(_,i)=>b[(k*3+i)%15])}
- if(t==='review')return shuf(GK[w],r).slice(0,8);
- const pool=GK.slice(0,t==='final'?4:w+1).flat();return shuf(pool,r).slice(0,t==='final'?10:6)}
-const themeImg=d=>'img/w'+(d>28?d%4:wk(d))+'.webp';
-const passImg=P=>'img/p'+PASS.indexOf(P)+'.webp';
-const passage=d=>d>28?PASS[d%8]:PASS[wk(d)*2+d%2];
+const tw=d=>ld(d)>=29?-1:Math.floor((ld(d)-1)/7)+(month(d)===2?4:0); // teaching week 0..7
+const th=d=>tw(d)>=0?(tw(d)<4?tw(d):tw(d)+1):(month(d)===1?4:9);    // theme 0..9
+const themeName=d=>C.THEMES[th(d)];
+const themeImg=d=>{const t=th(d);return 'img/w'+(t===4?d%4:t===9?5+d%4:t)+'.webp'};
+const passImg=P=>{const i=C.PASS.indexOf(P);return i<16?'img/p'+i+'.webp':'img/w'+(5+Math.floor((i-16)/2))+'.webp'};
+function passage(d){const L=ld(d),w=tw(d);
+ if(month(d)===1){if(w<0)return C.PASS[d%16];return C.PASS[[2*w,2*w+1,8+2*w,9+2*w][(L-1)%4]]}
+ if(w<0)return C.PASS[16+d%8];return C.PASS[16+2*(w-4)+L%2]}
 
 /* ---------- storage ---------- */
 const LS='mizyaal-quest-v1';
@@ -277,32 +190,181 @@ try{store=JSON.parse(localStorage.getItem(LS))||{}}catch(e){store={}}
 const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}};
 function save(id){lsSave();if(!db||!uid)return;const data=JSON.parse(JSON.stringify(store[id]));wq=wq.then(()=>db.doc('data/users/'+uid+'/'+id).set(data)).catch(()=>{})}
 const day=d=>store['d'+d]||(store['d'+d]={});
+const meta=()=>store.meta||(store.meta={});
 const KEYS=['m','sp','r','w','g'];
 const doneCount=d=>{const x=store['d'+d]||{};return KEYS.filter(k=>x[k]).length};
-function unlocked(){let u=1;for(let d=1;d<30;d++){if(doneCount(d)>=3)u=d+1;else break}return u}
+function unlocked(){let u=1;for(let d=1;d<DAYS;d++){if(doneCount(d)>=3)u=d+1;else break}return u}
+const target=d=>C.TARGET[th(d)];
 function starsFor(d,k){const x=(store['d'+d]||{})[k];if(!x)return 0;
- if(k==='w'){const t=TARGET[wk(d)];return x.words>=t&&x.checks>=3?3:x.words>=t/2?2:1}
+ if(k==='w'){const t=target(d);return x.words>=t&&x.checks>=3?3:x.words>=t/2?2:1}
+ if(k==='bt')return x.ok?(x.hint?1:2):0;
  const p=x.s/x.t;return p>=.9?3:p>=.7?2:1}
 const dayStars=d=>KEYS.reduce((a,k)=>a+starsFor(d,k),0);
-const totalStars=()=>{let s=0;for(let d=1;d<=30;d++)s+=dayStars(d);return s};
-const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+const bonusStars=d=>starsFor(d,'bt')+starsFor(d,'gr');
+const totalStars=()=>{let s=0;for(let d=1;d<=DAYS;d++)s+=dayStars(d)+bonusStars(d);return s};
+const starStr=n=>'★'.repeat(n)+'☆'.repeat(Math.max(0,3-n));
+const starsOf=(s,t)=>s/t>=.9?3:s/t>=.7?2:1;
+const allDays=()=>Object.keys(store).filter(k=>/^d\d+$/.test(k)).map(k=>store[k]);
 
-/* ---------- speech ---------- */
-let tts=null;
+/* ---------- spelling, quiz content ---------- */
+function spellWords(d){const t=kind(d),r=seeded(d*7919),cw=meta().cw||[];
+ if(cw.length){const s=((d-1)*5)%cw.length;return Array.from({length:Math.min(5,cw.length)},(_,i)=>cw[(s+i)%cw.length])}
+ const base=month(d)===1?0:20;
+ if(t==='learn')return C.SPELL[tw(d)*5+(ld(d)-1)%7];
+ if(t==='review')return shuf(C.SPELL.slice(tw(d)*5,tw(d)*5+5).flat(),r).slice(0,10);
+ const upto=t==='final'?base+20:(tw(d)+1)*5;return shuf(C.SPELL.slice(base,upto).flat(),r).slice(0,t==='final'?15:8)}
+function gkItems(d){const t=kind(d),r=seeded(d*104729),w=tw(d);
+ if(t==='learn'){const b=C.GK[w],k=(ld(d)-1)%7;return Array.from({length:5},(_,i)=>b[(k*3+i)%15])}
+ if(t==='review')return shuf(C.GK[w],r).slice(0,8);
+ const lo=month(d)===1?0:4,hi=t==='final'?lo+4:w+1;return shuf(C.GK.slice(lo,hi).flat(),r).slice(0,t==='final'?10:6)}
+
+/* ---------- maths ---------- */
+let LV=1;
+const FR={'1/2':'½','1/3':'⅓','1/4':'¼','3/4':'¾','2/3':'⅔','1/5':'⅕','2/5':'⅖','3/5':'⅗','4/5':'⅘','1/8':'⅛','3/8':'⅜','5/8':'⅝','1/10':'⅒'};
+const FN={5:'fifths',6:'sixths',7:'sevenths',8:'eighths',9:'ninths',10:'tenths',12:'twelfths'};
+const fr=(n,d)=>FR[n+'/'+d]||(n+'/'+d);
+const SHAPES=[['How many edges does a cube have?',12],['How many faces does a cube have?',6],['How many corners (vertices) does a cube have?',8],['How many sides does a hexagon have?',6],['How many sides does a pentagon have?',5],['How many sides does an octagon have?',8],['How many faces does a square-based pyramid have?',5],['How many edges does a square-based pyramid have?',8],['How many right angles does a rectangle have?',4],['How many faces does a cuboid have?',6],['How many faces does a triangular prism have?',5],['How many sides do 3 triangles have altogether?',9],['How many corners do 2 squares have altogether?',8],['How many sides do a square and a pentagon have altogether?',9],['How many edges does a triangular prism have?',9]];
+const tabs=list=>()=>{if(LV>=3&&Math.random()<.5){const a=R(12,25),b=pick(list.filter(x=>x<10).length?list.filter(x=>x<10):[3,4,6]);return{q:`${a} × ${b}`,a:a*b}}
+ const b=pick(list),c=R(2,12);
+ if(LV>=2&&Math.random()<.4)return Math.random()<.5?{q:`? × ${b} = ${b*c}`,a:c}:{q:`${b*c} ÷ ${b} = ?`,a:c};
+ return Math.random()<.5?{q:`${b} × ${c}`,a:b*c}:{q:`${c} × ${b}`,a:b*c}};
+const G={
+ place(){const D=3+LV,n=R(10**(D-1),10**D-1),s=String(n),t=R(0,3);
+  if(t===0){const i=pick([...s].map((c,i)=>i).filter(i=>s[i]!=='0'));return{q:`In ${fmt(n)}, what is the digit ${s[i]} worth?`,a:+s[i]*10**(D-1-i)}}
+  if(t===1)return{q:[...s].map((c,i)=>+c*10**(D-1-i)).filter(Boolean).map(fmt).join(' + ')+' = ?',a:n};
+  const step=LV>=3?10000:1000;
+  if(t===2){const m=n%(10**D-step);return{q:`What is ${fmt(step)} more than ${fmt(m)}?`,a:m+step}}
+  return{q:`What is ${fmt(step/10)} less than ${fmt(n)}?`,a:n-step/10}},
+ round(){const n=LV===1?R(101,9899):LV===2?R(1001,98999):R(10001,989999),to=LV===1?pick([10,100]):LV===2?pick([100,1000]):pick([1000,10000]);return{q:`Round ${fmt(n)} to the nearest ${fmt(to)}.`,a:Math.round(n/to)*to}},
+ add(){if(LV===1){const a=R(115,689),b=R(115,299);return{q:`${a} + ${b}`,a:a+b}}
+  if(LV===2){const a=R(1000,6999),b=R(1000,2999);return{q:`${fmt(a)} + ${fmt(b)}`,a:a+b}}
+  if(Math.random()<.5){const a=R(10000,69999),b=R(1000,29999);return{q:`${fmt(a)} + ${fmt(b)}`,a:a+b}}
+  const a=R(120,890),b=R(120,890),c=R(120,890);return{q:`${a} + ${b} + ${c}`,a:a+b+c}},
+ sub(){let a,b;if(LV===1){a=R(300,999);b=R(101,a-50)}else if(LV===2){a=R(3000,9999);b=R(1001,a-500)}else{a=R(30000,99999);b=R(1001,29999)}return{q:`${fmt(a)} − ${fmt(b)}`,a:a-b}},
+ mental(){const t=R(0,4);
+  if(LV===1){const x=R(120,800);if(t===0)return{q:`${x} + 99`,a:x+99};if(t===1)return{q:`${x} − 99`,a:x-99};if(t===2){const y=R(15,49);return{q:`Double ${y}`,a:y*2}}if(t===3){const y=R(13,49)*2;return{q:`Half of ${y}`,a:y/2}}const y=R(15,45);return{q:`${y} + ${y+1}`,a:2*y+1}}
+  if(LV===2){const x=R(1200,8000);if(t===0)return{q:`${fmt(x)} + 199`,a:x+199};if(t===1)return{q:`${fmt(x)} − 999`,a:x-999};if(t===2){const y=R(51,99);return{q:`Double ${y}`,a:y*2}}if(t===3){const y=R(51,250)*2;return{q:`Half of ${y}`,a:y/2}}const y=R(45,95);return{q:`${y} + ${y+2}`,a:2*y+2}}
+  if(t===0){const y=R(12,99);return{q:`${y} × 10`,a:y*10}}if(t===1){const y=R(12,99);return{q:`${y} × 100`,a:y*100}}if(t===2){const y=R(2,95)*100;return{q:`${fmt(y)} ÷ 100`,a:y/100}}if(t===3){const y=R(6,49)*4;return{q:`Quarter of ${y}`,a:y/4}}const y=R(11,49);return{q:`${y} × 4`,a:y*4}},
+ words(){const k=LV;return pick([
+  ()=>{const b=R(3,9)*k,e=R(4,9),g=R(2,b*e-2);return{q:`Mizyaal has ${b} boxes with ${e} pencils in each. He gives away ${g}. How many pencils are left?`,a:b*e-g}},
+  ()=>{const m=k===1?100:k===2?200:500,p=R(12,45)*k,q=R(12,45)*k;return{q:`A book costs ${p} coins and a pen costs ${q} coins. How much change do you get from ${m} coins?`,a:m-p-q}},
+  ()=>{const c=R(3,8),n=c*R(3,9)*k;return{q:`${n} sweets are shared equally between ${c} children. How many does each child get?`,a:n/c}},
+  ()=>{const a=R(120,400)*k,b=R(50,110)*k;return{q:`A bus must travel ${a} km. It has gone ${b} km. How many km are left?`,a:a-b}},
+  ()=>{const w=R(2,6)*k,x=R(1,6);return{q:`How many days are in ${w} weeks and ${x} days?`,a:w*7+x}},
+  ()=>{const l=R(3,9)*k;return{q:`A spider has 8 legs. How many legs do ${l} spiders have?`,a:8*l}},
+  ()=>{const r=R(3,8)*k,s=R(4,9),e=R(2,9);return{q:`A hall has ${r} rows of ${s} chairs. ${e} more chairs are added. How many chairs are there now?`,a:r*s+e}},
+  ()=>{if(k<3){const a=R(20,60),b=R(10,40);return{q:`Mizyaal read ${a} pages on Monday and ${b} pages on Tuesday. How many pages did he read altogether?`,a:a+b}}const a=R(3,6),b=R(4,9),c=R(2,5);return{q:`There are ${a} bags. Each bag has ${b} red apples and ${c} green apples. How many apples altogether?`,a:a*(b+c)}}])()},
+ seq(){const t=LV===1?0:LV===2?R(0,2):R(0,4);
+  if(t===0){const a=R(2,20),s=R(3,12);return{q:`What comes next? ${a}, ${a+s}, ${a+2*s}, ${a+3*s}, …`,a:a+4*s}}
+  if(t===1){const s=R(3,9),a=s*R(8,15);return{q:`What comes next? ${a}, ${a-s}, ${a-2*s}, ${a-3*s}, …`,a:a-4*s}}
+  if(t===2){const a=R(2,6);return{q:`What comes next? ${a}, ${a*2}, ${a*4}, ${a*8}, …`,a:a*16}}
+  if(t===3){const o=R(1,4);return{q:`What comes next? ${o*o}, ${(o+1)**2}, ${(o+2)**2}, ${(o+3)**2}, …`,a:(o+4)**2}}
+  const a=R(1,10);return{q:`What comes next? ${a}, ${a+1}, ${a+3}, ${a+6}, ${a+10}, …`,a:a+15}},
+ t2510:tabs([2,5,10]),t34:tabs([3,4]),t67:tabs([6,7]),t89:tabs([8,9,11,12]),tall:tabs([2,3,4,5,6,7,8,9,10,11,12]),
+ div(){if(LV===3){const b=R(3,9),c=R(12,25);return{q:`${b*c} ÷ ${b}`,a:c}}const b=R(2,LV===1?10:12),c=R(2,12);return{q:`${b*c} ÷ ${b}`,a:c}},
+ mul21(){if(LV===1){const a=R(12,25),b=R(2,5);return{q:`${a} × ${b}`,a:a*b}}if(LV===2){const a=R(12,49),b=R(2,9);return{q:`${a} × ${b}`,a:a*b}}const a=R(102,450),b=R(2,9);return{q:`${a} × ${b}`,a:a*b}},
+ missing(){const t=R(0,3);
+  if(LV===1||t<2){const m=LV===1?100:1000,a=R(10,m/2),b=R(10,m/2);return t%2?{q:`? + ${a} = ${a+b}`,a:b}:{q:`${a+b} − ? = ${a}`,a:b}}
+  const b=R(3,12),c=LV===3?R(12,25):R(3,12);return t===2?{q:`${b} × ? = ${b*c}`,a:c}:{q:`${b*c} ÷ ? = ${c}`,a:b}},
+ rem(){const b=R(2,LV===1?5:LV===2?9:12),q=R(2,LV===3?20:10),r=R(1,b-1);return{q:`What is the remainder when ${b*q+r} is divided by ${b}?`,a:r}},
+ frac(){if(LV===1){if(Math.random()<.25)return pick([{q:'How many halves make one whole?',a:2},{q:'How many quarters make one whole?',a:4},{q:'How many thirds make one whole?',a:3},{q:'How many halves are in 3 wholes?',a:6},{q:'How many quarters are in 2 wholes?',a:8}]);
+   const [n,d]=pick([[1,2],[1,4],[1,3],[1,5],[1,10]]),k=R(2,10);return{q:`What is ${fr(n,d)} of ${d*k}?`,a:n*k}}
+  const set=LV===2?[[1,2],[1,4],[3,4],[1,3],[2,3],[1,5],[2,5],[1,10]]:[[3,5],[4,5],[3,8],[5,8],[2,3],[3,4],[7,10],[3,10]];
+  const [n,d]=pick(set),k=R(2,LV===2?12:20);return{q:`What is ${fr(n,d)} of ${d*k}?`,a:n*k}},
+ fadd(){const d=pick([5,6,7,8,9,10,12]);
+  if(LV===1){const a=R(1,d-2),b=R(1,d-1-a);return{q:`${a}/${d} + ${b}/${d} = ?/${d}`,a:a+b}}
+  if(LV===2){const a=R(3,d-1),b=R(1,a-1);return Math.random()<.5?{q:`${a}/${d} − ${b}/${d} = ?/${d}`,a:a-b}:{q:`How many ${FN[d]} make one whole?`,a:d}}
+  const w=R(2,4);return Math.random()<.5?{q:`How many ${FN[d]} are in ${w} wholes?`,a:d*w}:{q:`${d+R(1,d-1)}/${d} is the same as 1 whole and ?/${d}. What is the missing number?`,a:null}},
+ dec(){const t=R(0,3);
+  if(LV===1){const n=R(1,9);return t%2?{q:`How many tenths are in 0.${n}?`,a:n}:{q:`0.${n} + 0.${Math.min(9-n,R(0,9-n))||1} = how many tenths?`,a:null}}
+  if(t===0){const a=R(11,99);return{q:`${(a/10).toFixed(1)} × 10`,a}}if(t===1){const a=R(10,99);return{q:`How many hundredths are in 0.${a}?`,a}}if(t===2){const a=R(2,99);return{q:`${a*10} ÷ 10`,a}}const a=R(2,9),b=R(1,9);return{q:`How many tenths are in ${a}.${b}?`,a:a*10+b}},
+ time(){const t=R(0,5),h=R(2,5);
+  if(LV>=2&&t<2){if(LV===2){const s=pick([10,20,40,45,50]),e=pick([5,10,15,20,30]);return{q:`How many minutes from ${h}:${s} to ${h+1}:${String(e).padStart(2,'0')}?`,a:60-s+e}}
+   const s=pick([15,35,45,50]),e=pick([5,20,25,40]);return{q:`How many minutes from ${h}:${s} to ${h+2}:${String(e).padStart(2,'0')}?`,a:120-s+e}}
+  if(LV>=2&&t===2)return{q:`How many minutes are in ${h} and a half hours?`,a:60*h+30};
+  if(t===0)return{q:`How many minutes are in ${h} hours?`,a:60*h};
+  if(t===1){const m=pick([0,15,30,45]),e=pick([15,30,45,60].filter(x=>x>m));return{q:`How many minutes from ${h}:${String(m).padStart(2,'0')} to ${e===60?(h+1)+':00':h+':'+e}?`,a:e-m}}
+  if(t===2)return{q:`How many seconds are in ${h} minutes?`,a:60*h};
+  if(t===3)return{q:`How many days are in ${h*(LV>=3?3:1)} weeks?`,a:7*h*(LV>=3?3:1)};
+  if(t===4){const d=R(1,LV>=3?7:3);return{q:`How many hours are in ${d} day${d>1?'s':''}?`,a:24*d}}
+  return{q:`How many months are in ${h} years?`,a:12*h}},
+ money(){const t=R(0,2),k=LV;
+  if(t===0){const m=k===1?50:k===2?200:500,p=R(11,48)*k,q=k>1?R(5,30)*k:0;return{q:q?`You buy a toy for ${p} coins and a drink for ${q} coins. How much change from ${m} coins?`:`A toy costs ${p} coins. You pay with 50 coins. How much change?`,a:m-p-q}}
+  if(t===1){const p=R(3,12)*(k>2?3:1),n=R(2,6)*k;return{q:`One mango costs ${p} coins. How much do ${n} mangoes cost?`,a:p*n}}
+  const a=R(5,30)*k,b=R(5,30)*k,c=R(5,30)*k;return{q:`You buy things for ${a}, ${b} and ${c} coins. What is the total?`,a:a+b+c}},
+ measure(){const n=R(2,9);
+  if(LV===1)return pick([{q:`How many centimetres are in ${n} metres?`,a:100*n},{q:`How many grams are in ${n} kilograms?`,a:1000*n},{q:`How many millilitres are in ${n} litres?`,a:1000*n},{q:`How many millimetres are in ${n} centimetres?`,a:10*n},{q:`How many metres are in ${n} kilometres?`,a:1000*n},{q:'How many centimetres are in half a metre?',a:50},{q:'How many grams are in half a kilogram?',a:500}]);
+  const g=R(1,9)*(LV===2?100:50),c=R(10,90);
+  return pick([{q:`How many grams are in ${n} kg ${g} g?`,a:n*1000+g},{q:`How many centimetres are in ${n} m ${c} cm?`,a:n*100+c},{q:`How many centimetres are in ${n} and a half metres?`,a:n*100+50},{q:`How many millilitres are in ${n} l ${g} ml?`,a:n*1000+g},{q:`How many metres are in ${n}.5 km?`,a:n*1000+500}])},
+ shapes(){const s=pick(SHAPES);return{q:s[0],a:s[1]}},
+ angles(){const L=[['How many degrees are in a right angle?',90],['How many degrees are in a straight line?',180],['How many degrees are in a full turn?',360],['How many degrees is a quarter turn?',90],['How many degrees is a half turn?',180],['How many degrees is a three-quarter turn?',270],['How many right angles make a full turn?',4],['The angles in a triangle add up to how many degrees?',180]];
+  if(LV>=2&&Math.random()<.5){const a=R(30,80),b=R(30,150-a);return{q:`Two angles of a triangle are ${a}° and ${b}°. How many degrees is the third angle?`,a:180-a-b}}
+  if(LV>=2&&Math.random()<.5){const a=R(10,80);return{q:`A right angle is split into two parts. One part is ${a}°. How big is the other part?`,a:90-a}}
+  const s=pick(L);return{q:s[0],a:s[1]}},
+ perim(){const k=LV,t=R(0,2),l=R(3,15)*k,w=R(2,10)*k;
+  if(k===3&&Math.random()<.5){const P=2*(l+w);return{q:`A rectangle has a perimeter of ${P} cm. Its length is ${l} cm. How wide is it in cm?`,a:w}}
+  if(t===0)return{q:`A rectangle is ${l} cm long and ${w} cm wide. What is its perimeter in cm?`,a:2*(l+w)};
+  if(t===1)return{q:`A square has sides of ${l} cm. What is its perimeter in cm?`,a:4*l};
+  let a,b,c;do{a=R(3,12)*k;b=R(3,12)*k;c=R(3,12)*k}while(Math.max(a,b,c)*2>=a+b+c);return{q:`A triangle has sides of ${a} cm, ${b} cm and ${c} cm. What is its perimeter in cm?`,a:a+b+c}},
+ area(){const l=R(2,12)+(LV-1)*4,w=R(2,10)+(LV-1)*2;
+  if(LV===3&&Math.random()<.5){const c=R(1,Math.min(4,l-1)),d=R(1,Math.min(4,w-1));return{q:`A rectangle is ${l} cm by ${w} cm. A ${c} cm by ${d} cm piece is cut from one corner. What area is left, in square cm?`,a:l*w-c*d}}
+  if(LV>=2&&Math.random()<.3){return{q:`A rectangle has an area of ${l*w} square cm. It is ${l} cm long. How wide is it?`,a:w}}
+  return Math.random()<.7?{q:`A rectangle is ${l} cm long and ${w} cm wide. What is its area in square cm?`,a:l*w}:{q:`A square has sides of ${l} cm. What is its area in square cm?`,a:l*l}}};
+// fix generators that returned a:null by computing from the question
+const fixNull=(g,q)=>{if(q.a!==null)return q;
+ if(g==='fadd'){const m=q.q.match(/^(\d+)\/(\d+)/);return{q:q.q,a:+m[1]-+m[2]}}
+ if(g==='dec'){const m=q.q.match(/0\.(\d) \+ 0\.(\d)/);return{q:q.q,a:+m[1]+ +m[2]}}return q};
+const ALL1=['place','round','add','sub','mental','words','tall','div','frac','time','money','measure','shapes','perim','area','seq'];
+const ALL2=['place','round','add','sub','mental','words','tall','mul21','missing','rem','frac','fadd','dec','time','measure','angles','perim','area','seq'];
+const DM=[['Place value',['place']],['Rounding',['round']],['Adding with carrying',['add']],['Taking away with borrowing',['sub']],['Mental maths and word problems',['mental','words']],['Review quiz',['place','round','add','sub','mental']],['Fun mix',['add','sub','money']],
+['Tables of 2, 5 and 10',['t2510']],['Tables of 3 and 4',['t34']],['Tables of 6 and 7',['t67']],['Tables of 8, 9, 11 and 12',['t89']],['Division',['div']],['Times-table test',['tall']],['Fun mix',['tall','div','add']],
+['Fractions',['frac']],['Fractions of numbers',['frac']],['Time',['time']],['Money',['money']],['Measuring',['measure']],['Review quiz',['frac','time','money','measure']],['Fun mix',['tall','frac','money']],
+['Shapes',['shapes']],['Perimeter',['perim']],['Area',['area']],['Word problems',['words']],['Patterns and multi-step problems',['words','seq']],['Review quiz',['shapes','perim','area','words']],['Fun mix',ALL1],['Final test',ALL1],['Champion round',ALL1],
+['Place value to 100,000 and beyond',['place']],['Rounding big numbers',['round']],['Adding big numbers',['add']],['Taking away big numbers',['sub']],['Mental maths: × 10, × 100, ÷ 100',['mental']],['Review quiz',['place','round','add','sub','mental']],['Fun mix',['words','money']],
+['Multiplying 2-digit by 1-digit',['mul21']],['Missing numbers',['missing']],['Division with bigger numbers',['div']],['Remainders',['rem']],['Multi-step problems',['words']],['Times-table test',['tall']],['Fun mix',['mul21','div','seq']],
+['Fractions of amounts',['frac']],['Adding and taking away fractions',['fadd']],['Decimals: tenths and hundredths',['dec']],['Time problems',['time']],['Measuring with mixed units',['measure']],['Review quiz',['frac','fadd','dec','time','measure']],['Fun mix',['money','tall']],
+['Angles',['angles']],['Perimeter puzzles',['perim']],['Area puzzles',['area']],['Number patterns',['seq']],['Logic and multi-step problems',['words','seq']],['Review quiz',['angles','perim','area','words']],['Fun mix',ALL2],['Final test',ALL2],['Champion round',ALL2]];
+const lvlOf=(g,d)=>Math.min(3,Math.max(month(d)===2?2:1,(meta().lv||{})[g]||1));
+
+/* ---------- teasers ---------- */
+function teaser(d){if(month(d)===1)return C.TEASERS[ld(d)-1];
+ const r=seeded(d*31337),RR=(a,b)=>a+Math.floor(r()*(b-a+1)),t=RR(0,5);
+ if(t===0){const n=RR(4,12),a=RR(2,5),b=RR(3,15);return[`I think of a number. I multiply it by ${a}, then add ${b}. I get ${n*a+b}. What is my number?`,n,`Undo it: take away ${b}, then divide by ${a}.`]}
+ if(t===1){const s=RR(20,60),dd=RR(2,10)*2;return[`Two numbers add up to ${s+dd}. One is ${dd} more than the other. What is the bigger number?`,(s+dd+dd)/2,'Start with two equal halves, then share out the difference.']}
+ if(t===2){const u=RR(3,6),v=RR(1,u-1),h=u+RR(2,6)*(u-v);let pos=0,dd=0;while(true){dd++;pos+=u;if(pos>=h)break;pos-=v}return[`A snail climbs ${u} m up a ${h} m wall each day and slides down ${v} m each night. On which day does it reach the top?`,dd,'Careful: on the last day it reaches the top before it can slide back.']}
+ if(t===3){const n=RR(5,8);return[`${n} friends each shake hands once with every other friend. How many handshakes is that?`,n*(n-1)/2,`The first friend shakes ${n-1} hands, the next ${n-2} new ones…`]}
+ if(t===4){const h=RR(4,12),c=RR(3,9);return[`A farm has ${h} chickens and ${c} goats. How many legs are there altogether?`,h*2+c*4,'Chickens have 2 legs, goats have 4.']}
+ const a=RR(2,9),b=RR(2,9);return[`What is the biggest 2-digit number you can make using only the digits ${a} and ${b} (you can use each once)?`,Math.max(a,b)*10+Math.min(a,b),'Put the bigger digit in the tens place.']}
+
+/* ---------- speech and Claude ---------- */
+let tts=null,sampleFn=null;
 const canSpeak=()=>!!tts||('speechSynthesis' in window);
 function say(text){
  if(tts)return tts.speak(text,{rate:.85,language:'en'}).catch(()=>{});
  try{if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=.85;u.lang='en-GB';speechSynthesis.speak(u)}}catch(e){}
  return Promise.resolve()}
+function hush(){try{speechSynthesis.cancel()}catch(e){}if(tts&&tts.stop)try{tts.stop()}catch(e){}}
 
-/* ---------- app ---------- */
-const S={day:unlocked(),view:'home'};
+/* ---------- badges and buddies ---------- */
+const BUDDIES=[['Robo',0],['Astro Cat',60],['Pip the Dragon',180],['Professor Owl',350]];
+function badgeList(){const m=meta(),D=allDays(),u=unlocked(),st=totalStars();
+ const mins=D.reduce((a,x)=>a+(+(x.r||{}).min||0),0),words=D.reduce((a,x)=>a+(+(x.w||{}).words||0),0);
+ const perfectSpell=D.filter(x=>x.sp&&x.sp.s===x.sp.t).length,teas=D.filter(x=>x.bt&&x.bt.ok).length,gram=D.filter(x=>x.gr&&x.gr.s/x.gr.t>=.9).length;
+ const best=m.best||0,lv=Object.values(m.lv||{}),wpm=Math.max(0,...(m.wpm||[]).map(x=>x.w));
+ return[['1','First mission',D.some(x=>KEYS.some(k=>x[k])),'Finish any mission'],['7','One week',u>=8,'Unlock day 8'],['30','Month 1 champion',doneCount(30)>=3,'Finish day 30'],['60','Month 2 champion',doneCount(60)>=3,'Finish day 60'],
+ ['×','Speedy tables',best>=20,'Race score of 20'],['××','Tables master',best>=35,'Race score of 35'],['Ab','Super speller',perfectSpell>=5,'5 perfect spelling tests'],['Bk','Bookworm',mins>=150,'Read books for 150 minutes'],
+ ['W','Author',words>=500,'Write 500 words'],['?','Puzzle solver',teas>=5,'Solve 5 brain teasers'],['L3','Maths level 3',lv.some(v=>v>=3),'Reach level 3 in maths'],['G','Grammar guru',gram>=3,'3 grammar games at 90%'],
+ ['R','Fast reader',wpm>=100,'Read 100 words a minute'],['★','100 stars',st>=100,'Collect 100 stars'],['★★','300 stars',st>=300,'Collect 300 stars'],['★★★','600 stars',st>=600,'Collect 600 stars']]}
+const buddyIdx=()=>{const b=meta().buddy||0;return totalStars()>=BUDDIES[b][1]?b:0};
+
+/* ---------- app state ---------- */
+const S={day:unlocked(),view:'home',month:month(unlocked())};
 let keyHandler=null;
 document.addEventListener('keydown',e=>{if(keyHandler&&!(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement))keyHandler(e)});
-
-function updatePill(){{const n=totalStars();$('#starsPill').innerHTML=`<b>★</b> ${n} star${n===1?'':'s'}`}}
+function updatePill(){const n=totalStars();$('#starsPill').innerHTML=`<b>★</b> ${n} star${n===1?'':'s'}`}
 function record(k,val){const x=day(S.day),old=x[k];
- if(k!=='w'&&old&&old.s/old.t>val.s/val.t){Object.assign(old,{min:val.min??old.min,book:val.book??old.book})}else x[k]=Object.assign({},val,{at:Date.now()});
+ if(k!=='w'&&k!=='bt'&&old&&old.t&&old.s/old.t>val.s/val.t){if(val.min!==undefined){old.min=val.min;old.book=val.book}}
+ else x[k]=Object.assign({},val,{at:Date.now()});
  save('d'+S.day);updatePill()}
 
 const ICON={
@@ -310,45 +372,65 @@ const ICON={
  w:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l5 5L8 21H3v-5z"/><path d="M13 6l5 5"/></svg>',
  g:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>'};
 
-function home(){keyHandler=null;const u=unlocked();if(S.day>u)S.day=u;const d=S.day,best=(store.meta||{}).best||0;
- const stones=Array.from({length:30},(_,i)=>{const n=i+1,st=n>u?'lock':doneCount(n)>=3?'done':'open',s=dayStars(n);
+function home(){keyHandler=null;const u=unlocked();if(S.day>u)S.day=u;const d=S.day,m=meta(),best=m.best||0;
+ if(S.month===2&&u<31)S.month=1;
+ const first=S.month===1?1:31;
+ const stones=Array.from({length:30},(_,i)=>{const n=first+i,st=n>u?'lock':doneCount(n)>=3?'done':'open',s=dayStars(n);
   return `<button class="stone ${st}${n===d?' sel':''}${kind(n)==='fun'?' fun':''}" data-day="${n}" ${n>u?'disabled':''} aria-label="Day ${n}${s?', '+s+' stars':''}"><b>${n}</b>${s?`<i>${s}★</i>`:''}</button>`}).join('');
- const M=[['m','Maths','+×','blue',DM[d-1][0]],['sp','Spelling','Ab','coral',spellWords(d).length+' words to spell'],['r','Reading',ICON.r,'green',passage(d).t],['w','Writing',ICON.w,'purple',PROMPTS[d-1]],['g','Explore',ICON.g,'sun',THEMES[wk(d)]]];
- const done=doneCount(d);
- const msg=done>=5?'Amazing! You finished every mission today.':done>=3?'Brilliant! The next day is unlocked.':`Finish 3 missions to unlock day ${Math.min(d+1,30)}.`;
+ const lvl=lvlOf(DM[d-1][1][0],d);
+ const M=[['m','Maths','+×','blue',`${DM[d-1][0]} · Level ${lvl}`],['sp','Spelling','Ab','coral',spellWords(d).length+' words to spell'+((m.ts||[]).length?' + tricky words':'')],['r','Reading',ICON.r,'green',passage(d).t],['w','Writing',ICON.w,'purple',C.PROMPTS[d-1]],['g','Explore',ICON.g,'sun',themeName(d)]];
+ const done=doneCount(d),bi=buddyIdx();
+ const msg=done>=5?'Amazing! You finished every mission today.':done>=3?'Brilliant! The next day is unlocked.':`Finish 3 missions to unlock day ${Math.min(d+1,DAYS)}.`;
+ const tc=(m.tm||[]).length+(m.ts||[]).length;
+ const bt=(store['d'+d]||{}).bt,gr=(store['d'+d]||{}).gr;
+ const mins=allDays().reduce((a,x)=>a+(+(x.r||{}).min||0),0);
+ const badges=badgeList();
  main.innerHTML=`<section class="hero">
-  <div class="left"><img class="art" src="${themeImg(d)}" alt="${esc(THEMES[wk(d)])}" width="1200" height="671">
-  <div class="map"><h2>Your 30-day path</h2><div class="stones">${stones}</div>
+  <div class="left"><img class="art" src="${themeImg(d)}" alt="${esc(themeName(d))}" width="1200" height="671">
+  <div class="map"><div class="maphead"><h2>Your learning path</h2><button class="mtab${S.month===1?' on':''}" data-month="1">Month 1</button><button class="mtab${S.month===2?' on':''}" data-month="2" ${u<31?'disabled':''}>${u<31?'Month 2 (locked)':'Month 2'}</button></div><div class="stones">${stones}</div>
    <div class="legend"><span>Yellow: done</span><span>Rounded square: fun day</span><span>Tap a day to open it</span></div></div></div>
-  <div class="today"><p class="kick">Day ${d} · ${KLAB[kind(d)]} · ${THEMES[wk(d)]}</p>
-   <h2>Hi Mizyaal! Ready for today's quest?</h2>
+  <div class="today"><p class="kick">Day ${d} · ${KLAB[kind(d)]} · ${esc(themeName(d))}</p>
+   <div class="greet"><img class="buddy" src="img/c${bi}.webp" alt="${BUDDIES[bi][0]}" width="104" height="104"><h2>Hi Mizyaal! Ready for today's quest?</h2></div>
    <div class="missions">${M.map(([k,n,sym,col,desc])=>`<button class="mis ${col}" data-go="${k}"><span class="sym">${sym}</span><span class="mn">${n}</span><span class="md">${esc(desc)}</span><span class="st" aria-label="${starsFor(d,k)} of 3 stars">${starStr(starsFor(d,k))}</span></button>`).join('')}</div>
-   <button class="race" data-go="race"><span>Times-table race: 60 seconds</span><span>Best: ${best}</span></button>
+   <div class="bonus">
+    <button class="bon teal" data-go="bt">Brain teaser<small>${bt?(bt.ok?'Solved! '+starStr(starsFor(d,'bt')).slice(0,2):'Have another go'):'Bonus stars'}</small></button>
+    <button class="bon purple" data-go="gr">Grammar game<small>${gr?starStr(starsFor(d,'gr')):'Bonus stars'}</small></button>
+    <button class="bon coral" data-go="race">Times-table race<small>Best: ${best}</small></button>
+   </div>
+   ${tc?`<p class="trick">${tc} tricky question${tc>1?'s':''} from before will come back in Maths and Spelling until you get them right.</p>`:''}
   </div></section>
-  <section class="below" style="background:var(--bg)">
-   <div class="tile"><h3>Today</h3><p class="big">${done} / 5</p><p>${msg}</p></div>
-   <div class="tile"><h3>Stars collected</h3><p class="big">${totalStars()}</p><p>Up to 15 stars every day. 450 makes you a champion!</p></div>
-   <div class="tile"><h3>Book time</h3><p class="big">${Object.keys(store).filter(k=>k[0]==='d').reduce((a,k)=>a+(+((store[k].r||{}).min)||0),0)} min</p><p>Minutes of story-book reading so far. Log them in the Reading mission.</p></div>
+  <section class="below">
+   <div class="tiles">
+    <div class="tile"><h3>Today</h3><p class="big">${done} / 5</p><p>${msg}</p></div>
+    <div class="tile"><h3>Stars collected</h3><p class="big">${totalStars()}</p><p>Up to 15 every day, plus bonus stars.</p></div>
+    <div class="tile"><h3>Book time</h3><p class="big">${mins} min</p><p>Story-book reading so far. Log it in the Reading mission.</p></div>
+    <div class="tile"><h3>Badges</h3><p class="big">${badges.filter(b=>b[2]).length} / ${badges.length}</p><p>Keep going to earn them all!</p></div>
+   </div>
+   <h2 class="sect">My buddy</h2>
+   <div class="buddies">${BUDDIES.map(([n,need],i)=>`<button class="bud${i===bi?' on':''}" data-buddy="${i}" ${totalStars()<need?'disabled':''}><img src="img/c${i}.webp" alt="" width="150" height="150">${n}<small>${totalStars()>=need?(i===bi?'Your buddy':'Tap to choose'):need+' stars to unlock'}</small></button>`).join('')}</div>
+   <h2 class="sect">Badges</h2>
+   <div class="badges">${badges.map(([s,n,got,how])=>`<div class="badge${got?' got':''}"><div class="bi">${s}</div><b>${n}</b><span>${got?'Earned!':how}</span></div>`).join('')}</div>
   </section>`}
 
 function shell(title,col,inner,prog=''){main.innerHTML=`<section class="play ${col}"><header class="ph"><button class="back" data-back>Back</button><h2>${esc(title)}</h2><span class="prog" id="prog">${prog}</span></header><div class="box" id="box">${inner}</div></section>`;window.scrollTo(0,0)}
 
-function result(title,col,score,total,stars,again){keyHandler=null;
+function result(title,col,score,total,stars,again,extra=''){keyHandler=null;
  const words=['','Good try! Practice makes progress.','Great work!','Superstar!'];
- shell(title,col,`<div class="res"><div class="stars" aria-label="${stars} of 3 stars">${starStr(stars)}</div><h3>${words[stars]}</h3><p style="font-size:22px">You got <b>${score}</b> out of <b>${total}</b>.</p>
+ shell(title,col,`<div class="res"><div class="stars" aria-label="${stars} of 3 stars">${starStr(stars)}</div><h3>${words[stars]}</h3><p style="font-size:22px">You got <b>${score}</b> out of <b>${total}</b>.</p>${extra}
   <div class="row"><button class="act" data-back>Back to today</button>${again?'<button class="act alt" id="again">Try again</button>':''}</div></div>`);
  if(again)$('#again').onclick=again}
-const starsOf=(s,t)=>s/t>=.9?3:s/t>=.7?2:1;
 
-function numQuiz({title,col,qs,timer=0,onDone}){
- let i=0,score=0,ans='',cur=null,locked=false,iv=null;const end=Date.now()+timer*1000;
- shell(title,col,`<p class="q" id="q"></p><div class="ans" id="ans" aria-live="polite">?</div><p class="fb" id="fb"></p>
+function numQuiz({title,col,n,gen,timer=0,onDone,hintFor}){
+ let i=0,score=0,ans='',cur=null,locked=false,iv=null,streak=0;const end=Date.now()+timer*1000,log=[];
+ shell(title,col,`<p class="tag" id="tag"></p><p class="q" id="q"></p><div class="ans" id="ans" aria-live="polite">?</div><p class="fb" id="fb"></p>
   <div class="pad">${[1,2,3,4,5,6,7,8,9,'del',0,'ok'].map(k=>`<button data-k="${k}" class="${k==='del'?'del':k==='ok'?'ok':''}">${k==='del'?'Delete':k==='ok'?'Check':k}</button>`).join('')}</div>`);
  const fb=(t,c)=>{const e=$('#fb');e.textContent=t;e.className='fb '+c};
- const finish=()=>{clearInterval(iv);keyHandler=null;onDone(score,timer?score:qs.length)};
- const next=()=>{if(!$('#q'))return;if(!timer&&i>=qs.length)return finish();cur=timer?qs():qs[i];ans='';locked=false;$('#q').textContent=cur.q;$('#q').className=cur.q.length>40?'q small':'q';$('#ans').textContent='?';fb('','');if(!timer)$('#prog').textContent=`${i+1} of ${qs.length}`};
- const check=()=>{locked=true;const ok=+ans===cur.a;if(ok){score++;fb(pick(['Correct!','Yes!','Well done!','Super!']),'good')}else fb(`Not quite. The answer is ${fmt(cur.a)}.`,'bad');i++;setTimeout(next,ok?(timer?250:700):(timer?1000:2200))};
- const press=k=>{if(locked)return;if(k==='del')ans=ans.slice(0,-1);else if(k==='ok'){if(ans)check();return}else if(ans.length<7)ans+=k;$('#ans').textContent=ans||'?'};
+ const finish=()=>{clearInterval(iv);keyHandler=null;onDone(score,timer?score:n,log)};
+ const next=()=>{if(!$('#q'))return;if(!timer&&i>=n)return finish();cur=gen(streak);ans='';locked=false;$('#q').textContent=cur.q;$('#q').className=cur.q.length>40?'q small':'q';$('#ans').textContent='?';fb('','');
+  $('#tag').textContent=cur.t?'Tricky one from before':cur.boost?'Challenge question!':'';if(!timer)$('#prog').textContent=`${i+1} of ${n}`};
+ const check=()=>{locked=true;const ok=+ans===cur.a;log.push({q:cur,ok});streak=ok?streak+1:0;
+  if(ok){score++;fb(pick(['Correct!','Yes!','Well done!','Super!']),'good')}else fb(`Not quite. The answer is ${fmt(cur.a)}.`,'bad');i++;setTimeout(next,ok?(timer?250:700):(timer?1000:2400))};
+ const press=k=>{if(locked)return;if(k==='del')ans=ans.slice(0,-1);else if(k==='ok'){if(ans)check();return}else if(ans.length<8)ans+=k;$('#ans').textContent=ans||'?'};
  $('#box').querySelector('.pad').onclick=e=>{const b=e.target.closest('[data-k]');if(b)press(b.dataset.k)};
  keyHandler=e=>{if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');else if(e.key==='Enter')press('ok')};
  if(timer){const tk=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));const p=$('#prog');if(!p){clearInterval(iv);return}p.textContent=`${left}s · Score ${score}`;if(left<=0)finish()};iv=setInterval(tk,250);tk()}
@@ -356,7 +438,7 @@ function numQuiz({title,col,qs,timer=0,onDone}){
 
 function mcq({title,col,items,intro='',onDone}){
  let i=0,score=0;
- const show=()=>{if(i>=items.length){onDone(score,items.length);return}
+ const show=()=>{if(!$('#box'))return;if(i>=items.length){onDone(score,items.length);return}
   const [q,...o]=items[i],opts=shuf(o);$('#prog').textContent=`${i+1} of ${items.length}`;
   $('#box').innerHTML=`${intro}<p class="q small">${esc(q)}</p><div class="opts">${opts.map(t=>`<button class="opt">${esc(t)}</button>`).join('')}</div><p class="fb" id="fb"></p>`;
   const bs=[...$('#box').querySelectorAll('.opt')];
@@ -365,94 +447,166 @@ function mcq({title,col,items,intro='',onDone}){
    i++;setTimeout(show,ok?900:2200)})};
  shell(title,col,'');show()}
 
-function maths(){const d=S.day,[lab,gens]=DM[d-1],n=d===29?20:kind(d)==='review'?15:10;
- const qs=[];for(let i=0;i<n;i++)qs.push(G[gens[i%gens.length]]());
- numQuiz({title:'Maths: '+lab,col:'blue',qs:shuf(qs),onDone:(s,t)=>{record('m',{s,t});result('Maths',`blue`,s,t,starsOf(s,t),maths)}})}
+/* ----- maths with adaptive levels and tricky review ----- */
+function maths(){const d=S.day,[lab,gens]=DM[d-1],n=ld(d)===29?20:kind(d)==='review'?15:10,m=meta();
+ const tricky=(m.tm||[]).slice(0,3).map(x=>Object.assign({t:1},x));let k=0;const order=shuf(gens);
+ const gen=streak=>{if(tricky.length)return tricky.shift();const g=order[k++%order.length],base=lvlOf(g,d),L=Math.min(3,base+(streak>=3&&base<3?1:0));LV=L;const q=fixNull(g,G[g]());q.g=g;q.boost=L>base;return q};
+ numQuiz({title:`Maths: ${lab}`,col:'blue',n,gen,onDone:(s,t,log)=>{
+  const c={};log.forEach(({q,ok})=>{if(q.t||q.boost)return;(c[q.g]=c[q.g]||{c:0,n:0}).n++;if(ok)c[q.g].c++});
+  const lv=m.lv||(m.lv={});let up=0,down=0;
+  Object.entries(c).forEach(([g,v])=>{const cur=lv[g]||1;if(v.n>=3&&v.c===v.n&&cur<3){lv[g]=cur+1;up++}else if(v.n>=2&&v.c/v.n<.5&&cur>1){lv[g]=cur-1;down++}});
+  let tm=(m.tm||[]).slice();
+  log.forEach(({q,ok})=>{if(q.t&&ok)tm=tm.filter(x=>x.q!==q.q);if(!ok&&!tm.some(x=>x.q===q.q))tm.push({q:q.q,a:q.a,g:q.g})});
+  m.tm=tm.slice(-20);save('meta');
+  record('m',{s,t});
+  const extra=up?`<p class="lvl">Level up! Next time the questions get harder.</p>`:down?`<p class="lvl">Next time the questions will be a little easier, so you can practise.</p>`:'';
+  result('Maths','blue',s,t,starsOf(s,t),maths,extra)}})}
 
-function race(){numQuiz({title:'Times-table race',col:'coral',qs:G.tall,timer:60,onDone:s=>{const m=store.meta||(store.meta={}),nb=s>(m.best||0);if(nb){m.best=s;save('meta')}
+function race(){numQuiz({title:'Times-table race',col:'coral',n:0,timer:60,gen:()=>{LV=1;return G.tall()},onDone:s=>{const m=meta(),nb=s>(m.best||0);if(nb){m.best=s;save('meta')}updatePill();
  keyHandler=null;shell('Times-table race','coral',`<div class="res"><h3>${nb?'New best score!':'Time\'s up!'}</h3><p class="big" style="font-size:80px">${s}</p><p style="font-size:20px">correct answers in 60 seconds. Best: ${m.best||s}</p><div class="row"><button class="act" id="again">Race again</button><button class="act alt" data-back>Back to today</button></div></div>`);$('#again').onclick=race}})}
 
-function spelling(){const d=S.day,words=spellWords(d);let i=0,score=0,peeked=false,busy=false;const sp=canSpeak();
+/* ----- spelling with tricky words ----- */
+function spelling(){const d=S.day,m=meta(),trick=(m.ts||[]).slice(0,3),base=spellWords(d).filter(w=>!trick.includes(w)),words=[...trick,...base];let i=0,score=0,peeked=false,busy=false;const sp=canSpeak();
+ const wrong=[],right=[];
  shell('Spelling','coral','');
- const show=()=>{if(i>=words.length){record('sp',{s:score,t:words.length});return result('Spelling','coral',score,words.length,starsOf(score,words.length),spelling)}
+ const show=()=>{if(!$('#box'))return;if(i>=words.length){let ts=(m.ts||[]).filter(w=>!right.includes(w));wrong.forEach(w=>{if(!ts.includes(w))ts.push(w)});m.ts=ts.slice(-20);save('meta');
+   record('sp',{s:score,t:words.length});return result('Spelling','coral',score,words.length,starsOf(score,words.length),spelling)}
   peeked=false;busy=false;const w=words[i];$('#prog').textContent=`${i+1} of ${words.length}`;
-  $('#box').innerHTML=`<p class="q small">${sp?'Listen, then type the word.':'Look at the word, then it hides. Type it from memory.'}</p>
-   <div class="row">${sp?'<button class="act" id="hear">Hear the word</button>':''}<button class="act alt" id="peek">${sp?'Peek':'Show the word'}</button></div>
+  $('#box').innerHTML=`<p class="tag">${trick.includes(w)?'Tricky word from before':''}</p><p class="q small">${sp?'Listen, then type the word.':'Look at the word, then it hides. Type it from memory.'}</p>
+   <div class="row">${sp?`<button class="act" id="hear">${i===0?'Hear the first word':'Hear the word'}</button>`:''}<button class="act alt" id="peek">${sp?'Peek':'Show the word'}</button></div>
    <p class="peek" id="pw"></p>
    <input class="txt spellin" id="sp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the word">
    <div class="row"><button class="act" id="chk">Check</button></div><p class="fb" id="fb"></p>`;
-  const peek=()=>{peeked=true;$('#pw').textContent=w;setTimeout(()=>{const p=$('#pw');if(p)p.textContent=''},2500)};
-  if(sp){$('#hear').onclick=()=>say(w);if(i>0)say(w)}else{peekNoCount()}
-  function peekNoCount(){$('#pw').textContent=w;setTimeout(()=>{const p=$('#pw');if(p)p.textContent=''},3000)}
-  $('#peek').onclick=sp?peek:peekNoCount;
+  const flash=(ms,count)=>{if(count)peeked=true;$('#pw').textContent=w;setTimeout(()=>{const p=$('#pw');if(p)p.textContent=''},ms)};
+  if(sp){$('#hear').onclick=()=>say(w);if(i>0)say(w);$('#peek').onclick=()=>flash(2500,true)}else{flash(3000,false);$('#peek').onclick=()=>flash(3000,false)}
   const inp=$('#sp');inp.focus();
-  const check=()=>{if(busy||!inp.value.trim())return;busy=true;const ok=inp.value.trim().toLowerCase()===w;const f=$('#fb');
-   if(ok){if(!peeked)score++;f.textContent=peeked?'Correct! (You peeked, so no point this time.)':'Correct!';f.className='fb good'}
-   else{f.textContent=`The word is "${w}". Look carefully at it.`;f.className='fb bad';$('#pw').textContent=w}
+  const check=()=>{if(busy||!inp.value.trim())return;busy=true;const ok=inp.value.trim().toLowerCase()===w.toLowerCase();const f=$('#fb');
+   if(ok){if(!peeked){score++;right.push(w)}f.textContent=peeked?'Correct! (You peeked, so no point this time.)':'Correct!';f.className='fb good'}
+   else{wrong.push(w);f.textContent=`The word is "${w}". Look carefully at it.`;f.className='fb bad';$('#pw').textContent=w}
    i++;setTimeout(show,ok?900:3000)};
   $('#chk').onclick=check;inp.onkeydown=e=>{if(e.key==='Enter')check()}};
- show();
- if(sp){const b=$('#hear');if(b)b.textContent='Hear the first word'}}
+ show()}
 
-function reading(){const d=S.day,P=passage(d);
- shell('Reading: '+P.t,'green',`<img class="art" src="${passImg(P)}" alt="Picture for ${esc(P.t)}" width="1168" height="880" style="margin-bottom:16px;max-height:340px;object-fit:cover"><div class="passage">${P.p.map(x=>`<p>${esc(x)}</p>`).join('')}</div>
+/* ----- reading with speed timer ----- */
+function reading(){const d=S.day,P=passage(d),words=P.p.join(' ').split(/\s+/).length;let t0=0,iv=null;
+ shell('Reading: '+P.t,'green',`<img class="art" src="${passImg(P)}" alt="Picture for ${esc(P.t)}" width="1168" height="880" style="margin-bottom:16px;max-height:340px;object-fit:cover">
+  <div class="timer"><span id="tm">Grown-up: tap "Time my reading" as he starts reading aloud, and tap it again when he finishes.</span><div class="row" style="margin-top:8px"><button class="act alt" id="tbtn">Time my reading</button></div></div>
+  <div class="passage">${P.p.map(x=>`<p>${esc(x)}</p>`).join('')}</div>
   <div class="row">${canSpeak()?'<button class="act alt" id="hear">Read it to me</button>':''}<button class="act" id="go">I've read it. Ask me questions!</button></div>`,'Read carefully');
  if(canSpeak())$('#hear').onclick=()=>say(P.t+'. '+P.p.join(' '));
- $('#go').onclick=()=>{if(tts)tts.stop?.();try{speechSynthesis.cancel()}catch(e){}
+ $('#tbtn').onclick=()=>{if(!t0){t0=Date.now();$('#tbtn').textContent='Stop';iv=setInterval(()=>{const e=$('#tm');if(!e){clearInterval(iv);return}e.textContent=`Reading… ${Math.round((Date.now()-t0)/1000)} seconds`},500)}
+  else{clearInterval(iv);const sec=(Date.now()-t0)/1000;t0=0;$('#tbtn').textContent='Time again';if(sec<5){$('#tm').textContent='That was too quick to measure. Try again.';return}
+   const wpm=Math.round(words/(sec/60)),m=meta();(m.wpm=m.wpm||[]).push({d,w:wpm,at:Date.now()});m.wpm=m.wpm.slice(-40);save('meta');
+   $('#tm').textContent=`${wpm} words per minute! (${words} words in ${Math.round(sec)} seconds)`}};
+ $('#go').onclick=()=>{clearInterval(iv);hush();
   mcq({title:'Reading: '+P.t,col:'green',items:P.q,intro:`<img class="qart" src="${passImg(P)}" alt="">`,onDone:(s,t)=>{
-   const old=(store['d'+d]||{}).r||{};
-   $('#prog').textContent='Book time';
+   const old=(store['d'+d]||{}).r||{};$('#prog').textContent='Book time';
    $('#box').innerHTML=`<div class="res"><div class="stars">${starStr(starsOf(s,t))}</div><h3>You got ${s} out of ${t}!</h3></div>
     <p class="prompt">Did you read your story book today? Write how many minutes, and the book's name.</p>
     <label>Minutes read<br><input class="txt" id="min" inputmode="numeric" value="${esc(old.min||'')}" placeholder="e.g. 20"></label><br><br>
     <label>Book name<br><input class="txt" id="book" value="${esc(old.book||'')}" placeholder="e.g. Fantastic Mr Fox"></label>
     <div class="row"><button class="act" id="fin">Save and finish</button></div>`;
-   $('#fin').onclick=()=>{const min=parseInt($('#min').value,10)||0,book=$('#book').value.trim().slice(0,80);record('r',{s,t,min,book});S.view='home';render()}}})}}
+   $('#fin').onclick=()=>{const min=Math.min(600,parseInt($('#min').value,10)||0),book=$('#book').value.trim().slice(0,80);record('r',{s,t,min,book});S.view='home';render()}}})}}
 
-function writing(){const d=S.day,x=(store['d'+d]||{}).w||{},T=TARGET[wk(d)];
- const C=['I used capital letters at the start of sentences and for names.','I ended every sentence with a full stop, ? or !','I used a joining word like because, and, but or so.'];
- shell('Writing','purple',`<p class="prompt">${esc(PROMPTS[d-1])}</p>
+/* ----- writing with Claude feedback ----- */
+function writing(){const d=S.day,x=(store['d'+d]||{}).w||{},T=target(d);
+ const CK=['I used capital letters at the start of sentences and for names.','I ended every sentence with a full stop, ? or !','I used a joining word like because, and, but or so.'];
+ shell('Writing','purple',`<p class="prompt">${esc(C.PROMPTS[d-1])}</p>
   <textarea class="txt" id="wt" placeholder="Start writing here…" aria-label="Your writing">${esc(x.text||'')}</textarea>
   <p class="wc" id="wc"></p>
-  <div class="checks">${C.map((c,i)=>`<label><input type="checkbox" data-c="${i}" ${(x.checks||0)>i?'checked':''}>${esc(c)}</label>`).join('')}</div>
-  <div class="row">${canSpeak()?'<button class="act alt" id="hear">Read my writing to me</button>':''}<button class="act" id="sv">Save my writing</button></div><p class="fb" id="fb"></p>`,`Goal: ${T} words`);
+  <div class="checks">${CK.map((c,i)=>`<label><input type="checkbox" data-c="${i}" ${(x.checks||0)>i?'checked':''}>${esc(c)}</label>`).join('')}</div>
+  <div class="row">${canSpeak()?'<button class="act alt" id="hear">Read my writing to me</button>':''}<button class="act" id="sv">Save my writing</button></div><p class="fb" id="fb"></p>
+  <div id="fbArea"></div>`,`Goal: ${T} words`);
  const wt=$('#wt'),cnt=()=>wt.value.trim().split(/\s+/).filter(Boolean).length;
  const upd=()=>{const n=cnt();$('#wc').textContent=`${n} words${n>=T?' · Goal reached!':' · '+(T-n)+' more to reach your goal'}`};
  wt.oninput=upd;upd();
  if(canSpeak())$('#hear').onclick=()=>{if(wt.value.trim())say(wt.value.slice(0,2000))};
- $('#sv').onclick=()=>{const n=cnt();if(n<3){$('#fb').textContent='Write a little more first!';$('#fb').className='fb bad';return}
-  const checks=[...document.querySelectorAll('[data-c]')].filter(c=>c.checked).length;
-  record('w',{text:wt.value.slice(0,6000),words:n,checks});const st=starsFor(d,'w');
-  result('Writing','purple',n,T,st,null);$('#box').querySelector('p').innerHTML=`You wrote <b>${n}</b> words. Your goal was <b>${T}</b>.`}}
+ const showFb=text=>{const a=$('#fbArea');if(!a)return;a.innerHTML=`<div class="feedback" id="fbt"></div>${canSpeak()?'<div class="row"><button class="act alt" id="hearFb">Read the feedback to me</button></div>':''}`;$('#fbt').textContent=text;if(canSpeak())$('#hearFb').onclick=()=>say(text)};
+ if(x.fb)showFb(x.fb);
+ $('#sv').onclick=async()=>{const n=cnt();if(n<3){$('#fb').textContent='Write a little more first!';$('#fb').className='fb bad';return}
+  const checks=[...document.querySelectorAll('[data-c]')].filter(c=>c.checked).length,text=wt.value.slice(0,6000);
+  record('w',{text,words:n,checks});const f=$('#fb');f.textContent=`Saved! ${starStr(starsFor(d,'w'))}  You wrote ${n} words.`;f.className='fb good';
+  if(!sampleFn)return;
+  const a=$('#fbArea');a.innerHTML='<div class="feedback">Claude is reading your writing…</div>';
+  try{const r=await sampleFn(`You are a warm, encouraging primary-school teacher. A 7-year-old boy named Mizyaal, who is a strong learner, wrote the piece below for this task: "${C.PROMPTS[d-1]}"\n\nHis writing:\n"""\n${text}\n"""\n\nWrite feedback he can read by himself, in simple words. Plain text only, no markdown, no emoji. Exactly three short lines, under 90 words in total:\nGreat: one specific thing he did well, quoting a few of his words.\nNext time: one clear thing to improve, with a short example of how.\nNew word: one more ambitious word he could have used, with its meaning.`,{modelTier:'quick',onText:({text})=>{const e=$('#fbArea .feedback');if(e)e.textContent=text||'Claude is reading your writing…'}});
+   const fbText=(r&&r.text||'').trim().slice(0,800);if(!fbText)throw 0;const dd=day(d);if(dd.w){dd.w.fb=fbText;save('d'+d)}showFb(fbText)}
+  catch(e){if(e&&e.code==='not_granted')sampleFn=null;const el=$('#fbArea');if(el)el.innerHTML='<p class="note">Feedback from Claude is not available right now. Your writing is saved.</p>'}}}
 
 function explore(){const d=S.day,items=gkItems(d);
- mcq({title:'Explore: '+THEMES[wk(d)],col:'sun',items,intro:`<img class="qart" src="${themeImg(d)}" alt="">`,onDone:(s,t)=>{record('g',{s,t});result('Explore','sun',s,t,starsOf(s,t),explore)}})}
+ mcq({title:'Explore: '+themeName(d),col:'sun',items,intro:`<img class="qart" src="${themeImg(d)}" alt="">`,onDone:(s,t)=>{record('g',{s,t});result('Explore','sun',s,t,starsOf(s,t),explore)}})}
 
-function parent(){keyHandler=null;const u=unlocked();
+/* ----- bonus: brain teaser and grammar ----- */
+function brain(){const d=S.day,[q,a,h]=teaser(d),x=(store['d'+d]||{}).bt;let hint=!!(x&&x.hint),ans='',locked=false;
+ shell('Brain teaser','teal',`<p class="q small">${esc(q)}</p><div class="ans" id="ans">?</div><p class="fb" id="fb"></p><div id="hintBox"></div>
+  <div class="pad">${[1,2,3,4,5,6,7,8,9,'del',0,'ok'].map(k=>`<button data-k="${k}" class="${k==='del'?'del':k==='ok'?'ok':''}">${k==='del'?'Delete':k==='ok'?'Check':k}</button>`).join('')}</div>
+  <div class="row"><button class="act alt" id="hintBtn">Show a hint</button></div>`,'Bonus stars');
+ const showHint=()=>{$('#hintBox').innerHTML=`<p class="hint" id="ht"></p>`;$('#ht').textContent='Hint: '+h};
+ if(hint)showHint();
+ if(x&&x.ok){$('#fb').textContent=`You already solved this! The answer is ${fmt(a)}.`;$('#fb').className='fb good'}
+ $('#hintBtn').onclick=()=>{hint=true;showHint()};
+ const press=k=>{if(locked)return;if(k==='del')ans=ans.slice(0,-1);else if(k==='ok'){if(!ans)return;
+   const ok=+ans===a,f=$('#fb');
+   if(ok){locked=true;f.textContent=hint?'Correct! 1 bonus star.':'Correct, without a hint! 2 bonus stars.';f.className='fb good';if(!(x&&x.ok))record('bt',{ok:1,hint:hint?1:0});keyHandler=null}
+   else{f.textContent='Not yet. Think again, or try the hint!';f.className='fb bad';ans=''}}
+  else if(ans.length<6)ans+=k;$('#ans').textContent=ans||'?'};
+ $('#box').querySelector('.pad').onclick=e=>{const b=e.target.closest('[data-k]');if(b)press(b.dataset.k)};
+ keyHandler=e=>{if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');else if(e.key==='Enter')press('ok')}}
+
+function grammarItems(){const g=C.GRAM,cats=['noun','verb','adjective','adverb'],out=[];
+ for(let i=0;i<4;i++){const c=pick(cats),others=cats.filter(x=>x!==c);out.push([`Which word is ${c==='adjective'||c==='adverb'?'an':'a'} ${c}?`,pick(g[c]),pick(g[pick(others)]),pick(g[pick(others)])])}
+ out.forEach(o=>{while(o[3]===o[2])o[3]=pick(C.GRAM[pick(['noun','verb'])])});
+ shuf(g.sent).slice(0,3).forEach(s=>out.push(['Which sentence is written correctly?',...s]));
+ shuf(g.fill).slice(0,3).forEach(f=>out.push([`Choose the right word: ${f[0]}`,f[1],f[2],f[3]]));
+ return shuf(out)}
+function grammar(){mcq({title:'Grammar game',col:'purple',items:grammarItems(),onDone:(s,t)=>{record('gr',{s,t});result('Grammar game','purple',s,t,starsOf(s,t),grammar)}})}
+
+/* ----- grown-ups ----- */
+function parent(){keyHandler=null;const u=unlocked(),m=meta();
  const rows=Array.from({length:u},(_,i)=>{const n=i+1,x=store['d'+n]||{},f=v=>v?`${v.s}/${v.t}`:'–';
-  return `<tr><td>Day ${n}</td><td>${f(x.m)}</td><td>${f(x.sp)}</td><td>${f(x.r)}</td><td>${x.w?esc(x.w.words)+' words':'–'}</td><td>${f(x.g)}</td><td>${x.r&&x.r.min?esc(x.r.min)+' min':'–'}</td><td>${dayStars(n)}</td></tr>`}).join('');
- const writings=Array.from({length:u},(_,i)=>i+1).filter(n=>(store['d'+n]||{}).w).map(n=>{const w=store['d'+n].w,b=(store['d'+n].r||{}).book;return `<h3 style="margin-top:14px">Day ${n}${b?' · Reading: '+esc(b):''}</h3><p class="note">${esc(PROMPTS[n-1])}</p><div class="wtext">${esc(w.text)}</div>`}).join('');
- main.innerHTML=`<section class="parent" style="background:var(--bg);min-height:80vh"><button class="act alt" data-back>Back to the quest</button>
+  return `<tr><td>Day ${n}</td><td>${f(x.m)}</td><td>${f(x.sp)}</td><td>${f(x.r)}</td><td>${x.w?esc(x.w.words)+' words':'–'}</td><td>${f(x.g)}</td><td>${x.bt&&x.bt.ok?'Solved':'–'}</td><td>${f(x.gr)}</td><td>${x.r&&x.r.min?esc(x.r.min)+' min':'–'}</td><td>${dayStars(n)+bonusStars(n)}</td></tr>`}).join('');
+ const writings=Array.from({length:u},(_,i)=>i+1).filter(n=>(store['d'+n]||{}).w).reverse().map(n=>{const w=store['d'+n].w,b=(store['d'+n].r||{}).book;
+  return `<h3>Day ${n}${b?' · Reading: '+esc(b):''}</h3><p class="note">${esc(C.PROMPTS[n-1])}</p><div class="wtext">${esc(w.text)}</div>${w.fb?`<p class="note"><b>Claude's feedback:</b></p><div class="wtext" style="background:#efe8ff;color:#2a1660">${esc(w.fb)}</div>`:''}`}).join('');
+ const lvNames={place:'Place value',round:'Rounding',add:'Adding',sub:'Taking away',mental:'Mental maths',words:'Word problems',seq:'Patterns',t2510:'Tables 2, 5, 10',t34:'Tables 3, 4',t67:'Tables 6, 7',t89:'Tables 8, 9, 11, 12',tall:'All tables',div:'Division',mul21:'Multiplying',missing:'Missing numbers',rem:'Remainders',frac:'Fractions',fadd:'Adding fractions',dec:'Decimals',time:'Time',money:'Money',measure:'Measuring',shapes:'Shapes',angles:'Angles',perim:'Perimeter',area:'Area'};
+ const lv=Object.entries(m.lv||{});
+ const wpm=(m.wpm||[]),maxW=Math.max(140,...wpm.map(x=>x.w));
+ main.innerHTML=`<section class="parent"><button class="act alt" data-back>Back to the quest</button>
   <h2 style="margin-top:16px">Grown-ups: Mizyaal's progress</h2>
-  <p class="note">${synced?'Progress is saved to your Claude account, so it shows on any device where you open this app signed in.':'Progress is saved on this device. Sign in to Claude to keep it in your account.'} Mizyaal unlocks the next day by finishing at least 3 of the 5 missions.</p>
-  <h3 style="margin:16px 0 8px">Scores by day</h3>
-  <div class="scroll"><table><thead><tr><th>Day</th><th>Maths</th><th>Spelling</th><th>Reading</th><th>Writing</th><th>Explore</th><th>Book time</th><th>Stars</th></tr></thead><tbody>${rows}</tbody></table></div>
-  <p class="note">Times-table race best: ${(store.meta||{}).best||0} in 60 seconds.</p>
-  <h3 style="margin:20px 0 4px">His writing</h3>${writings||'<p class="note">Nothing written yet.</p>'}
-  </section>`;window.scrollTo(0,0)}
+  <p class="note">${synced?'Progress is saved to your Claude account, so it shows on any device where you open this app signed in.':'Progress is saved on this device. Sign in to Claude to keep it in your account.'} He unlocks the next day by finishing at least 3 of the 5 missions. Month 2 opens after day 30.</p>
+  <h3>Scores by day</h3>
+  <div class="scroll"><table><thead><tr><th>Day</th><th>Maths</th><th>Spelling</th><th>Reading</th><th>Writing</th><th>Explore</th><th>Teaser</th><th>Grammar</th><th>Book time</th><th>Stars</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="note">Times-table race best: ${m.best||0} in 60 seconds.</p>
+  <h3>Maths levels</h3>
+  <p class="note">Each topic moves up a level (to 3) after a perfect score, and down after a hard time. Month 2 starts every topic at level 2 or above. Three right in a row during a quiz also brings a bonus challenge question.</p>
+  ${lv.length?`<div class="scroll"><table><thead><tr><th>Topic</th><th>Level</th></tr></thead><tbody>${lv.map(([g,v])=>`<tr><td>${esc(lvNames[g]||g)}</td><td>${'●'.repeat(v)}${'○'.repeat(3-v)} ${v}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">No levels changed yet.</p>'}
+  <h3>Reading speed</h3>
+  <p class="note">Measured with the timer on the Reading page while he reads aloud. As a rough guide, children read about 100 words a minute aloud by the end of Grade 2 and about 130 by the end of Grade 4.</p>
+  ${wpm.length?`<div class="bars">${wpm.slice(-12).map(x=>`<div class="bar"><span>Day ${esc(x.d)}</span><i style="width:${Math.round(x.w/maxW*100)}%"></i><b>${esc(x.w)}</b></div>`).join('')}</div>`:'<p class="note">No reading timed yet.</p>'}
+  <h3>Tricky questions waiting</h3>
+  <p class="note">${(m.tm||[]).length?esc((m.tm||[]).map(x=>x.q+' = '+x.a).join(' · ')):'No maths questions waiting.'}</p>
+  <p class="note">${(m.ts||[]).length?'Spelling: '+esc((m.ts||[]).join(', ')):'No spelling words waiting.'}</p>
+  <h3>Your own spelling words</h3>
+  <p class="note">Add his school spelling list here, separated by commas or new lines. While this list has words, the Spelling mission uses 5 of them each day instead of the app's words. Clear the box to go back to the app's words.</p>
+  <textarea class="txt" id="cw" style="min-height:120px" placeholder="e.g. because, friend, beautiful">${esc((m.cw||[]).join(', '))}</textarea>
+  <div class="row" style="justify-content:flex-start"><button class="act" id="cwSave">Save spelling words</button><span class="note" id="cwMsg"></span></div>
+  <h3>His writing</h3>${writings||'<p class="note">Nothing written yet.</p>'}
+  </section>`;window.scrollTo(0,0);
+ $('#cwSave').onclick=()=>{const list=[...new Set($('#cw').value.split(/[,\n]+/).map(s=>s.trim().toLowerCase()).filter(s=>/^[a-z' -]{1,30}$/.test(s)))].slice(0,200);m.cw=list;save('meta');$('#cwMsg').textContent=list.length?` Saved ${list.length} words.`:' Cleared. The app\'s words are back.'}}
 
-const VIEWS={home,m:maths,sp:spelling,r:reading,w:writing,g:explore,race,parent};
+const VIEWS={home,m:maths,sp:spelling,r:reading,w:writing,g:explore,race,bt:brain,gr:grammar,parent};
 function render(){updatePill();(VIEWS[S.view]||home)()}
-main.addEventListener('click',e=>{const t=e.target.closest('[data-day],[data-go],[data-back]');if(!t||t.disabled)return;
+main.addEventListener('click',e=>{const t=e.target.closest('[data-day],[data-go],[data-back],[data-month],[data-buddy]');if(!t||t.disabled)return;
  if(t.dataset.day){S.day=+t.dataset.day;home();return}
+ if(t.dataset.month){S.month=+t.dataset.month;const u=unlocked();S.day=S.month===1?Math.min(u,30):u;home();return}
+ if(t.dataset.buddy){meta().buddy=+t.dataset.buddy;save('meta');home();return}
  if(t.dataset.go){S.view=t.dataset.go;render();return}
- if('back' in t.dataset){try{speechSynthesis.cancel()}catch(err){}if(tts&&tts.stop)tts.stop();S.view='home';render()}});
-$('#grownBtn').onclick=()=>{S.view='parent';render()};
+ if('back' in t.dataset){hush();S.view='home';render()}});
+$('#grownBtn').onclick=()=>{hush();S.view='parent';render()};
 render();
 
 /* ---------- platform features ---------- */
 const use=n=>window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
 use('tts').then(t=>{if(t){tts=t;if(S.view==='home')home()}});
+use('sample').then(s=>{if(s)sampleFn=s});
 Promise.all([use('db'),use('user')]).then(async([d,u])=>{if(!d||!u)return;try{
  uid=await u.id();if(!uid)return;db=d;
  const snap=await db.collection('data/users/'+uid).get();
@@ -460,7 +614,7 @@ Promise.all([use('db'),use('user')]).then(async([d,u])=>{if(!d||!u)return;try{
  snap.docs.forEach(x=>{remote.add(x.id);store[x.id]=Object.assign({},store[x.id]||{},JSON.parse(JSON.stringify(x.data())))});
  synced=true;lsSave();
  Object.keys(store).filter(k=>!remote.has(k)&&Object.keys(store[k]).length).forEach(save);
- if(S.view==='home'||S.view==='parent'){if(S.view==='home')S.day=unlocked();render()}else updatePill();
+ if(S.view==='home'){S.day=unlocked();S.month=month(S.day);render()}else if(S.view==='parent')render();else updatePill();
 }catch(e){}});
 }
 </script>
