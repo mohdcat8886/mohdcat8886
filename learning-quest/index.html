@@ -311,6 +311,97 @@ const G={
   if(LV===3&&Math.random()<.3){const c=R(1,Math.min(3,l-1)),d=R(1,Math.min(3,w-1));return{q:`A rectangle is ${l} cm by ${w} cm. A ${c} cm by ${d} cm piece is cut from one corner. What area is left, in square cm?`,a:l*w-c*d}}
   if(LV>=2&&Math.random()<.2){return{q:`A rectangle has an area of ${l*w} square cm. It is ${l} cm long. How wide is it?`,a:w}}
   return Math.random()<.7?{q:`A rectangle is ${l} cm long and ${w} cm wide. What is its area in square cm?`,a:l*w}:{q:`A square has sides of ${l} cm. What is its area in square cm?`,a:l*l}}};
+/* ---------- maths hints: worked out from the question text, so old tricky questions get them too ---------- */
+function hintOf(qq){const s=qq.replace(/(\d),(\d)/g,'$1$2'),N=(s.match(/\d+(\.\d+)?/g)||[]).map(Number),has=t=>s.includes(t);let m;
+ const parts=n=>{const d=String(n),out=[];for(let i=0;i<d.length;i++)if(d[i]!=='0')out.push(+d[i]*10**(d.length-1-i));return out};
+ const placeName=p=>['ones','tens','hundreds','thousands','ten thousands'][p]||'place';
+ if(m=s.match(/^In (\d+), what is the digit (\d) worth/)){const n=m[1];return`Find the ${m[2]} in ${fmt(n)}. Count the places from the right: ones, tens, hundreds, thousands. Which place is it in?`}
+ if(m=s.match(/^What is (\d+) (more|less) than (\d+)/)){const st=+m[1],n=+m[3],pl=placeName(String(st).length-1),dg=Math.floor(n/st)%10;const P=k=>k+' '+(k===1?pl.replace(/s$/,''):pl);
+  if(m[2]==='more')return dg===9?`Count on ${fmt(st)} from ${fmt(n)}. Careful: the ${pl} digit is 9, so it rolls over like a car's milometer.`:`${fmt(n)} has ${P(dg)}. Make it ${P(dg+1)}. The other digits stay the same.`;
+  return dg===0?`${fmt(n)} has 0 ${pl}, so you need to borrow. Count back ${fmt(st)} from ${fmt(n)}.`:`${fmt(n)} has ${P(dg)}. Make it ${P(dg-1)}. The other digits stay the same.`}
+ if(m=s.match(/^Round (\d+) to the nearest (\d+)/)){const n=+m[1],t=+m[2],lo=Math.floor(n/t)*t;return`${fmt(n)} is between ${fmt(lo)} and ${fmt(lo+t)}. The halfway point is ${fmt(lo+t/2)}. Is ${fmt(n)} past halfway? (If it is exactly halfway, round up.)`}
+ if(/^\d+ = \?$/.test(s))return'Read the number out loud. That is the answer!';
+ if(/^\d+( \+ \d+)+ = \?$/.test(s))return'Put the parts together: the biggest part first, then fill in each smaller place.';
+ if(m=s.match(/^(\d+) \+ 99$/))return`Adding 99 is easy: add 100 to make ${fmt(+m[1]+100)}, then take away 1.`;
+ if(m=s.match(/^(\d+) − 99$/))return`Taking away 99 is easy: take away 100 to make ${fmt(+m[1]-100)}, then add 1 back.`;
+ if(m=s.match(/^Double (\d+)/)){const n=+m[1],t=n-n%10;return`Split ${n} into ${t} + ${n%10}. Double ${t}, double ${n%10}, then add them.`}
+ if(m=s.match(/^Half of (\d+)/)){const n=+m[1],t=n-n%10;return t&&n%10?`Split ${n} into ${t} + ${n%10}. Halve each part, then add the halves together.`:`What number added to itself makes ${n}?`}
+ if(m=s.match(/^Quarter of (\d+)/))return`A quarter means halve it, then halve it again. Half of ${m[1]} is ${+m[1]/2}.`;
+ if(m=s.match(/^(\d+) \+ (\d+) \+ (\d+)$/))return`Add the first two numbers: ${m[1]} + ${m[2]} = ${+m[1]+ +m[2]}. Then add ${m[3]}.`;
+ if(m=s.match(/^(\d+) \+ (\d+)$/)){const a=+m[1],b=+m[2];if(b-a===1||b-a===2)return`This is double ${a}, plus ${b-a}.`;const p=parts(b);return p.length>1?`Split ${fmt(b)} into ${p.map(fmt).join(' + ')}. Add each part to ${fmt(a)}, one at a time.`:`Start at ${fmt(a)} and count on ${fmt(b)}.`}
+ if(m=s.match(/^(\d+) − (\d+)$/)){const a=+m[1],b=+m[2],p=parts(b);return p.length>1?`Split ${fmt(b)} into ${p.map(fmt).join(' + ')}. Take each part away from ${fmt(a)}, one at a time.`:`Start at ${fmt(a)} and count back ${fmt(b)}.`}
+ if(m=s.match(/^(\d+(?:\.\d)?) × 100$/))return`Times 100 makes a number 100 times bigger: the digits move two places to the left, so put two zeros on the end.`;
+ if(m=s.match(/^(\d+(?:\.\d)?) × 10$/))return has('.')?`Times 10 moves each digit one place to the left. The tenths become ones.`:`Times 10 moves each digit one place to the left: put a zero on the end.`;
+ if(m=s.match(/^(\d+) ÷ 100$/))return'Divide by 100 moves the digits two places to the right: take two zeros off the end.';
+ if(m=s.match(/^(\d+) ÷ 10$/))return'Divide by 10 moves the digits one place to the right: take a zero off the end.';
+ if(m=s.match(/^\? × (\d+) = (\d+)$/)||s.match(/^(\d+) × \? = (\d+)$/))return`How many ${m[1]}s make ${m[2]}? Count in ${m[1]}s: ${m[1]}, ${2*m[1]}, ${3*m[1]}…`;
+ if(m=s.match(/^(\d+) ÷ \? = (\d+)$/))return`Which number times ${m[2]} makes ${m[1]}? Try counting in ${m[2]}s.`;
+ if(m=s.match(/^(\d+) ÷ (\d+)( = \?)?$/))return`How many ${m[2]}s make ${m[1]}? Count in ${m[2]}s: ${m[2]}, ${2*m[2]}, ${3*m[2]}… or think: ${m[2]} × ? = ${m[1]}.`;
+ if(m=s.match(/^(\d+) × (\d+)$/)){let a=+m[1],b=+m[2];if(b>a)[a,b]=[b,a];
+  if(a>=13){const t=a-a%10,o=a%10;return o?`Split ${a} into ${t} + ${o}. Work out ${t} × ${b} = ${t*b} and ${o} × ${b} = ${o*b}, then add them.`:`Work out ${t/10} × ${b}, then times by 10.`}
+  if(a===10)return`Times 10: put a zero on the end of ${b}.`;if(a===11)return`11 × ${b} is 10 × ${b} plus one more ${b}.`;if(a===12)return`12 × ${b} is 10 × ${b} = ${10*b}, plus 2 × ${b} = ${2*b}.`;
+  if(b===4)return`Times 4 means double it, then double again. Double ${a} is ${2*a}.`;
+  return`You know ${a} × ${b-1} = ${a*(b-1)}. Add one more ${a}.`}
+ if(m=s.match(/^\? \+ (\d+) = (\d+)$/))return`What do you add to ${m[1]} to make ${m[2]}? Count up from ${m[1]} to ${m[2]}, or work out ${m[2]} − ${m[1]}.`;
+ if(m=s.match(/^(\d+) − \? = (\d+)$/))return`What is the gap between ${m[2]} and ${m[1]}? Count up from ${m[2]} to ${m[1]}.`;
+ if(m=s.match(/remainder when (\d+) is divided by (\d+)/)){const n=+m[1],b=+m[2],q=Math.floor(n/b);return`Count in ${b}s without going past ${n}. ${b} × ${q} = ${b*q}. How many are left over?`}
+ if(m=s.match(/What is (\d+)\/(\d+) of (\d+)\?/)||s.match(/What is ([½⅓¼¾⅔⅕⅖⅗⅘⅛⅜⅝⅒]) of (\d+)\?/)){
+  let n,d,x;if(m.length===4){n=+m[1];d=+m[2];x=+m[3]}else{const k=Object.keys(FR).find(k=>FR[k]===m[1]).split('/');n=+k[0];d=+k[1];x=+m[2]}
+  return n===1?`Share ${x} into ${d} equal groups. How many are in one group? (${x} ÷ ${d})`:`First find ${fr(1,d)}: ${x} ÷ ${d} = ${x/d}. Then you need ${n} of those groups.`}
+ if(m=s.match(/^(\d+)\/(\d+) ([+−]) (\d+)\/\2 = \?/))return`The bottom number stays as ${m[2]}. Just ${m[3]==='+'?'add':'take away'} the top numbers: ${m[1]} ${m[3]} ${m[4]}.`;
+ if(m=s.match(/^(\d+)\/(\d+) is the same as 1 whole/))return`1 whole is ${m[2]}/${m[2]}. Take ${m[2]} away from ${m[1]} to see what is left over.`;
+ if(m=s.match(/How many (halves|thirds|quarters|fifths|sixths|sevenths|eighths|ninths|tenths|twelfths) (make one whole|are in (\d+) wholes)/)){const k={halves:2,thirds:3,quarters:4,fifths:5,sixths:6,sevenths:7,eighths:8,ninths:9,tenths:10,twelfths:12}[m[1]];
+  if(m[3]&&!/0\./.test(s))return`If you cut 1 whole into ${m[1]}, you get ${k} pieces. You have ${m[3]} wholes, so count ${k} pieces ${m[3]} times.`;if(!/0\./.test(s))return`Imagine cutting a pizza into ${m[1]}, all the same size. How many pieces?`}
+ if(m=s.match(/^0\.(\d) \+ 0\.(\d)/))return`0.${m[1]} is ${m[1]} tenth${m[1]==='1'?'':'s'} and 0.${m[2]} is ${m[2]} tenth${m[2]==='1'?'':'s'}. Add the tenths together.`;
+ if(m=s.match(/How many tenths are in 0\.(\d)\?/))return`0.1 is one tenth. Look at the digit just after the point.`;
+ if(m=s.match(/How many tenths are in (\d+)\.(\d)\?/))return`1 whole = 10 tenths, so ${m[1]} wholes = ${m[1]*10} tenths. Then add the ${m[2]} tenths after the point.`;
+ if(m=s.match(/How many hundredths are in 0\.(\d\d)/))return`0.01 is one hundredth, and 0.10 is 10 hundredths. Read the two digits after the point as one number.`;
+ if(m=s.match(/minutes from (\d+):(\d\d) to (\d+):(\d\d)/)){const h1=+m[1],m1=+m[2],h2=+m[3],m2=+m[4];if(h1===h2)return`Count on in minutes from ${m1} to ${m2}.`;return`First count on to ${h1+1}:00. That is ${60-m1} minutes. Then add the rest of the time up to ${h2}:${m[4]}.`}
+ if(m=s.match(/minutes are in (\d+) and a half hours/))return`1 hour is 60 minutes. Work out ${m[1]} × 60, then add half an hour (30 minutes).`;
+ if(m=s.match(/minutes are in (\d+) hours/))return`1 hour is 60 minutes. Count in 60s, ${m[1]} times.`;
+ if(m=s.match(/seconds are in (\d+) minutes/))return`1 minute is 60 seconds. Count in 60s, ${m[1]} times.`;
+ if(m=s.match(/days are in (\d+) weeks and (\d+) days/))return`1 week is 7 days. Work out ${m[1]} × 7, then add ${m[2]} more days.`;
+ if(m=s.match(/days are in (\d+) weeks/))return`1 week is 7 days. Count in 7s, ${m[1]} times.`;
+ if(m=s.match(/hours are in (\d+) days?/))return +m[1]>1?`1 day is 24 hours. Count in 24s, ${m[1]} times.`:'The clock hands go all the way round twice in one day. How many hours is that?';
+ if(m=s.match(/months are in (\d+) years/))return`1 year is 12 months. Count in 12s, ${m[1]} times.`;
+ if(m=s.match(/(grams|centimetres|millilitres) are in (\d+) (kg|m|l) (\d+)/)){const u={kg:'1 kg is 1000 g',m:'1 m is 100 cm',l:'1 l is 1000 ml'}[m[3]];return`${u}. Change the ${m[2]} ${m[3]} first, then add the extra ${m[4]}.`}
+ if(m=s.match(/centimetres are in (\d+) and a half metres/))return`1 m is 100 cm, so half a metre is 50 cm. Work out ${m[1]} × 100, then add 50.`;
+ if(has('half a metre'))return'1 metre is 100 cm. What is half of 100?';if(has('half a kilogram'))return'1 kilogram is 1000 g. What is half of 1000?';
+ if(m=s.match(/How many (centimetres|grams|millilitres|millimetres|metres) are in (\d+) (metres|kilograms|litres|centimetres|kilometres)/)){const u={metres:'1 metre is 100 centimetres',kilograms:'1 kilogram is 1000 grams',litres:'1 litre is 1000 millilitres',centimetres:'1 centimetre is 10 millimetres',kilometres:'1 kilometre is 1000 metres'}[m[3]];return`${u}. So you need ${m[2]} lots of that.`}
+ if((has('change')&&has('from'))||has('pay with')){if(m=s.match(/(\d+) coins and a (?:pen|drink) costs? (?:for )?(\d+) coins.*from (\d+)/)||s.match(/for (\d+) coins and a drink for (\d+) coins.*from (\d+)/))return`First add what you spend: ${m[1]} + ${m[2]}. Then take that away from ${m[3]}.`;
+  if(m=s.match(/costs (\d+) coins\. You pay with (\d+)/))return`Count up from ${m[1]} to ${m[2]}, or work out ${m[2]} − ${m[1]}.`}
+ if(m=s.match(/One mango costs (\d+) coins\. How much do (\d+)/))return`Each mango is ${m[1]} coins. Count in ${m[1]}s, ${m[2]} times.`;
+ if(m=s.match(/things for (\d+), (\d+) and (\d+) coins/))return`Add the first two: ${m[1]} + ${m[2]} = ${+m[1]+ +m[2]}. Then add ${m[3]}.`;
+ if(m=s.match(/has (\d+) boxes with (\d+) pencils.*gives away (\d+)/))return`First find all the pencils: ${m[1]} × ${m[2]}. Then take away the ${m[3]} he gives away.`;
+ if(m=s.match(/(\d+) sweets are shared equally between (\d+)/))return`Sharing equally means dividing: ${m[1]} ÷ ${m[2]}. How many ${m[2]}s make ${m[1]}?`;
+ if(m=s.match(/travel (\d+) km\. It has gone (\d+) km/))return`Find the distance still to go: ${m[1]} − ${m[2]}.`;
+ if(m=s.match(/legs do (\d+) spiders/))return`Each spider has 8 legs. Count in 8s, ${m[1]} times.`;
+ if(m=s.match(/has (\d+) rows of (\d+) chairs\. (\d+) more/))return`First work out ${m[1]} rows × ${m[2]} chairs. Then add the ${m[3]} extra chairs.`;
+ if(m=s.match(/read (\d+) pages on Monday and (\d+) pages/))return`Altogether means add: ${m[1]} + ${m[2]}.`;
+ if(m=s.match(/(\d+) bags\. Each bag has (\d+) red apples and (\d+) green/))return`One bag has ${m[2]} + ${m[3]} = ${+m[2]+ +m[3]} apples. Now times that by ${m[1]} bags.`;
+ if(has('third angle'))return`The three angles in a triangle always add up to 180°. Add the two angles you know, then take that from 180.`;
+ if(m=s.match(/One part is (\d+)°/))return`A right angle is 90°. Take ${m[1]} away from 90.`;
+ if(has('degrees')||has('right angles make'))return has('right angles make')?'A right angle is a quarter turn, like the corner of a square. How many quarters make the turn?':'A right angle is the square corner of a page. A straight line is 2 right angles; a full turn is 4 right angles.';
+ if(m=s.match(/rectangle is (\d+) cm long and (\d+) cm wide\. What is its perimeter/))return`Perimeter is the distance all the way round: ${m[1]} + ${m[2]} + ${m[1]} + ${m[2]}.`;
+ if(m=s.match(/square has sides of (\d+) cm\. What is its perimeter/))return`A square has 4 equal sides: ${m[1]} + ${m[1]} + ${m[1]} + ${m[1]}, or ${m[1]} × 4.`;
+ if(m=s.match(/triangle has sides of (\d+) cm, (\d+) cm and (\d+) cm/))return`Perimeter means add all the sides: ${m[1]} + ${m[2]} + ${m[3]}.`;
+ if(m=s.match(/rectangle is (\d+) cm by (\d+) cm\. A (\d+) cm by (\d+) cm piece/))return`Find the whole area: ${m[1]} × ${m[2]}. Then take away the cut piece: ${m[3]} × ${m[4]}.`;
+ if(m=s.match(/area of (\d+) square cm\. It is (\d+) cm long/))return`Area = length × width. Which number times ${m[2]} makes ${m[1]}?`;
+ if(m=s.match(/rectangle is (\d+) cm long and (\d+) cm wide\. What is its area/))return`Area = length × width. Imagine ${m[2]} rows of ${m[1]} squares: ${m[1]} × ${m[2]}.`;
+ if(m=s.match(/square has sides of (\d+) cm\. What is its area/))return`Area of a square = side × side: ${m[1]} × ${m[1]}.`;
+ if(has('altogether')&&(has('sides')||has('corners')))return'Count for each shape on its own, then add them together.';
+ if(has('cuboid'))return'A cuboid is shaped like a cereal box. Find a box and count carefully, touching each one.';
+ if(has('cube'))return'A cube is shaped like a dice. Picture one (or find a box) and count carefully, touching each one.';
+ if(has('pyramid'))return'A square-based pyramid has a square at the bottom and triangles that meet at a point at the top. Draw it and count.';
+ if(has('prism'))return'A triangular prism is like a Toblerone box: 2 triangle ends joined by rectangles. Draw it and count.';
+ if(has('hexagon')||has('pentagon')||has('octagon'))return'Pent- means 5, hex- means 6, oct- means 8 (an octopus has 8 legs!).';
+ if(has('rectangle have'))return'Think of the corners of a door or a book.';
+ if(has('What comes next')){const v=N,d=v.slice(1).map((x,i)=>x-v[i]);
+  if(d.every(x=>x===d[0]))return`Work out the gap from one number to the next: ${v[0]} to ${v[1]}, ${v[1]} to ${v[2]}… Is it the same every time?`;
+  if(v.slice(1).every((x,i)=>x===v[i]*2))return'The gaps keep getting bigger. Try doubling each number.';
+  if(d.slice(1).every((x,i)=>x-d[i]===1))return`Look at the gaps: +${d.join(', +')}. The gap grows by 1 each time.`;
+  return'Look at the gaps: '+d.map(x=>'+'+x).join(', ')+'. Can you see a pattern? (Try 1 × 1, 2 × 2, 3 × 3…)'}
+ return'Read it again slowly. Write down the numbers, draw a picture, and work out what the question wants.'}
 // fix generators that returned a:null by computing from the question
 const fixNull=(g,q)=>{if(q.a!==null)return q;
  if(g==='fadd'){const m=q.q.match(/^(\d+)\/(\d+)/);return{q:q.q,a:+m[1]-+m[2]}}
@@ -421,19 +512,26 @@ function result(title,col,score,total,stars,again,extra=''){keyHandler=null;
   <div class="row"><button class="act" data-back>Back to today</button>${again?'<button class="act alt" id="again">Try again</button>':''}</div></div>`);
  if(again)$('#again').onclick=again}
 
-function numQuiz({title,col,n,gen,timer=0,onDone,hintFor}){
- let i=0,score=0,ans='',cur=null,locked=false,iv=null,streak=0;const end=Date.now()+timer*1000,log=[];
- shell(title,col,`<p class="tag" id="tag"></p><p class="q" id="q"></p><div class="ans" id="ans" aria-live="polite">?</div><p class="fb" id="fb"></p>
+function numQuiz({title,col,n,gen,timer=0,onDone}){
+ let i=0,score=0,ans='',cur=null,locked=false,iv=null,streak=0,hinted=false;const end=Date.now()+timer*1000,log=[];
+ shell(title,col,`<p class="tag" id="tag"></p><p class="q" id="q"></p><div class="ans" id="ans" aria-live="polite">?</div><p class="fb" id="fb"></p><div id="hintBox"></div>
+  ${timer?'':'<div class="row" id="hintRow"><button class="act alt" id="hintBtn">💡 Need a hint?</button></div>'}
   <div class="pad">${[1,2,3,4,5,6,7,8,9,'del',0,'ok'].map(k=>`<button data-k="${k}" class="${k==='del'?'del':k==='ok'?'ok':''}">${k==='del'?'Delete':k==='ok'?'Check':k}</button>`).join('')}</div>`);
  const fb=(t,c)=>{const e=$('#fb');e.textContent=t;e.className='fb '+c};
  const finish=()=>{clearInterval(iv);keyHandler=null;onDone(score,timer?score:n,log)};
- const next=()=>{if(!$('#q'))return;if(!timer&&i>=n)return finish();cur=gen(streak);ans='';locked=false;$('#q').textContent=cur.q;$('#q').className=cur.q.length>40?'q small':'q';$('#ans').textContent='?';fb('','');
+ const next=()=>{if(!$('#q'))return;if(!timer&&i>=n)return finish();cur=gen(streak);ans='';locked=false;hinted=false;if($('#hintBox'))$('#hintBox').innerHTML='';if($('#hintBtn'))$('#hintBtn').hidden=false;$('#q').textContent=cur.q;$('#q').className=cur.q.length>40?'q small':'q';$('#ans').textContent='?';fb('','');
   $('#tag').textContent=cur.t?'Tricky one from before':cur.boost?'Challenge question!':'';if(!timer)$('#prog').textContent=`${i+1} of ${n}`};
- const check=()=>{locked=true;const ok=+ans===cur.a;log.push({q:cur,ok});streak=ok?streak+1:0;
-  if(ok){score++;fb(pick(['Correct!','Yes!','Well done!','Super!']),'good')}else fb(`Not quite. The answer is ${fmt(cur.a)}.`,'bad');i++;setTimeout(next,ok?(timer?250:700):(timer?1000:2400))};
+ const showHint=(lead)=>{const b=$('#hintBox');if(!b)return;b.innerHTML='<p class="hint" id="ht"></p>';$('#ht').textContent=lead+hintOf(cur.q);if($('#hintBtn'))$('#hintBtn').hidden=true};
+ const check=()=>{locked=true;const ok=+ans===cur.a;log.push({q:cur,ok,h:hinted});streak=ok&&!hinted?streak+1:ok?streak:0;
+  if(ok){score++;fb(pick(['Correct!','Yes!','Well done!','Super!']),'good');i++;setTimeout(next,timer?250:700)}
+  else if(timer){fb(`Not quite. The answer is ${fmt(cur.a)}.`,'bad');i++;setTimeout(next,1000)}
+  else{fb(`Not quite. The answer is ${fmt(cur.a)}.`,'bad');showHint('How to work it out: ');i++;
+   const r=$('#hintRow');if(r){r.innerHTML='<button class="act" id="nextBtn">Next question</button>';$('#nextBtn').onclick=()=>{r.innerHTML='<button class="act alt" id="hintBtn">💡 Need a hint?</button>';$('#hintBtn').onclick=hintClick;next()}}}};
+ const hintClick=()=>{if(locked)return;hinted=true;showHint('Hint: ')};
+ if($('#hintBtn'))$('#hintBtn').onclick=hintClick;
  const press=k=>{if(locked)return;if(k==='del')ans=ans.slice(0,-1);else if(k==='ok'){if(ans)check();return}else if(ans.length<8)ans+=k;$('#ans').textContent=ans||'?'};
  $('#box').querySelector('.pad').onclick=e=>{const b=e.target.closest('[data-k]');if(b)press(b.dataset.k)};
- keyHandler=e=>{if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');else if(e.key==='Enter')press('ok')};
+ keyHandler=e=>{if(e.key==='Enter'&&$('#nextBtn')){$('#nextBtn').click();return}if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');else if(e.key==='Enter')press('ok')};
  if(timer){const tk=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));const p=$('#prog');if(!p){clearInterval(iv);return}p.textContent=`${left}s · Score ${score}`;if(left<=0)finish()};iv=setInterval(tk,250);tk()}
  next()}
 
@@ -453,9 +551,9 @@ function maths(){const d=S.day,[lab,gens]=DM[d-1],n=ld(d)===29?20:kind(d)==='rev
  const tricky=(m.tm||[]).slice(0,3).map(x=>Object.assign({t:1},x));let k=0;const order=shuf(gens);
  const gen=streak=>{if(tricky.length)return tricky.shift();const g=order[k++%order.length],base=lvlOf(g,d),L=Math.min(3,base+(streak>=5&&base<3?1:0));LV=L;const q=fixNull(g,G[g]());q.g=g;q.boost=L>base;return q};
  numQuiz({title:`Maths: ${lab}`,col:'blue',n,gen,onDone:(s,t,log)=>{
-  const c={};log.forEach(({q,ok})=>{if(q.t||q.boost)return;(c[q.g]=c[q.g]||{c:0,n:0}).n++;if(ok)c[q.g].c++});
+  const c={};log.forEach(({q,ok,h})=>{if(q.t||q.boost)return;const e=c[q.g]=c[q.g]||{c:0,n:0,p:0};e.n++;if(ok)e.c++;if(ok&&!h)e.p++});
   const lv=m.lv||(m.lv={}),ps=m.ps||(m.ps={});let up=0,down=0;
-  Object.entries(c).forEach(([g,v])=>{const cur=lv[g]||1;if(v.n>=3&&v.c===v.n){ps[g]=(ps[g]||0)+1;if(ps[g]>=2&&cur<3){lv[g]=cur+1;ps[g]=0;up++}}else{ps[g]=0;if(v.n>=2&&v.c/v.n<.6&&cur>1){lv[g]=cur-1;down++}}});
+  Object.entries(c).forEach(([g,v])=>{const cur=lv[g]||1;if(v.n>=3&&v.p===v.n){ps[g]=(ps[g]||0)+1;if(ps[g]>=2&&cur<3){lv[g]=cur+1;ps[g]=0;up++}}else{ps[g]=0;if(v.n>=2&&v.c/v.n<.6&&cur>1){lv[g]=cur-1;down++}}});
   let tm=(m.tm||[]).slice();
   log.forEach(({q,ok})=>{if(q.t&&ok)tm=tm.filter(x=>x.q!==q.q);if(!ok&&!tm.some(x=>x.q===q.q))tm.push({q:q.q,a:q.a,g:q.g})});
   m.tm=tm.slice(-20);save('meta');
@@ -551,7 +649,7 @@ function brain(){const d=S.day,[q,a,h]=teaser(d),x=(store['d'+d]||{}).bt;let hin
    else{f.textContent='Not yet. Think again, or try the hint!';f.className='fb bad';ans=''}}
   else if(ans.length<6)ans+=k;$('#ans').textContent=ans||'?'};
  $('#box').querySelector('.pad').onclick=e=>{const b=e.target.closest('[data-k]');if(b)press(b.dataset.k)};
- keyHandler=e=>{if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');else if(e.key==='Enter')press('ok')}}
+ keyHandler=e=>{if(e.key==='Enter'&&$('#nextBtn')){$('#nextBtn').click();return}if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');else if(e.key==='Enter')press('ok')}}
 
 function grammarItems(){const g=C.GRAM,cats=['noun','verb','adjective','adverb','pronoun','preposition','conjunction'],out=[];
  for(let i=0;i<4;i++){const c=pick(cats),others=cats.filter(x=>x!==c);let w1=pick(g[pick(others)]),w2=pick(g[pick(others)]);while(w2===w1)w2=pick(g[pick(others)]);out.push([`Which word is ${/^[aeiou]/.test(c)?'an':'a'} ${c}?`,pick(g[c]),w1,w2])}
