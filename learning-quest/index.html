@@ -132,6 +132,7 @@ textarea.txt{min-height:240px;font-size:20px;line-height:1.6;resize:vertical}
 .lvl{display:inline-block;background:var(--purple);color:#fff;border-radius:999px;padding:6px 16px;font-weight:800;margin-top:6px}
 .prompt{background:var(--bg);border-radius:18px;padding:14px 18px;font-size:20px;font-weight:700;margin-bottom:12px}
 .feedback{background:#efe8ff;color:#2a1660;border-radius:18px;padding:16px 18px;font-size:19px;line-height:1.6;white-space:pre-wrap;margin-top:14px;text-align:left}
+.oops{background:#ffe9e6;color:#5a1408;border-radius:16px;padding:12px 16px;margin-top:10px;text-align:center;font-weight:700}.oops .ot{font-family:Fredoka,sans-serif;font-size:21px;margin:0 0 6px}.oops p{margin:0}
 .hint{background:#fff6d6;color:#4a3600;border-radius:16px;padding:12px 16px;font-weight:700;margin-top:10px;text-align:center}
 .parent{background:var(--bg);min-height:80vh;padding:20px 18px 40px}
 .parent h2{font-size:32px;margin-bottom:6px}
@@ -230,7 +231,7 @@ const tabs=list=>()=>{if(LV>=3&&Math.random()<.3){const a=R(11,12),b=pick(list.f
  return Math.random()<.5?{q:`${b} × ${c}`,a:b*c}:{q:`${c} × ${b}`,a:b*c}};
 const G={
  place(){const D=LV===1?(Math.random()<.7?3:4):LV===2?4:5,n=R(10**(D-1),10**D-1),s=String(n),t=R(0,3);
-  if(t===0){const i=pick([...s].map((c,i)=>i).filter(i=>s[i]!=='0'));return{q:`In ${fmt(n)}, what is the digit ${s[i]} worth?`,a:+s[i]*10**(D-1-i)}}
+  if(t===0){const ok=[...s].map((c,i)=>i).filter(i=>s[i]!=='0'&&s.split(s[i]).length===2);if(!ok.length)return G.place();const i=pick(ok);return{q:`In ${fmt(n)}, what is the digit ${s[i]} worth?`,a:+s[i]*10**(D-1-i)}}
   if(t===1)return{q:[...s].map((c,i)=>+c*10**(D-1-i)).filter(Boolean).map(fmt).join(' + ')+' = ?',a:n};
   const step=D===3?100:D===4?1000:10000;
   if(t===2){const m=n%(10**D-step);return{q:`What is ${fmt(step)} more than ${fmt(m)}?`,a:m+step}}
@@ -477,6 +478,44 @@ function explainOf(q){const s=q.q.replace(/(\d),(\d)/g,'$1$2'),A=q.a,F=fmt,so=` 
   if(d.slice(1).every((x,i)=>x-d[i]===1))return`The gaps are +${d.join(', +')}, so the next gap is +${d[d.length-1]+1}. ${last} + ${d[d.length-1]+1} = ${A}.`;
   const r=Math.round(Math.sqrt(A));if(r*r===A)return`These are square numbers: ${v.map(x=>`${Math.round(Math.sqrt(x))} × ${Math.round(Math.sqrt(x))}`).join(', ')}. Next is ${r} × ${r} = ${A}.`}
  return hintOf(q.q)+so}
+/* ---------- why HIS answer is wrong: spot common mistakes ---------- */
+function mistakeOf(q,g){const s=q.q.replace(/(\d),(\d)/g,'$1$2'),A=q.a,F=fmt,N=(s.match(/\d+/g)||[]).map(Number);let m;
+ const colAdd=(a,b)=>{const x=String(a),y=String(b),L=Math.max(x.length,y.length);let o='';for(let i=0;i<L;i++){const d=(+(x[x.length-1-i]||0))+(+(y[y.length-1-i]||0));o=String(d%10)+o}return +o};
+ const colAddNoCarryKeep=(a,b)=>{const x=String(a).padStart(6,'0'),y=String(b).padStart(6,'0');let o='';for(let i=0;i<6;i++)o+=String(+x[i]+ +y[i]);return +o};
+ const colSubFlip=(a,b)=>{const x=String(a),y=String(b).padStart(String(a).length,'0');let o='';for(let i=0;i<x.length;i++)o+=Math.abs(+x[i]-+y[i]);return +o};
+ const rev=n=>+String(n).split('').reverse().join('');
+ const diff=Math.abs(g-A),dir=g>A?'too big':'too small';
+ // question-specific mistakes
+ if(m=s.match(/^In (\d+), what is the digit (\d) worth/)){if(g===+m[2])return`You wrote just the digit, ${m[2]}. But where a digit sits changes what it is worth, so it is worth more than ${m[2]}.`;if(String(g).replace(/0+$/,'')===m[2])return`You found the right digit but put it in the wrong place. Count the places from the right again.`}
+ if(m=s.match(/^What is (\d+) (more|less) than (\d+)/)){const st=+m[1],n=+m[3];if(m[2]==='more'&&g===n-st)return`You took away, but "more than" means add ${F(st)}.`;if(m[2]==='less'&&g===n+st)return`You added, but "less than" means take away ${F(st)}.`;if(g===n)return`You wrote the same number back. You need to ${m[2]==='more'?'add':'take away'} ${F(st)}.`}
+ if(m=s.match(/^Round (\d+) to the nearest (\d+)/)){const n=+m[1],t=+m[2],lo=Math.floor(n/t)*t;if(g===lo+t&&A===lo)return`You rounded up, but ${F(n)} is before the halfway point ${F(lo+t/2)}, so it rounds down.`;if(g===lo&&A===lo+t)return`You rounded down, but ${F(n)} is ${n===lo+t/2?'exactly at':'past'} halfway (${F(lo+t/2)}), so it rounds up.`;if(g%t)return`Your answer must be a multiple of ${F(t)} (it should end in ${String(t).slice(1)}).`;return`You rounded to the wrong place. Look at the ${F(t)}s.`}
+ if(m=s.match(/^(\d+) \+ (\d+)$/)){const a=+m[1],b=+m[2];if(g===colAdd(a,b))return`You forgot to carry. When a column adds up to 10 or more, carry 1 to the next column.`;if(g===colAddNoCarryKeep(a,b))return`You wrote the whole column total instead of carrying the 1 to the next column.`;if(g===Math.abs(a-b))return`You took away, but the sign is + so you need to add.`}
+ if(m=s.match(/^(\d+) − (\d+)$/)){const a=+m[1],b=+m[2];if(g===colSubFlip(a,b))return`In one column you took the smaller digit from the bigger one. When the top digit is smaller, you need to borrow (exchange) from the next column.`;if(g===a+b)return`You added, but the sign is − so you need to take away.`}
+ if(m=s.match(/^(\d+) × (\d+)$/)){const a=+m[1],b=+m[2];if(g===a+b)return`You added ${a} and ${b}. The sign × means times: ${b} lots of ${a}.`;if(g===a*(b-1)||g===b*(a-1))return`That is one lot short. You need one more ${g===a*(b-1)?a:b}.`;if(g===a*(b+1)||g===b*(a+1))return`That is one lot too many. Take away one ${g===a*(b+1)?a:b}.`;if(a>=10&&a%10&&g===(a-a%10)*b+a%10)return`You multiplied the tens but forgot to multiply the ones by ${b} too.`}
+ if(m=s.match(/^(\d+) ÷ (\d+)/)){const a=+m[1],b=+m[2];if(g===a-b)return`You took away. ÷ means share into equal groups: how many ${b}s make ${a}?`;if(g===a*b)return`You multiplied. ÷ is the opposite: how many ${b}s make ${a}?`}
+ if(m=s.match(/remainder when (\d+) is divided by (\d+)/)){const n=+m[1],b=+m[2];if(g===Math.floor(n/b))return`${g} is how many times ${b} goes into ${n}. The remainder is the bit left over.`;if(g>=b)return`A remainder must be smaller than ${b}, or another ${b} would fit in.`}
+ if(m=s.match(/What is (\d+)\/(\d+) of (\d+)\?/)||s.match(/What is ([½⅓¼¾⅔⅕⅖⅗⅘⅛⅜⅝⅒]) of (\d+)\?/)){let n,d,x;if(m.length===4){n=+m[1];d=+m[2];x=+m[3]}else{const k=Object.keys(FR).find(k=>FR[k]===m[1]).split('/');n=+k[0];d=+k[1];x=+m[2]}
+  if(n>1&&g===x/d)return`${g} is only ${fr(1,d)} of ${x}. You need ${n} of those parts.`;if(g===x-x/d)return`You took ${fr(1,d)} away. "Of" means find that part, not take it away.`;if(g===x*d||(n>1&&g===x*n))return`You multiplied. To find a fraction of a number, divide by the bottom number first.`}
+ if(m=s.match(/^(\d+)\/(\d+) \+ (\d+)\/\2/)){if(g===+m[1]+ +m[3]+ +m[2]||g===2*+m[2])return`Only add the top numbers. The bottom number stays the same.`}
+ if(m=s.match(/minutes from (\d+):(\d\d) to (\d+):(\d\d)/)){const naive=(+m[3]*100+ +m[4])-(+m[1]*100+ +m[2]);if(g===naive)return`You counted as if an hour had 100 minutes. An hour has only 60 minutes!`}
+ if(/minutes are in|seconds are in/.test(s)&&g===N[0]*100)return`An hour has 60 minutes (and a minute has 60 seconds), not 100.`;
+ if(/centimetres are in \d+ m/.test(s)&&(g===N[0]*1000+N[1]||g===N[0]*10+N[1]))return`Remember: 1 metre is 100 centimetres.`;
+ if(/grams are in \d+ kg|millilitres are in \d+ l/.test(s)&&g===N[0]*100+N[1])return`Remember: 1 kg is 1000 g, and 1 litre is 1000 ml.`;
+ if(/perimeter/.test(s)&&/rectangle/.test(s)&&g===N[0]+N[1])return`You only added two sides. A rectangle has 4 sides: go all the way round.`;
+ if(/perimeter/.test(s)&&/rectangle/.test(s)&&g===N[0]*N[1])return`You multiplied, which gives the area. Perimeter means add all the way round.`;
+ if(/area/.test(s)&&/rectangle is (\d+) cm long/.test(s)&&g===2*(N[0]+N[1]))return`You found the perimeter (all the way round). Area means length × width.`;
+ if(/area/.test(s)&&/rectangle is (\d+) cm long/.test(s)&&g===N[0]+N[1])return`You added. Area means length × width.`;
+ if(/change/.test(s)&&N.length>=3&&g===N[0]+N[1])return`${g} is what you spent. Now take that away from ${N[2]} to find the change.`;
+ if(/What comes next/.test(s)&&g===N[N.length-1]+(N[1]-N[0]))return`You added the first gap again, but the gaps are changing. Look at each gap carefully.`;
+ if(/third angle/.test(s)&&g===360-N[0]-N[1])return`A triangle's angles add up to 180°, not 360°.`;
+ // general patterns
+ if(A>9&&g===A*10)return`Your answer has an extra zero: it is 10 times too big.`;
+ if(A%10===0&&g*10===A)return`Your answer is missing a zero: it is 10 times too small.`;
+ if(g>9&&g!==A&&rev(g)===A)return`You have the right digits but they are swapped round. Check which digit goes in each place.`;
+ if(diff===1||diff===2)return`So close! You were just ${diff} ${dir==='too big'?'over':'under'}. Check your counting carefully.`;
+ if(diff===10||diff===100||diff===1000)return`Your answer is ${F(diff)} ${dir==='too big'?'too much':'too little'}. Check the ${diff===10?'tens':diff===100?'hundreds':'thousands'} column again.`;
+ return`Your answer is ${F(diff)} ${dir==='too big'?'more':'less'} than the right answer.`}
+const speakable=t=>t.replace(/(\d),(\d)/g,'$1$2').replace(/×/g,' times ').replace(/÷/g,' divided by ').replace(/ − /g,' take away ').replace(/ = /g,' equals ').replace(/°/g,' degrees').replace(/(\d+)\/(\d+)/g,'$1 over $2').replace(/½/g,'a half').replace(/⅓/g,'a third').replace(/¼/g,'a quarter').replace(/¾/g,'three quarters').replace(/⅔/g,'two thirds').replace(/⅕/g,'a fifth').replace(/[⅖⅗⅘⅛⅜⅝⅒]/g,c=>({'⅖':'two fifths','⅗':'three fifths','⅘':'four fifths','⅛':'an eighth','⅜':'three eighths','⅝':'five eighths','⅒':'a tenth'})[c]).replace(/"/g,'');
 // fix generators that returned a:null by computing from the question
 const fixNull=(g,q)=>{if(q.a!==null)return q;
  if(g==='fadd'){const m=q.q.match(/^(\d+)\/(\d+)/);return{q:q.q,a:+m[1]-+m[2]}}
@@ -597,12 +636,18 @@ function numQuiz({title,col,n,gen,timer=0,onDone}){
  const next=()=>{if(!$('#q'))return;if(!timer&&i>=n)return finish();cur=gen(streak);ans='';locked=false;hinted=false;if($('#hintBox'))$('#hintBox').innerHTML='';if($('#hintBtn'))$('#hintBtn').hidden=false;$('#q').textContent=cur.q;$('#q').className=cur.q.length>40?'q small':'q';$('#ans').textContent='?';fb('','');
   $('#tag').textContent=cur.t?'Tricky one from before':cur.boost?'Challenge question!':'';if(!timer)$('#prog').textContent=`${i+1} of ${n}`};
  const showHint=(lead)=>{const b=$('#hintBox');if(!b)return;b.innerHTML='<p class="hint" id="ht"></p>';$('#ht').textContent=lead+hintOf(cur.q);if($('#hintBtn'))$('#hintBtn').hidden=true};
- const showWhy=()=>{const b=$('#hintBox');if(b){b.innerHTML='<p class="hint" id="ht"></p>';$('#ht').textContent='Why: '+explainOf(cur)}
-  const r=$('#hintRow');if(r){r.innerHTML='<button class="act" id="nextBtn">Next question</button>';$('#nextBtn').onclick=()=>{r.innerHTML='<button class="act alt" id="hintBtn">💡 Need a hint?</button>';$('#hintBtn').onclick=hintClick;next()}}};
+ const showWhy=(given)=>{const b=$('#hintBox'),ex=explainOf(cur);
+  if(b&&given===undefined){b.innerHTML='<p class="hint" id="ht"></p>';$('#ht').textContent='Why: '+ex}
+  if(b&&given!==undefined){const mk=mistakeOf(cur,given);
+   b.innerHTML='<div class="oops"><p class="ot" id="ot"></p><p id="om"></p></div><p class="hint" id="ht"></p>'+(canSpeak()?'<div class="row" style="margin-top:8px"><button class="act alt" id="hear">🔊 Hear it again</button></div>':'');
+   $('#ot').textContent=`You said ${fmt(given)}, but the answer is ${fmt(cur.a)}.`;$('#om').textContent='Why yours is wrong: '+mk;$('#ht').textContent='How to get it right: '+ex;
+   const talk=()=>say(speakable(`You said ${given}, but the answer is ${cur.a}. ${mk} Here is how to get it right. ${ex}`));
+   if($('#hear'))$('#hear').onclick=talk;talk()}
+  const r=$('#hintRow');if(r){r.innerHTML='<button class="act" id="nextBtn">Next question</button>';$('#nextBtn').onclick=()=>{hush();r.innerHTML='<button class="act alt" id="hintBtn">💡 Need a hint?</button>';$('#hintBtn').onclick=hintClick;next()}}};
  const check=()=>{locked=true;const ok=+ans===cur.a;log.push({q:cur,ok,h:hinted});streak=ok&&!hinted?streak+1:ok?streak:0;
   if(ok)score++;
   if(timer){if(ok){fb(pick(['Correct!','Yes!','Well done!','Super!']),'good');setTimeout(next,250)}else{fb(`Not quite. The answer is ${fmt(cur.a)}.`,'bad');setTimeout(next,1000)}i++;return}
-  fb(ok?pick(['Correct!','Yes!','Well done!','Super!']):`Not quite. The answer is ${fmt(cur.a)}.`,ok?'good':'bad');i++;showWhy()};
+  fb(ok?pick(['Correct!','Yes!','Well done!','Super!']):'Not quite!',ok?'good':'bad');i++;showWhy(ok?undefined:+ans)};
  const hintClick=()=>{if(locked)return;hinted=true;showHint('Hint: ')};
  if($('#hintBtn'))$('#hintBtn').onclick=hintClick;
  const press=k=>{if(locked)return;if(k==='del')ans=ans.slice(0,-1);else if(k==='ok'){if(ans)check();return}else if(ans.length<8)ans+=k;$('#ans').textContent=ans||'?'};
