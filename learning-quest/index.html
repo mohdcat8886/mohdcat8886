@@ -196,7 +196,7 @@ const doneCount=d=>{const x=store['d'+d]||{};return KEYS.filter(k=>x[k]).length}
 function unlocked(){let u=1;for(let d=1;d<DAYS;d++){if(doneCount(d)>=3)u=d+1;else break}return u}
 const target=d=>C.TARGET[th(d)];
 function starsFor(d,k){const x=(store['d'+d]||{})[k];if(!x)return 0;
- if(k==='w'){const t=target(d),need=x.cn===5?4:3;return x.words>=t&&x.checks>=need?3:x.words>=t/2?2:1}
+ if(k==='w'){const t=target(d);return x.words>=t&&x.checks>=3?3:x.words>=t/2?2:1}
  if(k==='bt')return x.ok?(x.hint?1:2):0;
  const p=x.s/x.t;return p>=.9?3:p>=.7?2:1}
 const dayStars=d=>KEYS.reduce((a,k)=>a+starsFor(d,k),0);
@@ -207,9 +207,7 @@ const starsOf=(s,t)=>s/t>=.9?3:s/t>=.7?2:1;
 const allDays=()=>Object.keys(store).filter(k=>/^d\d+$/.test(k)).map(k=>store[k]);
 
 /* ---------- spelling, quiz content ---------- */
-function spellWords(d){const b=baseWords(d),pool=month(d)===1?C.CHALLENGE1:C.CHALLENGE2,ch=[];for(let i=0;ch.length<3&&i<10;i++){const w=pool[((ld(d)-1)*3+i)%pool.length];if(!b.includes(w))ch.push(w)}return[...b,...ch]}
-const isChallenge=w=>C.CHALLENGE1.includes(w)||C.CHALLENGE2.includes(w);
-function baseWords(d){const t=kind(d),r=seeded(d*7919),cw=meta().cw||[];
+function spellWords(d){const t=kind(d),r=seeded(d*7919),cw=meta().cw||[];
  if(cw.length){const s=((d-1)*5)%cw.length;return Array.from({length:Math.min(5,cw.length)},(_,i)=>cw[(s+i)%cw.length])}
  const base=month(d)===1?0:20;
  if(t==='learn')return C.SPELL[tw(d)*5+(ld(d)-1)%7];
@@ -402,6 +400,83 @@ function hintOf(qq){const s=qq.replace(/(\d),(\d)/g,'$1$2'),N=(s.match(/\d+(\.\d
   if(d.slice(1).every((x,i)=>x-d[i]===1))return`Look at the gaps: +${d.join(', +')}. The gap grows by 1 each time.`;
   return'Look at the gaps: '+d.map(x=>'+'+x).join(', ')+'. Can you see a pattern? (Try 1 × 1, 2 × 2, 3 × 3…)'}
  return'Read it again slowly. Write down the numbers, draw a picture, and work out what the question wants.'}
+/* ---------- worked answers: show the reasoning, step by step ---------- */
+function explainOf(q){const s=q.q.replace(/(\d),(\d)/g,'$1$2'),A=q.a,F=fmt,so=` So the answer is ${F(A)}.`;let m;
+ const parts=n=>{const d=String(n),o=[];for(let i=0;i<d.length;i++)if(d[i]!=='0')o.push(+d[i]*10**(d.length-1-i));return o};
+ const pl=['ones','tens','hundreds','thousands','ten thousands'];
+ if(m=s.match(/^In (\d+), what is the digit (\d) worth/)){const n=m[1],i=n.indexOf(m[2])>=0?[...n].findIndex((c,k)=>c===m[2]&&+c*10**(n.length-1-k)===A):0,p=n.length-1-i;return`In ${F(n)}, the ${m[2]} is in the ${pl[p]} place. ${m[2]} ${m[2]==='1'?pl[p].replace(/s$/,''):pl[p]} = ${m[2]} × ${F(10**p)} = ${F(A)}.`}
+ if(/^\d+( \+ \d+)+ = \?$/.test(s)){const p=s.split(' = ')[0].split(' + ');return`Put the parts together: ${p.map(F).join(' + ')} makes ${F(A)}. Each part fills one place.`}
+ if(m=s.match(/^What is (\d+) (more|less) than (\d+)/)){const n=+m[3],st=+m[1],a=String(n).padStart(6,'0'),b=String(A).padStart(6,'0'),ch=[...a].filter((c,i)=>c!==b[i]).length;return`${F(n)} ${m[2]==='more'?'+':'−'} ${F(st)} = ${F(A)}. `+(ch===1?`Only the ${pl[String(st).length-1]} digit changed.`:`The ${pl[String(st).length-1]} digit ${m[2]==='more'?'went past 9, so the next digit went up too':'was 0, so we had to borrow from the next digit'}.`)}
+ if(m=s.match(/^Round (\d+) to the nearest (\d+)/)){const n=+m[1],t=+m[2],lo=Math.floor(n/t)*t,h=lo+t/2;return`${F(n)} is between ${F(lo)} and ${F(lo+t)}. Halfway is ${F(h)}. ${n>=h?`${F(n)} is ${n===h?'exactly at':'past'} halfway, so round up`:`${F(n)} is before halfway, so round down`} to ${F(A)}.`}
+ if(m=s.match(/^(\d+) \+ 99$/))return`${F(m[1])} + 100 = ${F(+m[1]+100)}. Then take away 1: ${F(+m[1]+100)} − 1 = ${F(A)}.`;
+ if(m=s.match(/^(\d+) − 99$/))return`${F(m[1])} − 100 = ${F(+m[1]-100)}. Then add 1 back: ${F(+m[1]-100)} + 1 = ${F(A)}.`;
+ if(m=s.match(/^Double (\d+)/)){const n=+m[1],t=n-n%10,o=n%10;return o?`${n} = ${t} + ${o}. Double ${t} is ${2*t}, double ${o} is ${2*o}. ${2*t} + ${2*o} = ${A}.`:`Double ${t} is ${A}.`}
+ if(m=s.match(/^Half of (\d+)/)){const n=+m[1];return`${A} + ${A} = ${n}, so half of ${n} is ${A}.`}
+ if(m=s.match(/^Quarter of (\d+)/))return`Half of ${m[1]} is ${+m[1]/2}. Half of ${+m[1]/2} is ${A}. So a quarter of ${m[1]} is ${A}.`;
+ if(m=s.match(/^(\d+) \+ (\d+) \+ (\d+)$/)){const ab=+m[1]+ +m[2];return`${m[1]} + ${m[2]} = ${ab}. Then ${ab} + ${m[3]} = ${A}.`}
+ if(m=s.match(/^(\d+) \+ (\d+)$/)){let a=+m[1];const st=[];for(const p of parts(+m[2])){st.push(`${F(a)} + ${F(p)} = ${F(a+p)}`);a+=p}return st.join(', then ')+'.'+so}
+ if(m=s.match(/^(\d+) − (\d+)$/)){let a=+m[1];const st=[];for(const p of parts(+m[2])){st.push(`${F(a)} − ${F(p)} = ${F(a-p)}`);a-=p}return st.join(', then ')+'.'+so}
+ if(m=s.match(/^(\d+(?:\.\d)?) × (10|100)$/))return`Times ${m[2]} moves every digit ${m[2]==='10'?'one place':'two places'} to the left. ${m[1]} becomes ${F(A)}.`;
+ if(m=s.match(/^(\d+) ÷ (10|100)$/))return`Divide by ${m[2]} moves every digit ${m[2]==='10'?'one place':'two places'} to the right. ${F(m[1])} becomes ${F(A)}.`;
+ if(m=s.match(/^\? × (\d+) = (\d+)$/)||s.match(/^(\d+) × \? = (\d+)$/)||s.match(/^(\d+) ÷ (\d+)(?: = \?)?$/))
+  {if(s.includes('÷'))return`${m[2]} × ${A} = ${m[1]}, so ${m[1]} ÷ ${m[2]} = ${A}.`;return`${m[1]} × ${A} = ${m[2]}, so the missing number is ${A}.`}
+ if(m=s.match(/^(\d+) ÷ \? = (\d+)$/))return`${A} × ${m[2]} = ${m[1]}, so ${m[1]} ÷ ${A} = ${m[2]}.`;
+ if(m=s.match(/^(\d+) × (\d+)$/)){let a=+m[1],b=+m[2];if(b>a)[a,b]=[b,a];
+  if(a>=11&&a%10){const t=a-a%10,o=a%10;return`${a} = ${t} + ${o}. ${t} × ${b} = ${t*b} and ${o} × ${b} = ${o*b}. ${t*b} + ${o*b} = ${A}.`}
+  return`${b} lots of ${a}: ${Array.from({length:Math.min(b,12)},(_,i)=>a*(i+1)).join(', ')}. So ${a} × ${b} = ${A}.`}
+ if(m=s.match(/^\? \+ (\d+) = (\d+)$/))return`${m[2]} − ${m[1]} = ${A}. Check: ${A} + ${m[1]} = ${m[2]}.`;
+ if(m=s.match(/^(\d+) − \? = (\d+)$/))return`${m[1]} − ${m[2]} = ${A}. Check: ${m[1]} − ${A} = ${m[2]}.`;
+ if(m=s.match(/remainder when (\d+) is divided by (\d+)/)){const n=+m[1],b=+m[2],k=Math.floor(n/b);return`${b} × ${k} = ${b*k}, and ${b} × ${k+1} = ${b*(k+1)} is too big. ${n} − ${b*k} = ${A} left over.`}
+ if(m=s.match(/What is (\d+)\/(\d+) of (\d+)\?/)||s.match(/What is ([½⅓¼¾⅔⅕⅖⅗⅘⅛⅜⅝⅒]) of (\d+)\?/)){let n,d,x;if(m.length===4){n=+m[1];d=+m[2];x=+m[3]}else{const k=Object.keys(FR).find(k=>FR[k]===m[1]).split('/');n=+k[0];d=+k[1];x=+m[2]}
+  return n===1?`${fr(1,d)} means share into ${d} equal groups. ${x} ÷ ${d} = ${A}.`:`${fr(1,d)} of ${x} is ${x} ÷ ${d} = ${x/d}. ${fr(n,d)} is ${n} of those: ${x/d} × ${n} = ${A}.`}
+ if(m=s.match(/^(\d+)\/(\d+) ([+−]) (\d+)\/\2 = \?/))return`The parts are all ${FN[m[2]]||'the same size'}, so the bottom stays ${m[2]}. ${m[1]} ${m[3]} ${m[4]} = ${A}, so it is ${A}/${m[2]}.`;
+ if(m=s.match(/^(\d+)\/(\d+) is the same as 1 whole/))return`1 whole = ${m[2]}/${m[2]}. ${m[1]} − ${m[2]} = ${A}, so ${m[1]}/${m[2]} = 1 whole and ${A}/${m[2]}.`;
+ if((m=s.match(/How many (halves|thirds|quarters|fifths|sixths|sevenths|eighths|ninths|tenths|twelfths) (make one whole|are in (\d+) wholes)/))&&!/0\.|\d\.\d/.test(s)){const k=A/(+m[3]||1);return m[3]?`1 whole = ${k} ${m[1]}. ${m[3]} wholes = ${m[3]} × ${k} = ${A} ${m[1]}.`:`Cut 1 whole into ${m[1]} and you get ${A} equal pieces.`}
+ if(m=s.match(/^0\.(\d) \+ 0\.(\d)/))return`${m[1]} tenths + ${m[2]} tenths = ${A} tenths (that is 0.${A}).`;
+ if(m=s.match(/How many tenths are in 0\.(\d)\?/))return`The first digit after the point is tenths. 0.${m[1]} has ${A} tenths.`;
+ if(m=s.match(/How many tenths are in (\d+)\.(\d)\?/))return`${m[1]} wholes = ${m[1]*10} tenths. ${m[1]*10} + ${m[2]} = ${A} tenths.`;
+ if(m=s.match(/How many hundredths are in 0\.(\d\d)/))return`0.${m[1]} is ${m[1][0]} tenths and ${m[1][1]} hundredths. ${m[1][0]} tenths = ${m[1][0]*10} hundredths, so ${m[1][0]*10} + ${m[1][1]} = ${A} hundredths.`;
+ if(m=s.match(/minutes from (\d+):(\d\d) to (\d+):(\d\d)/)){const h1=+m[1],m1=+m[2],h2=+m[3],m2=+m[4];if(h1===h2)return`${m2} − ${m1} = ${A} minutes.`;
+  const st=[`${h1}:${m[2]} to ${h1+1}:00 is ${60-m1} minutes`];if(h2-h1>1)st.push(`${h1+1}:00 to ${h2}:00 is ${(h2-h1-1)*60} minutes`);if(m2)st.push(`${h2}:00 to ${h2}:${m[4]} is ${m2} minutes`);return st.join('. ')+(st.length>1?`. Altogether ${A} minutes.`:'.')}
+ if(m=s.match(/minutes are in (\d+) and a half hours/))return`${m[1]} × 60 = ${m[1]*60} minutes, plus 30 for the half hour: ${A} minutes.`;
+ const unit=[[/minutes are in (\d+) hours/,60,'1 hour = 60 minutes'],[/seconds are in (\d+) minutes/,60,'1 minute = 60 seconds'],[/days are in (\d+) weeks\?/,7,'1 week = 7 days'],[/hours are in (\d+) days?/,24,'1 day = 24 hours'],[/months are in (\d+) years/,12,'1 year = 12 months']];
+ for(const [r,k,t] of unit)if(m=s.match(r))return`${t}. ${m[1]} × ${k} = ${A}.`;
+ if(m=s.match(/days are in (\d+) weeks and (\d+) days/))return`1 week = 7 days. ${m[1]} × 7 = ${m[1]*7}, then ${m[1]*7} + ${m[2]} = ${A} days.`;
+ if(m=s.match(/(grams|centimetres|millilitres) are in (\d+) (kg|m|l) (\d+)/)){const k={kg:1000,m:100,l:1000}[m[3]],u={kg:'g',m:'cm',l:'ml'}[m[3]];return`1 ${m[3]} = ${k} ${u}. ${m[2]} × ${k} = ${m[2]*k}, then ${m[2]*k} + ${m[4]} = ${F(A)}.`}
+ if(m=s.match(/centimetres are in (\d+) and a half metres/))return`${m[1]} m = ${m[1]*100} cm. Half a metre = 50 cm. ${m[1]*100} + 50 = ${A} cm.`;
+ if(s.includes('half a metre'))return'1 metre = 100 cm, and half of 100 is 50.';if(s.includes('half a kilogram'))return'1 kilogram = 1000 g, and half of 1000 is 500.';
+ if(m=s.match(/How many \w+ are in (\d+) (metres|kilograms|litres|centimetres|kilometres)/)){const k={metres:100,kilograms:1000,litres:1000,centimetres:10,kilometres:1000}[m[2]],u={metres:'centimetres',kilograms:'grams',litres:'millilitres',centimetres:'millimetres',kilometres:'metres'}[m[2]];return`1 ${m[2].replace(/s$/,'')} = ${F(k)} ${u}. ${m[1]} × ${F(k)} = ${F(A)} ${u}.`}
+ const SHW={'edges does a cube':'A cube has 4 edges round the top, 4 round the bottom and 4 going up the sides: 4 + 4 + 4 = 12.','faces does a cube':'A cube is like a dice: top, bottom, front, back, left and right. That is 6 faces.','corners (vertices) does a cube':'A cube has 4 corners on top and 4 on the bottom: 4 + 4 = 8.','sides does a hexagon':'"Hex" means 6, so a hexagon has 6 sides, like a honeycomb cell.','sides does a pentagon':'"Pent" means 5, so a pentagon has 5 sides.','sides does an octagon':'"Oct" means 8 (like an octopus\'s 8 arms), so an octagon has 8 sides.','faces does a square-based pyramid':'1 square face on the bottom + 4 triangle faces = 5 faces.','edges does a square-based pyramid':'4 edges round the square bottom + 4 edges going up to the top point = 8 edges.','right angles does a rectangle':'Every corner of a rectangle is a square corner, and it has 4 corners, so 4 right angles.','faces does a cuboid':'Like a cereal box: top, bottom, front, back and 2 sides = 6 faces.','faces does a triangular prism':'2 triangle ends + 3 rectangle sides = 5 faces.','sides do 3 triangles':'Each triangle has 3 sides. 3 × 3 = 9 sides.','corners do 2 squares':'Each square has 4 corners. 2 × 4 = 8 corners.','sides do a square and a pentagon':'A square has 4 sides and a pentagon has 5. 4 + 5 = 9 sides.','edges does a triangular prism':'3 edges on each triangle end (3 + 3 = 6), plus 3 long edges joining them: 6 + 3 = 9.'};
+ for(const k in SHW)if(s.includes(k))return SHW[k];
+ const sum=(a,b)=>+a+ +b;
+ if(m=s.match(/(\d+) coins and a (?:pen|drink) costs? (\d+) coins.*from (\d+)/)||s.match(/for (\d+) coins and a drink for (\d+) coins.*from (\d+)/))return`You spend ${m[1]} + ${m[2]} = ${sum(m[1],m[2])} coins. Change: ${m[3]} − ${sum(m[1],m[2])} = ${A} coins.`;
+ if(m=s.match(/costs (\d+) coins\. You pay with (\d+)/))return`Change = what you pay − the price: ${m[2]} − ${m[1]} = ${A} coins.`;
+ if(m=s.match(/One mango costs (\d+) coins\. How much do (\d+)/))return`${m[2]} mangoes × ${m[1]} coins = ${A} coins.`;
+ if(m=s.match(/things for (\d+), (\d+) and (\d+) coins/))return`${m[1]} + ${m[2]} = ${sum(m[1],m[2])}, then ${sum(m[1],m[2])} + ${m[3]} = ${A} coins.`;
+ if(m=s.match(/has (\d+) boxes with (\d+) pencils.*gives away (\d+)/))return`${m[1]} boxes × ${m[2]} pencils = ${m[1]*m[2]} pencils. Then ${m[1]*m[2]} − ${m[3]} = ${A} left.`;
+ if(m=s.match(/(\d+) sweets are shared equally between (\d+)/))return`Sharing equally is dividing: ${m[1]} ÷ ${m[2]} = ${A}, because ${m[2]} × ${A} = ${m[1]}.`;
+ if(m=s.match(/travel (\d+) km\. It has gone (\d+) km/))return`Distance left = whole journey − distance gone: ${m[1]} − ${m[2]} = ${A} km.`;
+ if(m=s.match(/legs do (\d+) spiders/))return`Each spider has 8 legs. ${m[1]} × 8 = ${A} legs.`;
+ if(m=s.match(/has (\d+) rows of (\d+) chairs\. (\d+) more/))return`${m[1]} rows × ${m[2]} chairs = ${m[1]*m[2]}. Add the extra ${m[3]}: ${m[1]*m[2]} + ${m[3]} = ${A} chairs.`;
+ if(m=s.match(/read (\d+) pages on Monday and (\d+) pages/))return`Altogether means add: ${m[1]} + ${m[2]} = ${A} pages.`;
+ if(m=s.match(/(\d+) bags\. Each bag has (\d+) red apples and (\d+) green/))return`One bag: ${m[2]} + ${m[3]} = ${sum(m[2],m[3])} apples. ${m[1]} bags × ${sum(m[2],m[3])} = ${A} apples.`;
+ if(m=s.match(/angles of a triangle are (\d+)° and (\d+)°/))return`A triangle's angles add up to 180°. ${m[1]} + ${m[2]} = ${sum(m[1],m[2])}, and 180 − ${sum(m[1],m[2])} = ${A}°.`;
+ if(m=s.match(/One part is (\d+)°/))return`A right angle is 90°. 90 − ${m[1]} = ${A}°.`;
+ if(s.includes('right angles make'))return`A right angle is a quarter turn. ${A===4?'4 quarters make a full turn':'2 quarters make a half turn'}, so it is ${A} right angles.`;
+ if(s.includes('degrees'))return`A right angle (quarter turn) is 90°. A straight line (half turn) is 2 × 90 = 180°. A full turn is 4 × 90 = 360°.${so}`;
+ if(m=s.match(/rectangle is (\d+) cm long and (\d+) cm wide\. What is its perimeter/))return`Go all the way round: ${m[1]} + ${m[2]} + ${m[1]} + ${m[2]} = ${A} cm.`;
+ if(m=s.match(/square has sides of (\d+) cm\. What is its perimeter/))return`4 equal sides: ${m[1]} × 4 = ${A} cm.`;
+ if(m=s.match(/triangle has sides of (\d+) cm, (\d+) cm and (\d+) cm/))return`Add all three sides: ${m[1]} + ${m[2]} + ${m[3]} = ${A} cm.`;
+ if(m=s.match(/rectangle is (\d+) cm by (\d+) cm\. A (\d+) cm by (\d+) cm piece/))return`Whole: ${m[1]} × ${m[2]} = ${m[1]*m[2]}. Cut piece: ${m[3]} × ${m[4]} = ${m[3]*m[4]}. ${m[1]*m[2]} − ${m[3]*m[4]} = ${A} square cm.`;
+ if(m=s.match(/area of (\d+) square cm\. It is (\d+) cm long/))return`Length × width = area, so ${m[2]} × ? = ${m[1]}. ${m[2]} × ${A} = ${m[1]}, so it is ${A} cm wide.`;
+ if(m=s.match(/rectangle is (\d+) cm long and (\d+) cm wide\. What is its area/))return`Area = length × width: ${m[1]} × ${m[2]} = ${A} square cm.`;
+ if(m=s.match(/square has sides of (\d+) cm\. What is its area/))return`Area = side × side: ${m[1]} × ${m[1]} = ${A} square cm.`;
+ if(s.includes('What comes next')){const v=(s.match(/\d+/g)||[]).map(Number),d=v.slice(1).map((x,i)=>x-v[i]),last=v[v.length-1];
+  if(d.every(x=>x===d[0]))return`The numbers go ${d[0]>0?'up':'down'} by ${Math.abs(d[0])} each time. ${last} ${d[0]>0?'+':'−'} ${Math.abs(d[0])} = ${A}.`;
+  if(v.slice(1).every((x,i)=>x===v[i]*2))return`Each number is double the one before. Double ${last} = ${A}.`;
+  if(d.slice(1).every((x,i)=>x-d[i]===1))return`The gaps are +${d.join(', +')}, so the next gap is +${d[d.length-1]+1}. ${last} + ${d[d.length-1]+1} = ${A}.`;
+  const r=Math.round(Math.sqrt(A));if(r*r===A)return`These are square numbers: ${v.map(x=>`${Math.round(Math.sqrt(x))} × ${Math.round(Math.sqrt(x))}`).join(', ')}. Next is ${r} × ${r} = ${A}.`}
+ return hintOf(q.q)+so}
 // fix generators that returned a:null by computing from the question
 const fixNull=(g,q)=>{if(q.a!==null)return q;
  if(g==='fadd'){const m=q.q.match(/^(\d+)\/(\d+)/);return{q:q.q,a:+m[1]-+m[2]}}
@@ -522,11 +597,12 @@ function numQuiz({title,col,n,gen,timer=0,onDone}){
  const next=()=>{if(!$('#q'))return;if(!timer&&i>=n)return finish();cur=gen(streak);ans='';locked=false;hinted=false;if($('#hintBox'))$('#hintBox').innerHTML='';if($('#hintBtn'))$('#hintBtn').hidden=false;$('#q').textContent=cur.q;$('#q').className=cur.q.length>40?'q small':'q';$('#ans').textContent='?';fb('','');
   $('#tag').textContent=cur.t?'Tricky one from before':cur.boost?'Challenge question!':'';if(!timer)$('#prog').textContent=`${i+1} of ${n}`};
  const showHint=(lead)=>{const b=$('#hintBox');if(!b)return;b.innerHTML='<p class="hint" id="ht"></p>';$('#ht').textContent=lead+hintOf(cur.q);if($('#hintBtn'))$('#hintBtn').hidden=true};
+ const showWhy=()=>{const b=$('#hintBox');if(b){b.innerHTML='<p class="hint" id="ht"></p>';$('#ht').textContent='Why: '+explainOf(cur)}
+  const r=$('#hintRow');if(r){r.innerHTML='<button class="act" id="nextBtn">Next question</button>';$('#nextBtn').onclick=()=>{r.innerHTML='<button class="act alt" id="hintBtn">💡 Need a hint?</button>';$('#hintBtn').onclick=hintClick;next()}}};
  const check=()=>{locked=true;const ok=+ans===cur.a;log.push({q:cur,ok,h:hinted});streak=ok&&!hinted?streak+1:ok?streak:0;
-  if(ok){score++;fb(pick(['Correct!','Yes!','Well done!','Super!']),'good');i++;setTimeout(next,timer?250:700)}
-  else if(timer){fb(`Not quite. The answer is ${fmt(cur.a)}.`,'bad');i++;setTimeout(next,1000)}
-  else{fb(`Not quite. The answer is ${fmt(cur.a)}.`,'bad');showHint('How to work it out: ');i++;
-   const r=$('#hintRow');if(r){r.innerHTML='<button class="act" id="nextBtn">Next question</button>';$('#nextBtn').onclick=()=>{r.innerHTML='<button class="act alt" id="hintBtn">💡 Need a hint?</button>';$('#hintBtn').onclick=hintClick;next()}}}};
+  if(ok)score++;
+  if(timer){if(ok){fb(pick(['Correct!','Yes!','Well done!','Super!']),'good');setTimeout(next,250)}else{fb(`Not quite. The answer is ${fmt(cur.a)}.`,'bad');setTimeout(next,1000)}i++;return}
+  fb(ok?pick(['Correct!','Yes!','Well done!','Super!']):`Not quite. The answer is ${fmt(cur.a)}.`,ok?'good':'bad');i++;showWhy()};
  const hintClick=()=>{if(locked)return;hinted=true;showHint('Hint: ')};
  if($('#hintBtn'))$('#hintBtn').onclick=hintClick;
  const press=k=>{if(locked)return;if(k==='del')ans=ans.slice(0,-1);else if(k==='ok'){if(ans)check();return}else if(ans.length<8)ans+=k;$('#ans').textContent=ans||'?'};
@@ -543,7 +619,9 @@ function mcq({title,col,items,intro='',onDone}){
   const bs=[...$('#box').querySelectorAll('.opt')];
   bs.forEach((b,j)=>b.onclick=()=>{const ok=opts[j]===o[0];bs.forEach((x,k)=>{x.disabled=true;if(opts[k]===o[0])x.classList.add('right')});
    if(ok){score++;$('#fb').textContent='Correct!';$('#fb').className='fb good'}else{b.classList.add('wrong');$('#fb').textContent='The right answer is shown in green.';$('#fb').className='fb bad'}
-   i++;setTimeout(show,ok?900:2200)})};
+   i++;const why=typeof items[i-1].why==='function'?items[i-1].why():items[i-1].why;
+   if(!why){setTimeout(show,ok?900:2200);return}
+   $('#fb').insertAdjacentHTML('afterend','<p class="hint" id="ht"></p><div class="row"><button class="act" id="nextBtn">Next question</button></div>');$('#ht').textContent='Why: '+why;$('#nextBtn').onclick=show})};
  shell(title,col,'');show()}
 
 /* ----- maths with adaptive levels and tricky review ----- */
@@ -571,7 +649,7 @@ function spelling(){const d=S.day,m=meta(),trick=(m.ts||[]).slice(0,3),base=spel
  const show=()=>{if(!$('#box'))return;if(i>=words.length){let ts=(m.ts||[]).filter(w=>!right.includes(w));wrong.forEach(w=>{if(!ts.includes(w))ts.push(w)});m.ts=ts.slice(-20);save('meta');
    record('sp',{s:score,t:words.length});return result('Spelling','coral',score,words.length,starsOf(score,words.length),spelling)}
   peeked=false;busy=false;const w=words[i];$('#prog').textContent=`${i+1} of ${words.length}`;
-  $('#box').innerHTML=`<p class="tag">${trick.includes(w)?'Tricky word from before':isChallenge(w)?'Challenge word!':''}</p><p class="q small">${sp?'Listen, then type the word.':'Look at the word, then it hides. Type it from memory.'}</p>
+  $('#box').innerHTML=`<p class="tag">${trick.includes(w)?'Tricky word from before':''}</p><p class="q small">${sp?'Listen, then type the word.':'Look at the word, then it hides. Type it from memory.'}</p>
    <div class="row">${sp?`<button class="act" id="hear">${i===0?'Hear the first word':'Hear the word'}</button>`:''}<button class="act alt" id="peek">${sp?'Peek':'Show the word'}</button></div>
    <p class="peek" id="pw"></p>
    <input class="txt spellin" id="sp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the word">
@@ -598,7 +676,7 @@ function reading(){const d=S.day,P=passage(d),words=P.p.join(' ').split(/\s+/).l
    const wpm=Math.round(words/(sec/60)),m=meta();(m.wpm=m.wpm||[]).push({d,w:wpm,at:Date.now()});m.wpm=m.wpm.slice(-40);save('meta');
    $('#tm').textContent=`${wpm} words per minute! (${words} words in ${Math.round(sec)} seconds)`}};
  $('#go').onclick=()=>{clearInterval(iv);hush();
-  mcq({title:'Reading: '+P.t,col:'green',items:[...P.q,...(C.HARDQ[C.PASS.indexOf(P)]||[])],intro:`<img class="qart" src="${passImg(P)}" alt="">`,onDone:(s,t)=>{
+  mcq({title:'Reading: '+P.t,col:'green',items:P.q.map(x=>Object.assign([...x],{why:()=>storyWhy(P,x)})),intro:`<img class="qart" src="${passImg(P)}" alt="">`,onDone:(s,t)=>{
    const old=(store['d'+d]||{}).r||{};$('#prog').textContent='Book time';
    $('#box').innerHTML=`<div class="res"><div class="stars">${starStr(starsOf(s,t))}</div><h3>You got ${s} out of ${t}!</h3></div>
     <p class="prompt">Did you read your story book today? Write how many minutes, and the book's name.</p>
@@ -609,7 +687,7 @@ function reading(){const d=S.day,P=passage(d),words=P.p.join(' ').split(/\s+/).l
 
 /* ----- writing with Claude feedback ----- */
 function writing(){const d=S.day,x=(store['d'+d]||{}).w||{},T=target(d);
- const CK=['I used capital letters and full stops (or ? and !) correctly.','I used joining words like because, although, when or while.','I used at least 3 interesting describing words (like enormous or carefully).','I started my sentences in different ways (like Suddenly, After lunch, or Although).','I checked my spelling and read my writing again to improve it.'];
+ const CK=['I used capital letters at the start of sentences and for names.','I ended every sentence with a full stop, ? or !','I used a joining word like because, and, but or so.'];
  shell('Writing','purple',`<p class="prompt">${esc(C.PROMPTS[d-1])}</p>
   <textarea class="txt" id="wt" placeholder="Start writing here…" aria-label="Your writing">${esc(x.text||'')}</textarea>
   <p class="wc" id="wc"></p>
@@ -624,14 +702,15 @@ function writing(){const d=S.day,x=(store['d'+d]||{}).w||{},T=target(d);
  if(x.fb)showFb(x.fb);
  $('#sv').onclick=async()=>{const n=cnt();if(n<3){$('#fb').textContent='Write a little more first!';$('#fb').className='fb bad';return}
   const checks=[...document.querySelectorAll('[data-c]')].filter(c=>c.checked).length,text=wt.value.slice(0,6000);
-  record('w',{text,words:n,checks,cn:5});const f=$('#fb');f.textContent=`Saved! ${starStr(starsFor(d,'w'))}  You wrote ${n} words.`;f.className='fb good';
+  record('w',{text,words:n,checks});const f=$('#fb');f.textContent=`Saved! ${starStr(starsFor(d,'w'))}  You wrote ${n} words.`;f.className='fb good';
   if(!sampleFn)return;
   const a=$('#fbArea');a.innerHTML='<div class="feedback">Claude is reading your writing…</div>';
-  try{const r=await sampleFn(`You are a warm, encouraging primary-school teacher. A 7-year-old boy named Mizyaal, who is a strong learner working towards the writing standard of a 9 to 10 year old, wrote the piece below for this task: "${C.PROMPTS[d-1]}"\n\nHis writing:\n"""\n${text}\n"""\n\nWrite feedback he can read by himself, in simple words. Plain text only, no markdown, no emoji. Exactly three short lines, under 90 words in total:\nGreat: one specific thing he did well, quoting a few of his words.\nNext time: one clear way to make it more grown-up (for example varied sentence openers, a fronted adverbial with a comma, paragraphs, speech punctuation or more precise verbs), with a short example using his own sentence.\nNew word: one ambitious word he could have used, with its meaning.`,{modelTier:'quick',onText:({text})=>{const e=$('#fbArea .feedback');if(e)e.textContent=text||'Claude is reading your writing…'}});
+  try{const r=await sampleFn(`You are a warm, encouraging primary-school teacher. A 7-year-old boy named Mizyaal, who is a strong learner, wrote the piece below for this task: "${C.PROMPTS[d-1]}"\n\nHis writing:\n"""\n${text}\n"""\n\nWrite feedback he can read by himself, in simple words. Plain text only, no markdown, no emoji. Exactly three short lines, under 90 words in total:\nGreat: one specific thing he did well, quoting a few of his words.\nNext time: one clear thing to improve, with a short example of how.\nNew word: one more ambitious word he could have used, with its meaning.`,{modelTier:'quick',onText:({text})=>{const e=$('#fbArea .feedback');if(e)e.textContent=text||'Claude is reading your writing…'}});
    const fbText=(r&&r.text||'').trim().slice(0,800);if(!fbText)throw 0;const dd=day(d);if(dd.w){dd.w.fb=fbText;save('d'+d)}showFb(fbText)}
   catch(e){if(e&&e.code==='not_granted')sampleFn=null;const el=$('#fbArea');if(el)el.innerHTML='<p class="note">Feedback from Claude is not available right now. Your writing is saved.</p>'}}}
 
-function explore(){const d=S.day,items=gkItems(d);
+function gkWhy(q){for(let b=0;b<C.GK.length;b++){const j=C.GK[b].findIndex(x=>x[0]===q);if(j>=0&&C.GKWHY)return C.GKWHY[b][j]}return''}
+function explore(){const d=S.day,items=gkItems(d).map(x=>Object.assign([...x],{why:gkWhy(x[0])}));
  mcq({title:'Explore: '+themeName(d),col:'sun',items,intro:`<img class="qart" src="${themeImg(d)}" alt="">`,onDone:(s,t)=>{record('g',{s,t});result('Explore','sun',s,t,starsOf(s,t),explore)}})}
 
 /* ----- bonus: brain teaser and grammar ----- */
@@ -645,16 +724,31 @@ function brain(){const d=S.day,[q,a,h]=teaser(d),x=(store['d'+d]||{}).bt;let hin
  $('#hintBtn').onclick=()=>{hint=true;showHint()};
  const press=k=>{if(locked)return;if(k==='del')ans=ans.slice(0,-1);else if(k==='ok'){if(!ans)return;
    const ok=+ans===a,f=$('#fb');
-   if(ok){locked=true;f.textContent=hint?'Correct! 1 bonus star.':'Correct, without a hint! 2 bonus stars.';f.className='fb good';if(!(x&&x.ok))record('bt',{ok:1,hint:hint?1:0});keyHandler=null}
+   if(ok){locked=true;f.textContent=hint?'Correct! 1 bonus star.':'Correct, without a hint! 2 bonus stars.';f.className='fb good';$('#hintBox').innerHTML='<p class="hint" id="ht"></p>';$('#ht').textContent='How it works: '+h;if(!(x&&x.ok))record('bt',{ok:1,hint:hint?1:0});keyHandler=null}
    else{f.textContent='Not yet. Think again, or try the hint!';f.className='fb bad';ans=''}}
   else if(ans.length<6)ans+=k;$('#ans').textContent=ans||'?'};
  $('#box').querySelector('.pad').onclick=e=>{const b=e.target.closest('[data-k]');if(b)press(b.dataset.k)};
  keyHandler=e=>{if(e.key==='Enter'&&$('#nextBtn')){$('#nextBtn').click();return}if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');else if(e.key==='Enter')press('ok')}}
 
-function grammarItems(){const g=C.GRAM,cats=['noun','verb','adjective','adverb','pronoun','preposition','conjunction'],out=[];
- for(let i=0;i<4;i++){const c=pick(cats),others=cats.filter(x=>x!==c);let w1=pick(g[pick(others)]),w2=pick(g[pick(others)]);while(w2===w1)w2=pick(g[pick(others)]);out.push([`Which word is ${/^[aeiou]/.test(c)?'an':'a'} ${c}?`,pick(g[c]),w1,w2])}
- shuf([...g.sent.slice(0,3),...g.sent2]).slice(0,4).forEach(s=>out.push(['Which sentence is written correctly?',...s]));
- shuf([...g.fill.slice(0,4),...g.fill2]).slice(0,4).forEach(f=>out.push([`Choose the right word: ${f[0]}`,f[1],f[2],f[3]]));
+const STOP=new Set('the a an and or of to in on at is are was were it its it\'s for with as by be he she they we you i his her their them this that what which who why how when where does do did can your from about into than more most very not no yes has have had so but all one'.split(' '));
+function storyWhy(P,item){if(C.PWHY&&C.PWHY[item[0]])return C.PWHY[item[0]];const sents=P.p.join(' ').match(/[^.!?]+[.!?]+["”’']?/g)||[],words=t=>(t.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>!STOP.has(w)&&w.length>2);
+ const key=words(item[1]),qk=words(item[0]),stem=w=>w.replace(/(ing|ed|es|s)$/,'');
+ let best='',bs=0;sents.forEach(t=>{const tw=words(t).map(stem);const sc=key.filter(w=>tw.includes(stem(w))).length*2+qk.filter(w=>tw.includes(stem(w))).length;if(sc>bs){bs=sc;best=t.trim()}});
+ return bs>=2?`The story says: "${best}"`:`Look back at the story. The answer "${item[1]}" fits what happens there.`}
+const WT={noun:'A noun is a naming word: it names a person, place, animal or thing.',verb:'A verb is a doing word: it tells you an action.',adjective:'An adjective is a describing word: it tells you more about a noun.',adverb:'An adverb tells you how something is done. Lots of adverbs end in -ly.'};
+function sentWhy(r,w){const why=[];const end=r.slice(-1);
+ if(w.some(x=>x[0]!==x[0].toUpperCase()))why.push('A sentence always starts with a capital letter.');
+ const names=r.split(/\s+/).slice(1).map(x=>x.replace(/[^A-Za-z]/g,'')).filter(x=>x&&x[0]===x[0].toUpperCase()&&x!=='I');
+ if(names.length)why.push(`Names of people, places and days need capitals: ${names.join(', ')}.`);
+ if(r.split(/\s+/).slice(1).includes('I'))why.push('"I" on its own is always a capital letter.');
+ why.push(end==='?'?'It asks something, so it ends with a question mark.':end==='!'?'It shows surprise or excitement, so it ends with an exclamation mark.':'It tells you something, so it ends with a full stop.');
+ return why.join(' ')}
+const FW={their:'"Their" means belonging to them (their bags).',"they're":'"They\'re" is short for "they are".',there:'"There" is a place (over there).',too:'"Too" means "also" or "more than enough".',two:'"Two" is the number 2.',to:'"To" shows where something goes (to the shop) or comes before a verb (to come).',"it's":'"It\'s" is short for "it is". The apostrophe shows the missing letter.',its:'"Its" means belonging to it (its tail). No apostrophe!',see:'"See" is what you do with your eyes. "Sea" is the salty water.',went:'"Went" is the past of "go". "Goed" is not a real word.',sang:'"Sang" is the past of "sing". It changes the middle vowel instead of adding -ed.',ate:'"Ate" is the past of "eat". It is an irregular verb, so no -ed.',sheep:'"Sheep" stays the same for one or many sheep.',boxes:'Words ending in x, s, sh or ch add -es to make more than one: box → boxes.'};
+function grammarItems(){const g=C.GRAM,cats=['noun','verb','adjective','adverb'],out=[];
+ for(let i=0;i<4;i++){const c=pick(cats),others=cats.filter(x=>x!==c);const it=[`Which word is ${c==='adjective'||c==='adverb'?'an':'a'} ${c}?`,pick(g[c]),pick(g[pick(others)]),pick(g[pick(others)])];it.why=()=>`"${it[1]}" is ${c==='adjective'||c==='adverb'?'an':'a'} ${c}. ${WT[c]}`;out.push(it)}
+ out.forEach(o=>{while(o[3]===o[2])o[3]=pick(C.GRAM[pick(['noun','verb'])])});
+ shuf(g.sent).slice(0,3).forEach(s=>out.push(Object.assign(['Which sentence is written correctly?',...s],{why:sentWhy(s[0],s.slice(1))})));
+ shuf(g.fill).slice(0,3).forEach(f=>out.push(Object.assign([`Choose the right word: ${f[0]}`,f[1],f[2],f[3]],{why:FW[f[1].toLowerCase()]||''})));
  return shuf(out)}
 function grammar(){mcq({title:'Grammar game',col:'purple',items:grammarItems(),onDone:(s,t)=>{record('gr',{s,t});result('Grammar game','purple',s,t,starsOf(s,t),grammar)}})}
 
