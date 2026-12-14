@@ -104,6 +104,18 @@ th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-a
 @keyframes bob{50%{transform:translateY(-6px)}}
 .bob{animation:bob 4s ease-in-out infinite}
 @media(max-width:600px){body{font-size:17px}.pad{grid-template-columns:repeat(3,72px)}.tiles button{width:60px;height:60px}.slots span{width:48px}}
+.cg{width:auto!important;margin:8px auto;border-collapse:collapse;font-size:46px;font-weight:700;font-variant-numeric:tabular-nums}
+.cg td{width:1.15em;height:1.2em;text-align:center;border-radius:10px;padding:0;border:0;vertical-align:middle}
+.cg .cr td{font-size:24px;color:var(--coral);height:1.1em}
+.cg .ar td{border-top:4px solid currentColor}
+.cg td.hi{background:rgba(255,210,63,.45)}
+.cg s{opacity:.45;text-decoration-thickness:3px}
+.seq{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.seq span{min-width:54px;padding:6px 10px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-size:28px;font-weight:700;text-align:center}
+.seq span.q{border-color:var(--coral);color:var(--coral)}
+.seq i{display:block;font-size:13px;font-style:normal;opacity:.7}
+.pv div.hi{background:rgba(255,210,63,.45);border-color:var(--coral)}
+.steps-n{margin:4px 0;font-weight:700;opacity:.75}
 .banner{background:var(--card);border:2px solid var(--sea);border-radius:16px;padding:12px 16px;margin:12px 0;font-size:20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .chips button.on{background:var(--sea);color:#fff;border-color:var(--sea)}
@@ -228,7 +240,7 @@ const PRAISE = ["Great job!","Well done!","You got it!","Super reading!","Brilli
 
 /* ---------------- state ---------------- */
 const KEY = "reefschool.v1";
-const blank = () => ({v:1,upd:0,set:{name:"",full:"",interests:"",time:"09:30",mode:"standard",rate:0.85,sound:true,auto:true,calm:false,voice:"airy",remind:false},days:{},sk:{},stars:0,cur:null,reads:[],place:null,rev:[],faith:{},faithList:["Quran","Islam","Dhivehi reading","Dhivehi writing","Reading a book together"],rewards:["Tablet time","Play outside","A snack","TV time","Lego","Swimming"],reward:null,wp:null,term:{words:"",keys:[],notes:""},prac:{},notif:""});
+const blank = () => ({v:1,upd:0,set:{name:"",full:"",interests:"",time:"09:30",mode:"standard",rate:0.85,sound:true,auto:true,calm:false,voice:"airy",remind:false,guide:"first2"},days:{},sk:{},stars:0,cur:null,reads:[],place:null,rev:[],faith:{},faithList:["Quran","Islam","Dhivehi reading","Dhivehi writing","Reading a book together"],rewards:["Tablet time","Play outside","A snack","TV time","Lego","Swimming"],reward:null,wp:null,term:{words:"",keys:[],notes:""},prac:{},notif:""});
 let S = blank();
 try{const x=JSON.parse(localStorage.getItem(KEY)||"null");if(x&&x.v===1)S=Object.assign(blank(),x,{set:Object.assign(blank().set,x.set)})}catch(e){}
 let db=null,uid=null,saving=false,again=false,saveT=null;
@@ -376,6 +388,90 @@ const MG={
 function tabQ(f,L,r){const n=ri(r,1,L===1?5:L===2?10:12);if(L===3&&r()<.4)return {q:`${f} × ? = ${f*n}`,a:n,hint:`Count in ${f}s until you reach ${f*n}.`};return r()<.5?{q:`${n} × ${f} = ?`,a:n*f,hint:`${n} groups of ${f}`}:{q:`${f} × ${n} = ?`,a:n*f,hint:`${f} groups of ${n}`}}
 function note(v){const c={5:"#b07cc6",10:"#e5774f",20:"#4d9de0",50:"#3fb27f",100:"#c9a227"}[v]||"#999";return `<svg viewBox="0 0 120 60" width="110" height="55"><rect x="2" y="2" width="116" height="56" rx="8" fill="${c}" stroke="currentColor" stroke-width="2"/><text x="60" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">Rf ${v}</text></svg>`}
 
+/* ---------------- maths: step by step ---------------- */
+const PL=["ones","tens","hundreds","thousands","ten thousands"];const cap=x=>x[0].toUpperCase()+x.slice(1);
+const mspeak=t=>String(t).replace(/−/g," take away ").replace(/×/g," times ").replace(/÷/g," shared by ").replace(/ = \?/g," equals what?").replace(/ \? /g," what ").replace(/Rf /g,"rufiyaa ").replace(/ = /g," equals ").replace(/(\d)\/(\d)/g,"$1 out of $2").replace(/→/g,"");
+function grid(o){const t=String(o.top),b=String(o.bot);const W=Math.max(t.length,b.length,o.w||0)+1;const d=(x,i)=>i<x.length?x[x.length-1-i]:"";let rc="",rt="",rb="",ra="";
+ for(let i=W-1;i>=0;i--){const h=i===o.hi?' class="hi"':"";rc+=`<td${h}>${o.carry&&o.carry[i]!=null?o.carry[i]:""}</td>`;const tv=d(t,i);rt+=`<td${h}>${o.strike&&o.strike[i]?`<s>${tv}</s>`:tv}</td>`;rb+=`<td${h}>${i===W-1?o.op:d(b,i)}</td>`;ra+=`<td${h}>${o.ans&&o.ans[i]!=null?o.ans[i]:""}</td>`}
+ return `<table class="cg"><tr class="cr">${rc}</tr><tr>${rt}</tr><tr>${rb}</tr><tr class="ar">${ra}</tr></table>`}
+const seqHTML=(a,lab)=>`<div class="seq">${a.map((v,i)=>`<span class="${v==="?"?"q":""}">${v}${lab?`<i>${i+1}</i>`:""}</span>`).join("")}</div>`;
+function pvChart(N,hi){const x=String(N);return `<div class="pv">${x.split("").map((c,i)=>{const pl=x.length-1-i;return `<div class="${pl===hi?"hi":""}"><span class="small">${PVN[pl]}</span><b>${c}</b></div>`}).join("")}</div>`}
+const Dg=(v,i)=>Math.floor(v/10**i)%10;
+function stAdd(a,b){const n=Math.max(String(a).length,String(b).length),w=String(a+b).length;const ans={},carry={};let c=0;
+ const g=hi=>grid({top:a,bot:b,op:"+",ans:{...ans},carry:{...carry},hi,w});
+ const S=[{say:"Write the numbers in columns: ones under ones, tens under tens. Always start with the ones, on the right.",show:g(null)}];
+ for(let i=0;i<n;i++){const x=Dg(a,i),y=Dg(b,i),sm=x+y+c,cin=c,show=g(i);let msg;
+  if(sm>=10){ans[i]=sm%10;carry[i+1]=1;c=1;msg=`${sm} is 10 or more. Write ${sm%10} in the ${PL[i]} and carry 1 to the ${PL[i+1]}.`}else{ans[i]=sm;c=0;msg=`Write ${sm} in the ${PL[i]}.`}
+  S.push({say:`${cap(PL[i])}: ${x} + ${y}${cin?" + 1 carried":""} = ?`,show,a:sm,col:i,after:{say:msg,show:g(i)}})}
+ if(c){ans[n]=1;S.push({say:`The carried 1 has nothing to add to, so it goes straight down into the ${PL[n]}.`,show:g(n)})}
+ return S}
+function stSub(a,b){const n=String(a).length;const cur=String(a).split("").reverse().map(Number);const ans={},carry={},strike={};
+ const g=hi=>grid({top:a,bot:b,op:"−",ans:{...ans},carry:{...carry},strike:{...strike},hi,w:n});
+ const S=[{say:"Write the bigger number on top, in columns. Start with the ones, on the right. Always take the bottom away from the top.",show:g(null)}];
+ for(let i=0;i<n;i++){const y=Dg(b,i);
+  if(cur[i]<y){let j=i+1;while(cur[j]===0)j++;const was=cur[i];cur[j]--;strike[j]=1;carry[j]=cur[j];for(let k2=j-1;k2>i;k2--){cur[k2]=9;strike[k2]=1;carry[k2]=9}cur[i]+=10;strike[i]=1;carry[i]=cur[i];
+   S.push({say:j===i+1?`${was} is smaller than ${y}, so we cannot take away. Borrow 1 from the ${PL[j]}: the ${PL[j]} goes down by 1 to ${cur[j]}, and the ${was} becomes ${cur[i]}.`:`${was} is smaller than ${y}. The next column is 0, so we borrow from the ${PL[j]}. It goes down by 1 to ${cur[j]}, the 0 becomes 9, and the ${was} becomes ${cur[i]}.`,show:g(i)})}
+  const x=cur[i],dd=x-y;const show=g(i);ans[i]=dd;
+  S.push({say:`${cap(PL[i])}: ${x} − ${y} = ?`,show,a:dd,col:i,after:{say:`Write ${dd} in the ${PL[i]}.`,show:g(i)}})}
+ if(a-b<10**(n-1)&&n>1)S.push({say:`A 0 at the front does not count. So the answer is ${a-b}.`});
+ return S}
+function stCount(f,n,x,y){const sym=`${x} × ${y}`;const S=[{say:`${sym} means ${n} groups of ${f}.`,show:n*f<=60&&n<=10&&f<=10?dots(n,f):""}];
+ const tip={2:"Tip: the 2 times table is doubling.",5:"Tip: the 5 times table always ends in 5 or 0.",10:"Tip: to times by 10, put a 0 on the end.",4:"Tip: times 4 is double, then double again.",6:"Tip: the 6 times table is double the 3 times table.",9:"Tip: times 9 is times 10, then take away one group."}[f];
+ if(n===1){S.push({say:`1 group of ${f} is just ${f}. So what is ${sym}?`,a:f});return S}
+ if(tip)S.push({say:tip});const seq=[];for(let i=1;i<n;i++)seq.push(f*i);
+ S.push({say:`Count in ${f}s, ${n} times. Put up one finger for each number: ${seq.join(", ")}. What comes next?`,show:seqHTML([...seq,"?"],true),a:n*f,after:{say:`Yes, that is ${n} counts. So ${sym} = ${n*f}.`,show:seqHTML([...seq,n*f],true)}});return S}
+function stMissing(f,total){const n=total/f;const seq=[];for(let i=1;i<=n;i++)seq.push(f*i);
+ return [{say:`We need to find how many ${f}s make ${total}. Count in ${f}s until you reach ${total}. Put up one finger for each number.`,show:seqHTML(seq)},{say:`How many fingers did you put up to reach ${total}?`,show:seqHTML(seq),a:n,after:{say:`${n} counts. So ${f} × ${n} = ${total}. The answer is ${n}.`,show:seqHTML(seq,true)}}]}
+function stM21(a,b){const t=a-a%10,o=a%10;const S=[{say:`Split ${a} into tens and ones: ${t} and ${o}.`,show:seqHTML([t,o])},{say:`First the tens: ${t} × ${b}. Tip: ${t/10} × ${b} is ${t/10*b}, then put a 0 on the end. What is ${t} × ${b}?`,a:t*b}];
+ if(o){S.push({say:`Now the ones: ${o} × ${b} = ?`,a:o*b},{say:`Add them together: ${t*b} + ${o*b} = ?`,a:a*b})}return S}
+function tabF(k,a,b){const m=/^tab(\d+)$/.exec(k||"");if(m&&(+m[1]===a||+m[1]===b))return +m[1];if(k==="tab2510"){const f=[10,5,2].find(v=>v===a||v===b);if(f)return f}return Math.max(a,b)}
+function stWord(a,b,ans){const ops=[["add",a+b,"+"],["take away",a-b,"−"],["times",a*b,"×"],["share",b?a/b:NaN,"÷"]];const op=ops.find(o=>o[1]===ans);if(!op)return null;
+ const why={add:'Words like "in all" and "altogether" tell us to add.',"take away":'Words like "got off", "left" and "still" tell us to take away.',times:'Words like "each" and "groups of" tell us to times.',share:'Words like "shared" and "equal" tell us to share.'}[op[0]];
+ const S=[{say:"Read the story slowly. Find the two numbers.",show:seqHTML([a,b])},{say:`What do we do with ${a} and ${b}?`,ch:["add","take away","times","share"],a:op[0],after:{say:why}},{say:`So we work out ${a} ${op[2]} ${b}.`}];
+ return S.concat(op[0]==="add"?stAdd(a,b):op[0]==="take away"?stSub(a,b):op[0]==="times"?stCount(b,a,a,b):stMissing(b,a))}
+function stTime(q){const a=String(q.a);let m;const S=[];
+ if(m=a.match(/^(\d+) o'clock$/))S.push({say:"Look at the long hand first. It points to 12. That means o'clock."},{say:`Now the short hand. It points to ${m[1]}. So it is ${m[1]} o'clock.`});
+ else if(m=a.match(/^half past (\d+)$/))S.push({say:"Look at the long hand first. It points to 6. That means half past."},{say:`Now the short hand. It is just past ${m[1]}. So it is half past ${m[1]}.`});
+ else if(m=a.match(/^quarter past (\d+)$/))S.push({say:"Look at the long hand first. It points to 3. That means quarter past."},{say:`Now the short hand. It is just past ${m[1]}. So it is quarter past ${m[1]}.`});
+ else if(m=a.match(/^quarter to (\d+)$/))S.push({say:"Look at the long hand first. It points to 9. That means quarter to."},{say:`Now the short hand. It is nearly at ${m[1]}. So it is quarter to ${m[1]}.`});
+ else if(m=a.match(/^(\d+):(\d+)$/)){const h=+m[1],mm=+m[2],c=[];for(let i=5;i<=mm;i+=5)c.push(i);S.push({say:`Look at the short hand first. It has gone past ${h}. So the hour is ${h}.`},{say:`Now the long hand. It points to ${mm/5}. Count in fives, one for each number on the clock. How many minutes?`,show:seqHTML([...c.slice(0,-1),"?"]),a:mm,after:{say:`${mm} minutes past ${h}. We write it ${a}.`,show:seqHTML(c)}})}
+ else return null;
+ S.push({say:"Which time is it?",ch:q.ch,a:q.a});return S}
+function stepsFor(q,k){if(!q||!q.q)return null;const t=q.q,N=Number;let m;
+ try{
+ if(m=t.match(/^(\d+) \+ (\d+) = \?$/))return stAdd(N(m[1]),N(m[2]));
+ if(m=t.match(/^(\d+) − (\d+) = \?$/))return stSub(N(m[1]),N(m[2]));
+ if(m=t.match(/^(\d+) × (\d+) = \?$/)){const a=N(m[1]),b=N(m[2]);if(a>=11&&b<=9)return stM21(a,b);const f=tabF(k,a,b);return stCount(f,f===a?b:a,a,b)}
+ if(m=t.match(/^(\d+) × \? = (\d+)$/))return stMissing(N(m[1]),N(m[2]));
+ if(/^How much money\?/.test(t)){const it=(t.match(/Rf (\d+)/g)||[]).map(x=>N(x.slice(3)));if(it.length<2)return null;const S=[{say:"Add the notes one at a time."}];let run=it[0];for(let i=1;i<it.length;i++){S.push({say:`${run} + ${it[i]} = ?`,a:run+it[i]});run+=it[i]}return S}
+ if(m=t.match(/costs Rf (\d+)\. You pay with Rf (\d+)/))return [{say:`To find the change, take the price away from the money you paid: ${m[2]} − ${m[1]}.`},...stSub(N(m[2]),N(m[1]))];
+ if(m=t.match(/One mango costs Rf (\d+)\. How much do (\d+) mangoes/)){const p=N(m[1]),n=N(m[2]);return [{say:`${n} mangoes at Rf ${p} each is ${n} groups of ${p}.`},...stCount(p,n,n,p).slice(1)]}
+ if(m=t.match(/value of the (\d) in (\d+)/)){const d=N(m[1]),n=N(m[2]),v=N(q.a),pl=Math.round(Math.log10(v/d)),x=String(n);const S=[{say:`Put ${n} in a place value chart.`,show:pvChart(n,-1)}];
+  if(x.split(d).length>2)S.push({say:`There is more than one ${d}. Look at the ${d} in the ${PVN[pl]} place.`,show:pvChart(n,pl)});else S.push({say:`Which place is the ${d} in?`,show:pvChart(n,-1),ch:PVN.slice(0,x.length).reverse(),a:PVN[pl],after:{say:`The ${d} is in the ${PVN[pl]} place.`,show:pvChart(n,pl)}});
+  S.push({say:`${d} ${PVN[pl]} is ${d} × ${10**pl}. What is it worth?`,show:pvChart(n,pl),a:v});return S}
+ if(m=t.match(/^Round (\d+) to the nearest 10/)){const n=N(m[1]),o=n%10;return [{say:`Look at the ones digit of ${n}. It is ${o}.`,show:pvChart(n,0)},{say:o>=5?`${o} is 5 or more, so we round up. The tens digit goes up by 1, and the ones become 0.`:`${o} is less than 5, so we round down. The tens digit stays the same, and the ones become 0.`,show:pvChart(n,1)},{say:`So what is ${n} to the nearest 10?`,a:Math.round(n/10)*10}]}
+ if(m=t.match(/^What is (\d+) more than (\d+)/))return [{say:`${m[1]} more than ${m[2]} means ${m[2]} + ${m[1]}.`},...stAdd(N(m[2]),N(m[1]))];
+ if(/^\d thousands, \d hundreds/.test(t)||/^What number is this/.test(t))return [{say:"Put each digit in its place: thousands, hundreds, tens, ones.",show:pvChart(q.a,-1)},{say:"Now read the digits from left to right. What number is it?",show:pvChart(q.a,-1),a:q.a}];
+ if(/^Which number is bigger/.test(t)){const[x,y]=q.ch.map(String),big=String(q.a);if(x.length!==y.length){const sm=x===big?y:x;return [{say:`${big} has more digits than ${sm}, so it is bigger.`},{say:"Which number is bigger?",ch:q.ch,a:q.a}]}
+  let i=0;while(x[i]===y[i])i++;return [{say:`Both numbers have ${x.length} digits. Compare them from the left, the biggest place first.`},{say:`Look at the ${PVN[x.length-1-i]}: ${x[i]} and ${y[i]}. ${Math.max(+x[i],+y[i])} is more, so ${big} is bigger.`},{say:"Which number is bigger?",ch:q.ch,a:q.a}]}
+ if(/^What time does the clock show/.test(t))return stTime(q);
+ if(/^What fraction is coloured/.test(t)){const[kk,n]=String(q.a).split("/").map(N);return [{say:"Count the coloured parts.",a:kk,after:{say:`${kk} part${kk>1?"s are":" is"} coloured.`}},{say:"Now count all the parts, coloured and white.",a:n,after:{say:`There are ${n} parts altogether.`}},{say:`So it is ${kk} out of ${n}. We write ${kk}/${n}: the coloured parts on top, all the parts at the bottom.`},{say:"Which fraction is it?",ch:q.ch,a:q.a}]}
+ if(m=t.match(/^What is (half|a quarter) of (\d+)/)){const d=m[1]==="half"?2:4,n=N(m[2]);return [{say:`${m[1]==="half"?"Half":"A quarter"} means share into ${d} equal parts. So we need ${d} × ? = ${n}.`},...stMissing(d,n)]}
+ if(/^How long is the pencil/.test(t))return [{say:"The pencil starts at 0 on the ruler. Look where the tip of the pencil ends."},{say:"Read the number under the tip. How many centimetres?",a:q.a}];
+ const conv=(v,mu,fr,to)=>[{say:`1 ${fr} is ${mu} ${to}. So we times by ${mu}.`},{say:`${v} × ${mu} = ? Tip: put ${mu===100?"two zeros":"three zeros"} on the end of ${v}.`,a:v*mu}];
+ if(m=t.match(/^(\d+) metres = \? centimetres/))return conv(N(m[1]),100,"metre","centimetres");
+ if(m=t.match(/^(\d+) kilograms = \? grams/))return conv(N(m[1]),1000,"kilogram","grams");
+ if(m=t.match(/^(\d+) litres = \? millilitres/))return conv(N(m[1]),1000,"litre","millilitres");
+ if(m=t.match(/^(\d+) m and (\d+) cm = \? cm/)){const a=N(m[1]),b=N(m[2]);return [{say:"1 metre is 100 centimetres. First change the metres into centimetres."},{say:`${a} × 100 = ?`,a:a*100,after:{say:`${a} metres is ${a*100} cm.`}},{say:`Now add the extra ${b} cm: ${a*100} + ${b} = ?`,a:a*100+b}]}
+ if(/^Which is longer/.test(t)){const mm=parseInt(q.a);return [{say:"These use different units. Change the metres into centimetres first. 1 metre is 100 centimetres."},{say:`${mm} m = ? cm`,a:mm*100},{say:`${mm*100} cm is more than ${mm*10} cm.`},{say:"Which is longer?",ch:q.ch,a:q.a}]}
+ if(/^Which unit would you use/.test(t))return [{say:"kg (kilograms) is for how heavy something is. L (litres) is for water and drinks. cm is for short lengths. m is for long lengths."},{say:t,ch:q.ch,a:q.a}];
+ if(/^How many sides/.test(t))return [{say:"Put your finger on one side. Count each side as you go round, until you are back where you started."},{say:"How many sides?",a:q.a}];
+ if(/^What is this shape called/.test(t)){const NS={triangle:3,square:4,pentagon:5,hexagon:6,heptagon:7,octagon:8};return [{say:"First count the sides. Touch each side as you go round.",a:NS[q.a]},{say:"3 sides: triangle. 4 sides: square. 5 sides: pentagon. 6 sides: hexagon. 7 sides: heptagon. 8 sides: octagon."},{say:"What is this shape called?",ch:q.ch,a:q.a}]}
+ if(m=t.match(/^(\d+) rows of (\d+)/)){const Rr=N(m[1]),C=N(m[2]);return [{say:`Count one row: there are ${C}. There are ${Rr} rows. So it is ${Rr} groups of ${C}: ${Rr} × ${C}.`},...stCount(C,Rr,Rr,C).slice(1)]}
+ if(m=t.match(/^(\d+) (\w+) shared equally by (\d+) friends/)){const n=N(m[1]),d=N(m[3]);return [{say:`Sharing ${n} equally by ${d} means ${d} × ? = ${n}.`},...stMissing(d,n)]}
+ const nums=(t.match(/\d+/g)||[]).map(N);if(nums.length===2&&typeof q.a==="number")return stWord(nums[0],nums[1],q.a);
+ }catch(e){}return null}
+
 /* ---------------- lesson plan ---------------- */
 function build(n,mode,revN){const p=PH[n-1],r=rng(n*7919);const C=Object.assign({},{short:{lp:3,bd:2,sf:2,m:5},standard:{lp:5,bd:4,sf:4,m:8},long:{lp:6,bd:5,sf:4,m:12}}[mode]);
  if(S.place&&S.place.ph&&S.place.ph[n]){C.lp=Math.min(C.lp,2);C.bd=Math.min(C.bd,1)}
@@ -469,8 +565,8 @@ function renderStep(){if(!L){go("home");return}const s=L.steps[L.i];const n=L.da
  break(){breakTime(false)},
  read(){readStep(ST[n-1],"story",()=>next(),`img/s${String(n).padStart(2,"0")}.webp`)},
  quiz(){const[q,a,b,c]=s.q;ask({h:fill(q),say:fill(q),ch:shuf(r,[a,b,c].map(fill)),a:fill(a),k:"comp",showPassage:fill(ST[n-1][1])})},
- mintro(){const m=MI[MK[n-1]];shell(`<h2>${esc(m[0])}</h2>${teacher(esc(m[1]))}<p>${sayBtn("Hear it")}</p><button class="go big" id="nx">Let's practise</button>`);$("#sayit").onclick=()=>speak(m[1]);$("#nx").onclick=next;autoSay(m[0]+". "+m[1])},
- math(){const k=MK[n-1];const q=MG[k](skill(k).lv,r);const kk=q.k||k;mathAsk(q,kk,{rev:{type:"math",q:qsave(q),k:kk}})},
+ mintro(){const m=MI[MK[n-1]];shell(`<h2>${esc(m[0])}</h2>${teacher(esc(m[1]))}<p>${sayBtn("Hear it")}</p><div class="row" style="justify-content:center"><button class="big" id="b-watch">Watch Coral do one</button><button class="go big" id="nx">Let's practise</button></div>`);$("#sayit").onclick=()=>speak(m[1]);$("#nx").onclick=next;$("#b-watch").onclick=()=>{L.ex=(L.ex||0)+1;const ex=MG[MK[n-1]](1,rng(n*555+L.ex));guide(ex,ex.k||MK[n-1],{demo:true,intro:"Watch me. I will show you every step.",done:()=>renderStep()})};autoSay(m[0]+". "+m[1])},
+ math(){const k=MK[n-1];const q=MG[k](skill(k).lv,r);const kk=q.k||k;const gm=S.set.guide||"first2";if((gm==="all"||(gm==="first2"&&s.i<2))&&stepsFor(q,kk)){guide(q,kk,{done:next,intro:s.i===0||gm==="all"?"Let's do this one together, step by step.":"One more together. Then you try on your own."});return}mathAsk(q,kk,{rev:{type:"math",q:qsave(q),k:kk}})},
  disc(){const d=DISC[(n-1)/2];readStep([d[0],d[1],d[2].map(x=>x.concat([x[2]]))],"discover",()=>{let j=0;const one=()=>{if(j>=d[2].length){next();return}const[qq,a,b,c]=d[2][j];const opts=c?[a,b,c]:[a,b];const rr=rng(n*99+j);ask({h:qq,say:qq,ch:shuf(rr,[...new Set(opts)]),a,k:"science",after:()=>{j++;one()}})};one()},`img/d${String((n-1)/2+1).padStart(2,"0")}.webp`)},
  write(){writeStep(s.wr||WR[n]||WR[25])},
  aistory(){aiStory(false)},
@@ -482,25 +578,53 @@ function renderStep(){if(!L){go("home");return}const s=L.steps[L.i];const n=L.da
  };
  (T[s.t]||next)()}
 
-function ask(o){let tries=0;const draw=()=>{shell(`<h2>${esc(o.h)}</h2>${o.vis||""}<p>${sayBtn(o.say?"Hear it":"Hear it")}</p>${o.showPassage?`<details style="text-align:left;margin:8px 0"><summary class="muted">Look at the story again</summary><p style="font-size:22px">${esc(o.showPassage)}</p></details>`:""}<div class="choices">${o.ch.map((c,i)=>`<button data-c="${i}" style="${o.big?"font-size:34px":""}">${esc(c)}</button>`).join("")}</div><p class="feedback" id="fb"></p><div id="nxw"></div>`);
+function guide(q,k,o){o=o||{};let steps=stepsFor(q,k);if(!steps){o.done&&o.done();return}steps=steps.filter(Boolean);if(o.intro)steps.unshift({say:o.intro});
+ const fa=`${q.pre?q.pre+" ":""}${q.a}${q.post?" "+q.post:""}`;let last="";steps.forEach(x=>{if(x.show)last=x.show;if(x.after&&x.after.show)last=x.after.show});
+ last=last.replace(/ class="hi"/g,"");steps.push({say:o.demo?`So the answer is ${fa}. Now you know the steps!`:`So the answer is ${fa}. You worked it out, step by step!`,show:last,final:true});
+ const showVis=q.vis&&!/class="col"/.test(q.vis);let i=0;
+ const draw=()=>{const st=steps[i];let tries=0,v="",over=false;
+  shell(`<p class="mathq">${esc(q.q)}</p>${showVis?`<div class="vis">${q.vis}</div>`:""}<p class="steps-n">${o.demo?"Watch Coral · ":""}Step ${i+1} of ${steps.length}</p><div class="vis" id="gshow">${st.show||""}</div>${teacher(`<span id="gsay">${esc(st.say)}</span>`)}<p>${sayBtn("Hear it")}</p><div id="gin"></div><p class="feedback" id="fb"></p><div id="nxw"></div>`);
+  const say=t=>speak(mspeak(t));$("#sayit").onclick=()=>say($("#gsay").textContent);
+  const unkey=()=>{if(curKd){document.removeEventListener("keydown",curKd);curKd=null}};
+  const fwd=()=>{$("#nxw").innerHTML=`<button class="go big" id="gnx">${st.final?"Next":"Next step"}</button>`;$("#gnx").onclick=()=>{stopSpeak();unkey();if(st.final){o.done&&o.done();return}i++;draw();window.scrollTo(0,0)};$("#gnx").focus({preventScroll:true})};
+  const solved=(ok,pre)=>{over=true;unkey();if(st.after){if(st.after.show)$("#gshow").innerHTML=st.after.show;$("#gsay").textContent=st.after.say}const f=$("#fb");f.className=ok?"feedback good":"feedback try";f.textContent=pre;say(pre+" "+(st.after?st.after.say:""));fwd()};
+  const miss=()=>{tries++;chime(false);const f=$("#fb");f.className="feedback try";if(tries>=2){solved(false,`It is ${st.a}.`);return}f.textContent="Not quite. Try again.";say("Not quite. Try again.")};
+  if(st.final){if(!o.demo&&L)addStar();chime(true)}
+  if(st.a==null){fwd();if(S.set.auto)setTimeout(()=>say(st.say),250);return}
+  if(o.demo){$("#gin").innerHTML=`<span class="ans">${esc(String(st.a))}</span>`;if(st.after&&st.after.show)$("#gshow").innerHTML=st.after.show;const f=$("#fb");f.className="feedback good";f.textContent=st.after?st.after.say:"";if(S.set.auto)setTimeout(()=>say(st.say+" It is "+st.a+". "+(st.after?st.after.say:"")),250);fwd();return}
+  if(st.ch){$("#gin").innerHTML=`<div class="choices">${st.ch.map((c,j)=>`<button data-gc="${j}">${esc(c)}</button>`).join("")}</div>`;
+   const all=()=>document.querySelectorAll("[data-gc]");
+   all().forEach(b=>b.onclick=()=>{if(over||b.classList.contains("wrong"))return;if(String(st.ch[+b.dataset.gc])===String(st.a)){b.classList.add("right");all().forEach(x=>x.disabled=true);chime(true);solved(true,pick(Math.random,PRAISE))}else{b.classList.add("wrong");miss();if(over)all().forEach(x=>{if(String(st.ch[+x.dataset.gc])===String(st.a))x.classList.add("right");x.disabled=true})}})}
+  else{$("#gin").innerHTML=`<div><span class="ans" id="gans"></span></div><div class="pad">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-gd="${d}">${d}</button>`).join("")}<button data-gd="b" aria-label="Delete">⌫</button><button data-gd="0">0</button><button data-gd="ok" class="go">Check</button></div>`;
+   const upd=()=>$("#gans").textContent=v;
+   const press=d=>{if(over)return;if(d==="b")v=v.slice(0,-1);else if(d==="ok"){if(!v)return;if(v===String(st.a)){chime(true);solved(true,pick(Math.random,PRAISE))}else{v="";upd();miss();if(over){v=String(st.a);upd()}}return}else if(v.length<6)v+=d;upd()};
+   document.querySelectorAll("[data-gd]").forEach(b=>b.onclick=()=>press(b.dataset.gd));
+   unkey();const kd=e=>{if(!$("#gans")){document.removeEventListener("keydown",kd);return}if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==="Backspace")press("b");else if(e.key==="Enter"&&!over){e.preventDefault();press("ok")}};curKd=kd;document.addEventListener("keydown",kd)}
+  if(S.set.auto)setTimeout(()=>say(st.say),250)};
+ draw()}
+const STEPBTN="Show me the steps";
+
+function ask(o){let tries=0;const cs=!!(o.steps&&!(L&&L.place)&&stepsFor(o.steps.q,o.steps.k));const draw=()=>{shell(`<h2>${esc(o.h)}</h2>${o.vis||""}<p>${sayBtn("Hear it")}${cs?` <button id="b-steps">${STEPBTN}</button>`:""}</p>${o.showPassage?`<details style="text-align:left;margin:8px 0"><summary class="muted">Look at the story again</summary><p style="font-size:22px">${esc(o.showPassage)}</p></details>`:""}<div class="choices">${o.ch.map((c,i)=>`<button data-c="${i}" style="${o.big?"font-size:34px":""}">${esc(c)}</button>`).join("")}</div><p class="feedback" id="fb"></p><div id="nxw"></div>`);
   $("#sayit").onclick=()=>speak(o.say||o.h);
+  const sb=$("#b-steps");if(sb)sb.onclick=()=>{if($("#nx"))return;stopSpeak();if(o.rev)addRev(o.rev);o.res&&o.res(false);guide(o.steps.q,o.steps.k,{done:o.after||next})};
   document.querySelectorAll("[data-c]").forEach(b=>{b.onclick=()=>{const c=o.ch[+b.dataset.c];if(b.classList.contains("wrong"))return;
    if(c===o.a){b.classList.add("right");document.querySelectorAll("[data-c]").forEach(x=>x.disabled=true);mark(o.k,true,tries===0);if(tries===0)addStar();o.res&&o.res(tries===0);chime(true);const pr=pick(Math.random,PRAISE);const f=$("#fb");f.className="feedback good";f.textContent=pr;speak(pr);done()}
-   else{tries++;mark(o.k,false);if(tries===1&&o.rev)addRev(o.rev);b.classList.add("wrong");chime(false);const f=$("#fb");f.className="feedback try";if(tries>=2){o.res&&o.res(false);document.querySelectorAll("[data-c]").forEach(x=>{if(o.ch[+x.dataset.c]===o.a)x.classList.add("right");x.disabled=true});f.textContent=`The answer is: ${o.a}`;speak(`The answer is ${o.a}. That's okay, let's keep going.`);done()}else{f.textContent="Not quite. Try again.";speak("Not quite. Try again. "+(o.say||""))}}}});
+   else{tries++;mark(o.k,false);if(tries===1&&o.rev)addRev(o.rev);b.classList.add("wrong");chime(false);const f=$("#fb");f.className="feedback try";if(tries>=2&&cs){o.res&&o.res(false);document.querySelectorAll("[data-c]").forEach(x=>x.disabled=true);f.textContent="That's okay. Let's work it out together, step by step.";speak(f.textContent);$("#nxw").innerHTML=`<button class="go big" id="gst">${STEPBTN}</button>`;$("#gst").onclick=()=>guide(o.steps.q,o.steps.k,{done:o.after||next});$("#gst").focus()}else if(tries>=2){o.res&&o.res(false);document.querySelectorAll("[data-c]").forEach(x=>{if(o.ch[+x.dataset.c]===o.a)x.classList.add("right");x.disabled=true});f.textContent=`The answer is: ${o.a}`;speak(`The answer is ${o.a}. That's okay, let's keep going.`);done()}else{f.textContent="Not quite. Try again."+(cs?" Or tap \""+STEPBTN+"\".":"");speak("Not quite. Try again. "+(o.say||""))}}}});
   if(o.ch.length&&!o.noauto)setTimeout(()=>speak(o.say||o.h),250)};
  const done=()=>{$("#nxw").innerHTML=`<button class="go big" id="nx">Next</button>`;$("#nx").onclick=o.after||next;$("#nx").focus()};draw()}
 
-function mathAsk(q,k,x){x=x||{};if(q.ch){ask({h:q.q,say:q.q,ch:q.ch,a:q.a,k,vis:q.vis?`<div class="vis">${q.vis}</div>`:"",rev:x.rev,res:x.res});return}
- let v="",tries=0;const ans=String(q.a);
- shell(`<p class="mathq">${esc(q.q)}</p>${q.vis?`<div class="vis">${q.vis}</div>`:""}<p>${sayBtn("Hear it")}</p><div><span class="muted" style="font-size:30px">${esc(q.pre||"")}</span> <span class="ans" id="ans"></span> <span class="muted" style="font-size:30px">${esc(q.post||"")}</span></div><div class="pad">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-d="${d}">${d}</button>`).join("")}<button data-d="b" aria-label="Delete">⌫</button><button data-d="0">0</button><button data-d="ok" class="go">Check</button></div><p class="feedback" id="fb"></p><div id="nxw"></div>`);
+function mathAsk(q,k,x){x=x||{};if(q.ch){ask({h:q.q,say:q.q,ch:q.ch,a:q.a,k,vis:q.vis?`<div class="vis">${q.vis}</div>`:"",rev:x.rev,res:x.res,steps:{q,k}});return}
+ let v="",tries=0;const ans=String(q.a);const cs=!(L&&L.place)&&!!stepsFor(q,k);
+ shell(`<p class="mathq">${esc(q.q)}</p>${q.vis?`<div class="vis">${q.vis}</div>`:""}<p>${sayBtn("Hear it")}${cs?` <button id="b-steps">${STEPBTN}</button>`:""}</p><div><span class="muted" style="font-size:30px">${esc(q.pre||"")}</span> <span class="ans" id="ans"></span> <span class="muted" style="font-size:30px">${esc(q.post||"")}</span></div><div class="pad">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-d="${d}">${d}</button>`).join("")}<button data-d="b" aria-label="Delete">⌫</button><button data-d="0">0</button><button data-d="ok" class="go">Check</button></div><p class="feedback" id="fb"></p><div id="nxw"></div>`);
  const sayQ=()=>speak(q.q.replace(/−/g," take away ").replace(/×/g," times ").replace(/ = \?$/," equals what?").replace(/ \? /g," what ").replace(/Rf /g,"rufiyaa ").replace(/ = /g," equals "));
  $("#sayit").onclick=sayQ;if(S.set.auto)setTimeout(sayQ,250);
  if(curKd)document.removeEventListener("keydown",curKd);let fin=false;const upd=()=>$("#ans").textContent=v;
  const press=d=>{if(fin)return;if(d==="b")v=v.slice(0,-1);else if(d==="ok"){if(!v)return;check();return}else if(v.length<6)v+=d;upd()};
- const check=()=>{const f=$("#fb");if(v===ans){fin=true;mark(k,true,tries===0);if(tries===0)addStar();x.res&&x.res(tries===0);chime(true);const pr=pick(Math.random,PRAISE);f.className="feedback good";f.textContent=pr;speak(pr);done()}else{tries++;mark(k,false);if(tries===1&&x.rev)addRev(x.rev);chime(false);if(tries>=2){fin=true;x.res&&x.res(false);f.className="feedback try";f.textContent=`The answer is ${ans}.`;v=ans;upd();speak(`The answer is ${ans}. Good try! Let's keep going.`);done()}else{f.className="feedback try";f.textContent="Not quite. "+(q.hint||"Try again.");speak("Not quite. "+(q.hint||"Try again."));v="";upd()}}};
+ const check=()=>{const f=$("#fb");if(v===ans){fin=true;mark(k,true,tries===0);if(tries===0)addStar();x.res&&x.res(tries===0);chime(true);const pr=pick(Math.random,PRAISE);f.className="feedback good";f.textContent=pr;speak(pr);done()}else{tries++;mark(k,false);if(tries===1&&x.rev)addRev(x.rev);chime(false);if(tries>=2&&cs){fin=true;x.res&&x.res(false);document.removeEventListener("keydown",kd);f.className="feedback try";f.textContent="That's okay. Let's work it out together, step by step.";speak(f.textContent);$("#nxw").innerHTML=`<button class="go big" id="gst">${STEPBTN}</button>`;$("#gst").onclick=()=>guide(q,k,{done:next});$("#gst").focus()}else if(tries>=2){fin=true;x.res&&x.res(false);f.className="feedback try";f.textContent=`The answer is ${ans}.`;v=ans;upd();speak(`The answer is ${ans}. Good try! Let's keep going.`);done()}else{f.className="feedback try";f.textContent="Not quite. "+(q.hint||"Try again.")+(cs?` Or tap "${STEPBTN}".`:"");speak("Not quite. "+(q.hint||"Try again."));v="";upd()}}};
  const done=()=>{document.removeEventListener("keydown",kd);$("#nxw").innerHTML=`<button class="go big" id="nx">Next</button>`;$("#nx").onclick=next;$("#nx").focus()};
  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>press(b.dataset.d));
- const kd=e=>{if(view!=="lesson"&&view!=="play"||!$("#ans")){document.removeEventListener("keydown",kd);return}if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==="Backspace")press("b");else if(e.key==="Enter"&&!fin){e.preventDefault();press("ok")}};curKd=kd;document.addEventListener("keydown",kd)}
+ const kd=e=>{if(view!=="lesson"&&view!=="play"||!$("#ans")){document.removeEventListener("keydown",kd);return}if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==="Backspace")press("b");else if(e.key==="Enter"&&!fin){e.preventDefault();press("ok")}};curKd=kd;document.addEventListener("keydown",kd);
+ const sb=$("#b-steps");if(sb)sb.onclick=()=>{if(fin)return;fin=true;stopSpeak();document.removeEventListener("keydown",kd);if(x.rev)addRev(x.rev);x.res&&x.res(false);guide(q,k,{done:next})}}
 
 function breakTime(manual){const b=BREAKS[Math.floor(Math.random()*BREAKS.length)];const t=`Break time! ${b}`;const back=manual?()=>(L&&L.free?renderFree():renderStep()):next;
  $("#app").innerHTML=`${topbar()}<div class="stage"><h1>Break time</h1>${teacher(esc(b))}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="rg" cx="50" cy="50" r="44" fill="none" stroke="var(--sea)" stroke-width="8" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5" transform="rotate(-90 50 50)"/></svg><p class="muted">Take your time. Press the button when you are ready.</p><p>${sayBtn("Hear it")}</p><button class="go big" id="nx">I'm ready</button></div>`;
@@ -575,9 +699,9 @@ Return JSON: {"title": string, "text": string, "questions": [{"q": string, "answ
 /* ---------------- free play ---------------- */
 function play(){L=null;const done=Math.max(1,doneCount());
  $("#app").innerHTML=`${topbar(`<button id="b-back">Home</button>`)}<div class="wrap"><h1>Games</h1><p class="muted">Pick anything. There is no wrong choice.</p><div class="grid2">
- ${[["tt","Times tables","Practise any times table."],["wb","Word builder","Build words from the sounds you learned."],["sw","Tricky word hunt","Find the tricky words."],["lib","Story library","Read any story again."],["pr","Practice mix","Spelling, tricky words, a story, maths and writing."],["pl","Quick check","A short game to see what you know."],ai?["ai","New story with Coral","Coral writes a story just for you."]:null,ai?["ask","Ask Coral a question","Ask about animals, the sea, anything."]:null].filter(Boolean).map(([id,t,d])=>`<button class="card" data-g="${id}" style="text-align:left;min-height:110px"><h3>${t}</h3><span class="muted" style="font-weight:400">${d}</span></button>`).join("")}</div></div>`;
+ ${[["tt","Times tables","Practise any times table."],["wb","Word builder","Build words from the sounds you learned."],["sw","Tricky word hunt","Find the tricky words."],["lib","Story library","Read any story again."],["gs","Maths step by step","Coral helps you with every step."],["pr","Practice mix","Spelling, tricky words, a story, maths and writing."],["pl","Quick check","A short game to see what you know."],ai?["ai","New story with Coral","Coral writes a story just for you."]:null,ai?["ask","Ask Coral a question","Ask about animals, the sea, anything."]:null].filter(Boolean).map(([id,t,d])=>`<button class="card" data-g="${id}" style="text-align:left;min-height:110px"><h3>${t}</h3><span class="muted" style="font-weight:400">${d}</span></button>`).join("")}</div></div>`;
  $("#b-back").onclick=()=>go("home");
- document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>({tt:ttPick,wb:()=>freeRun("wb"),sw:()=>freeRun("sw"),lib,ai:()=>aiStory(true),ask:askCoral,pr:startPractice,pl:placeStart}[b.dataset.g])())}
+ document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>({tt:ttPick,wb:()=>freeRun("wb"),sw:()=>freeRun("sw"),lib,ai:()=>aiStory(true),ask:askCoral,pr:startPractice,gs:stepPick,pl:placeStart}[b.dataset.g])())}
 function freeRun(kind,arg){const max=Math.max(1,Math.min(25,nextDay()>25?25:nextDay()));let i=0;const r=rng(Date.now()%1e9);
  L={day:max,mode:"standard",i:0,stars:0,free:true,steps:[]};
  for(let k=0;k<10;k++){if(kind==="wb"){const d=ri(r,1,max);L.steps.push({t:"build",w:pick(r,PH[d-1][2].filter(w=>w.length<=7))})}else if(kind==="sw")L.steps.push({t:"fsw"});else L.steps.push({t:"ftt",f:arg})}
@@ -592,9 +716,12 @@ function renderFree(){const s=L.steps[L.i];const r=rng(Date.now()%1e9);
  if(s.t==="plisten"){const tw=termWords(),w=s.w;const pool=(tw.length>=3?tw:PH[0][2]).filter(x=>x!==w);ask({h:"Spelling: listen and tap the word.",say:w,ch:shuf(r,[w,...shuf(r,pool).slice(0,2)]),a:w,k:"spell",big:true,rev:{type:"word",w}});return}
  if(s.t==="pmath"){const q=MG[s.k](skill(s.k).lv,r);const kk=q.k||s.k;mathAsk(q,kk,{rev:{type:"math",q:qsave(q),k:kk}});return}
  if(s.t==="pfin"){pracFinish();return}
+ if(s.t==="fgs"){const q=MG[s.k](skill(s.k).lv,r);guide(q,q.k||s.k,{done:next,intro:L.i===0?"Let's work these out together, one step at a time.":""});return}
  renderStep()}
 const _next=next;
 next=function(){if(L&&L.free){stopSpeak();L.i++;if(L.i>=L.steps.length){go("play");return}renderFree();window.scrollTo(0,0)}else _next()};
+function stepPick(){const ks=[...new Set(MK)];$("#app").innerHTML=`${topbar(`<button id="b-back">Back</button>`)}<div class="wrap"><h1>Maths step by step</h1><p class="muted">Pick a topic. Coral helps you with every step.</p><div class="words">${ks.map(k=>`<button data-k="${k}" style="font-size:22px">${esc(MI[k][0])}</button>`).join("")}</div></div>`;
+ $("#b-back").onclick=()=>go("play");document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{L={day:Math.max(1,Math.min(25,nextDay())),mode:"standard",i:0,stars:0,free:true,steps:[0,1,2,3,4].map(()=>({t:"fgs",k:b.dataset.k})).concat([{t:"ffin"}])};view="lesson";renderFree()})}
 function ttPick(){$("#app").innerHTML=`${topbar(`<button id="b-back">Back</button>`)}<div class="stage"><h1>Which times table?</h1><div class="words">${[2,3,4,5,6,7,8,9,10].map(f=>`<button data-f="${f}" style="font-size:36px">${f}</button>`).join("")}</div></div>`;$("#b-back").onclick=()=>go("play");document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>freeRun("tt",+b.dataset.f))}
 function lib(){const max=Math.min(25,nextDay());$("#app").innerHTML=`${topbar(`<button id="b-back">Back</button>`)}<div class="wrap"><h1>Story library</h1><div class="grid2">${ST.slice(0,max).map((s,i)=>`<button class="card" data-s="${i}" style="text-align:left;padding:12px"><img class="thumb" loading="lazy" onerror="this.remove()" src="img/s${String(i+1).padStart(2,"0")}.webp" alt=""><span class="muted small">Day ${i+1}</span><h3>${esc(fill(s[0]))}</h3></button>`).join("")}</div></div>`;$("#b-back").onclick=()=>go("play");
  document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{const i=+b.dataset.s;L={day:i+1,mode:"standard",i:0,stars:0,free:true,steps:[{t:"read"},...ST[i][2].map((q,k)=>({t:"quiz",q,i:k})),{t:"ffin"}]};view="lesson";renderStep()})}
@@ -637,6 +764,18 @@ const SHEETCSS=`.sheet{background:#fff;color:#000;max-width:820px;margin:0 auto 
 .sheet .col{display:inline-grid;font-size:30px;font-weight:700;text-align:right;line-height:1.15;border-bottom:3px solid #000;padding:0 8px;margin:6px 0}
 .sheet .pv{display:flex;gap:8px}.sheet .pv div{border:1px solid #999;border-radius:8px;padding:4px 10px}.sheet .pv b{display:block;font-size:26px}
 .sheet .box{border:2px solid #777;height:230px;border-radius:8px;margin:8px 0}
+.sheet .ex{border:2px dashed #888;border-radius:10px;padding:10px 14px;margin:8px 0 14px}.sheet .ex h3{margin:0 0 6px;font-size:20px}.sheet .ex li{font-size:17px;margin:3px 0}
+.cg{width:auto!important;margin:8px auto;border-collapse:collapse;font-size:46px;font-weight:700;font-variant-numeric:tabular-nums}
+.cg td{width:1.15em;height:1.2em;text-align:center;border-radius:10px;padding:0;border:0;vertical-align:middle}
+.cg .cr td{font-size:24px;color:var(--coral);height:1.1em}
+.cg .ar td{border-top:4px solid currentColor}
+.cg td.hi{background:rgba(255,210,63,.45)}
+.cg s{opacity:.45;text-decoration-thickness:3px}
+.seq{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.seq span{min-width:54px;padding:6px 10px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-size:28px;font-weight:700;text-align:center}
+.seq span.q{border-color:var(--coral);color:var(--coral)}
+.seq i{display:block;font-size:13px;font-style:normal;opacity:.7}
+.pv div.hi{background:rgba(255,210,63,.45);border-color:var(--coral)}
 .sheet .key{font-size:13px;color:#444;margin-top:26px;border-top:1px solid #ccc;padding-top:6px}
 @media print{.sheet .pb{break-before:page}}`;
 function sheetHTML(n){const p=PH[n-1],r=rng(n*31337),k=MK[n-1];const words=shuf(r,p[2]).slice(0,8),sw=SW[n-1];
@@ -647,9 +786,12 @@ function sheetHTML(n){const p=PH[n-1],r=rng(n*31337),k=MK[n-1];const words=shuf(
  return `<h1>Reef School · Day ${n} worksheet</h1><p>Name: <b>${esc(S.set.full||nm())}</b> &nbsp; &nbsp; Date: ______________</p>
  <h2>1. Sounds: ${esc(p[0])}</h2><p>Read each word. Then copy it on the dotted line.</p><div class="wl">${words.map(x=>`<div class="ln">${esc(x)}</div><div class="ln dash"></div>`).join("")}</div>
  <h2>2. Tricky words</h2><p>Write each word 3 times.</p><div class="wl" style="grid-template-columns:repeat(4,1fr)">${sw.map(x=>`<div class="ln">${esc(x)}</div><div class="ln dash"></div><div class="ln dash"></div><div class="ln dash"></div>`).join("")}</div>
- <h2 class="pb">3. Maths: ${esc(MI[k][0])}</h2><div class="mq">${mq}</div>
+ <h2 class="pb">3. Maths: ${esc(MI[k][0])}</h2>${exampleHTML(k,n)}<div class="mq">${mq}</div>
  <h2>4. Draw and write</h2><p>${esc(fill(w[0]))} Draw a picture, then finish the sentence.</p><div class="box"></div><div class="ln">${esc(fill(w[1]))}</div><div class="ln dash"></div>
  <p class="key">Answers for grown-ups: ${key}</p>`}
+function exampleHTML(k,n){let ex,st;for(let i=0;i<30;i++){ex=MG[k](Math.max(2,skill(k).lv),rng(n*777+i));st=stepsFor(ex,ex.k||k);if(st&&st.some(x=>x&&/carry|Borrow|borrow/.test(x.say+(x.after?x.after.say:""))))break}if(!st)return "";let last="";
+ const li=st.filter(Boolean).map(x=>{if(x.show)last=x.show;if(x.after&&x.after.show)last=x.after.show;return `<li>${esc(x.say)}${x.a!=null?` <b>→ ${esc(String(x.a))}</b>`:""}${x.after?` ${esc(x.after.say)}`:""}</li>`}).join("");
+ return `<div class="ex"><h3>How to do it: ${esc(ex.q)}</h3>${ex.vis&&!/class="col"/.test(ex.vis)?`<div>${ex.vis}</div>`:""}<ol>${li}</ol>${last.replace(/ class="hi"/g,"")}<p><b>Answer: ${esc((ex.pre?ex.pre+" ":"")+ex.a+(ex.post?" "+ex.post:""))}</b></p></div>`}
 function sheet(){const n=sheetDay,body=sheetHTML(n);
  $("#app").innerHTML=`<style>${SHEETCSS}</style><div class="noprint">${topbar(`<button id="b-back">Back</button>`)}<div class="wrap"><div class="row"><button class="go" id="b-print">Print</button>${dl?`<button id="b-save">Save as a file</button>`:""}<span id="pm" class="muted small"></span></div></div></div><div class="sheet">${body}</div>`;
  $("#b-back").onclick=()=>go("parent");
@@ -718,6 +860,7 @@ function pPlan(){const W=[["Week 1","13–17 Dec","Short vowels and blends; sett
 function pSettings(){const s=S.set;const days=Array.from({length:25},(_,i)=>`<option value="${i+1}">Day ${i+1} – ${esc(PH[i][0])}</option>`).join("");
  return `<div class="grid2"><div class="card"><h3>About him</h3><p><label>First name<br><input id="s-name" maxlength="24" value="${esc(s.name)}"></label></p><p><label>Full name (for his certificate)<br><input id="s-full" maxlength="60" value="${esc(s.full||"")}"></label></p><p><label>Things he loves<br><input id="s-int" maxlength="120" value="${esc(s.interests)}"></label></p><p><label>Lesson time<br><input id="s-time" type="time" value="${esc(s.time)}"></label></p><p><label>Lesson length<br><select id="s-mode"><option value="short">Short – about 25 minutes</option><option value="standard">Standard – about 45 minutes</option><option value="long">Long – about 60 minutes (adds a new story from Coral)</option></select></label></p></div>
  <div class="card"><h3>Sound and screen</h3><p><label>Coral's voice speed: <b id="rv">${s.rate.toFixed(2)}</b><br><input id="s-rate" type="range" min="0.7" max="1.2" step="0.05" value="${s.rate}"></label></p><p><label>Voice<br><select id="s-voice"><option value="airy">Airy</option><option value="rounded">Rounded</option><option value="buttery">Buttery</option><option value="glassy">Glassy</option></select></label></p><p><label><input type="checkbox" id="s-auto" style="width:auto" ${s.auto?"checked":""}> Read each screen aloud automatically</label></p><p><label><input type="checkbox" id="s-sound" style="width:auto" ${s.sound?"checked":""}> Soft chime on answers</label></p><p><label><input type="checkbox" id="s-calm" style="width:auto" ${s.calm?"checked":""}> Calm mode (no movement at all)</label></p><button id="s-test">${SPK} Test the voice</button></div>
+ <div class="card"><h3>Step-by-step maths</h3><p><label>When should Coral show the steps?<br><select id="s-guide"><option value="first2">First 2 questions of each lesson, together (recommended)</option><option value="ask">Only when he asks, or after 2 wrong tries</option><option value="all">Every maths question</option></select></label></p><p class="small muted">He can always tap "Show me the steps". After 2 wrong tries, Coral goes through the steps with him instead of just giving the answer.</p></div>
  <div class="card"><h3>Lessons</h3><p><label>Jump to a lesson<br><select id="s-day">${days}</select></label></p><button id="s-go">Open this lesson now</button><p class="small muted">Use this to repeat a day or skip ahead. Finished lessons stay finished.</p><hr style="border:0;border-top:1px solid var(--line)"><p><button id="s-reset">Start over…</button></p><div id="rs"></div></div>
  <div class="card"><h3>Daily reminder</h3>${desk&&desk.notification?`<p>${S.set.remind?`Reminders are <b>on</b>. A notification appears at ${esc(S.set.time)} on lesson days if the lesson is not done yet.`:"Get a notification at lesson time on Sunday to Thursday."}</p><button id="s-rem">${S.set.remind?"Turn off reminders":"Turn on reminders"}</button> <span id="remm" class="muted small"></span><p class="small muted">The app must be open or minimised for reminders to work. Closing the window stops them.</p>`:`<p>Reminders work in the installed desktop app. Install it (see below), open it, and come back here to turn them on.</p>`}</div>
  <div class="card"><h3>First–then rewards</h3><p class="small muted">One per line. He picks one on the home screen, and Coral reminds him at the end of the lesson.</p><textarea id="s-rw" style="min-height:120px">${esc(S.rewards.join("\n"))}</textarea></div>
@@ -728,12 +871,13 @@ function bindSettings(){const s=S.set;$("#s-mode").value=s.mode;$("#s-voice").va
  $("#s-test").onclick=()=>{sv();speak(`Hello ${nm()}, I am Coral. This is how fast I talk.`)};
  $("#s-go").onclick=()=>{const n=+$("#s-day").value;if(S.cur&&S.cur.day!==n)S.cur=null;startLesson(n)};
  $("#s-reset").onclick=()=>{$("#rs").innerHTML=`<p>This removes all progress, stars and his reef. Settings stay.</p><button id="rs-y" style="border-color:var(--coral)">Yes, delete progress</button> <button id="rs-n">Keep it</button>`;$("#rs-n").onclick=()=>$("#rs").innerHTML="";$("#rs-y").onclick=()=>{const keep=S.set;S=blank();S.set=keep;save();$("#rs").innerHTML="<p>Progress cleared.</p>"}};
+ $("#s-guide").value=s.guide||"first2";$("#s-guide").addEventListener("change",()=>{s.guide=$("#s-guide").value;save()});
  const lines=v=>v.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,12).map(x=>x.slice(0,40));
  $("#s-rw").addEventListener("change",()=>{S.rewards=lines($("#s-rw").value);save()});$("#s-fl").addEventListener("change",()=>{S.faithList=lines($("#s-fl").value);save()});
  const rb=$("#s-rem");if(rb)rb.onclick=async()=>{const m=$("#remm");if(S.set.remind){S.set.remind=false;save();parent();return}
   try{const st=await desk.permissions.request(["notifications"]);if(st&&st.notifications==="granted"){S.set.remind=true;save();parent()}else if(st&&st.notifications==="denied"){m.innerHTML=`Notifications are turned off for this app. <button id="s-perm">Open permissions</button>`;$("#s-perm").onclick=()=>desk.permissions.manage().catch(()=>{})}else m.textContent="Reminders are not available here."}catch(e){m.textContent="Reminders are not available right now."}};
  installBtn($("#inst2"))}
-function pTips(){const T=[["Same time, same place","Run the lesson at the same time each day, at the same table. A predictable routine lowers anxiety. Late morning after breakfast often works best."],["Show the plan first","The home screen shows today's steps. Go through them together before starting, and let him see the progress bar move."],["Breaks are a skill","The 'I need a break' button is always there. Praise him when he uses it: asking for a break is better than melting down."],["Stop on a good note","If he is tired, end after the story. A short, happy lesson is worth more than a long, hard one. The app remembers where he stopped."],["Sit beside him for reading","When he reads aloud, point under each word with your finger. Wait 3 to 5 seconds before helping with a word. Then tap it so Coral says it."],["Use his interests","Add his favourite things in Settings. Coral uses them in new stories (in long lessons and in Games)."],["Praise the effort","Say what he did: 'You sounded out every letter in frog.' Specific praise works better than 'good boy'."],["Reading away from the screen","Read a real book together for 10 minutes at bedtime. Let him choose. Reading to him still builds vocabulary, even at 8."],["Watch the mood log","The lesson log records how he felt each day. Patterns (tired on certain days, worried before maths) are useful to share with his teacher or therapist."],["Before school starts","In the last week, walk past the school, look at photos of the classroom or teacher if you can, and talk about the first day. The last story in the app is about getting ready for Grade 4."]];
+function pTips(){const T=[["Same time, same place","Run the lesson at the same time each day, at the same table. A predictable routine lowers anxiety. Late morning after breakfast often works best."],["Show the plan first","The home screen shows today's steps. Go through them together before starting, and let him see the progress bar move."],["Breaks are a skill","The 'I need a break' button is always there. Praise him when he uses it: asking for a break is better than melting down."],["Stop on a good note","If he is tired, end after the story. A short, happy lesson is worth more than a long, hard one. The app remembers where he stopped."],["Sit beside him for reading","When he reads aloud, point under each word with your finger. Wait 3 to 5 seconds before helping with a word. Then tap it so Coral says it."],["Use his interests","Add his favourite things in Settings. Coral uses them in new stories (in long lessons and in Games)."],["Praise the effort","Say what he did: 'You sounded out every letter in frog.' Specific praise works better than 'good boy'."],["Reading away from the screen","Read a real book together for 10 minutes at bedtime. Let him choose. Reading to him still builds vocabulary, even at 8."],["Watch the mood log","The lesson log records how he felt each day. Patterns (tired on certain days, worried before maths) are useful to share with his teacher or therapist."],["Maths: same steps as Coral","For homework and tests, use the same words Coral uses: 'Start with the ones. Is it 10 or more? Carry 1.' Print a worksheet: each one has a worked example at the top showing every step."],["Before school starts","In the last week, walk past the school, look at photos of the classroom or teacher if you can, and talk about the first day. The last story in the app is about getting ready for Grade 4."]];
  return `<div class="grid2">${T.map(([h,p])=>`<div class="card"><h3>${h}</h3><p>${p}</p></div>`).join("")}</div>`}
 
 render();
