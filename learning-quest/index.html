@@ -196,7 +196,7 @@ const doneCount=d=>{const x=store['d'+d]||{};return KEYS.filter(k=>x[k]).length}
 function unlocked(){let u=1;for(let d=1;d<DAYS;d++){if(doneCount(d)>=3)u=d+1;else break}return u}
 const target=d=>C.TARGET[th(d)];
 function starsFor(d,k){const x=(store['d'+d]||{})[k];if(!x)return 0;
- if(k==='w'){const t=target(d);return x.words>=t&&x.checks>=3?3:x.words>=t/2?2:1}
+ if(k==='w'){const t=target(d),need=x.cn===5?4:3;return x.words>=t&&x.checks>=need?3:x.words>=t/2?2:1}
  if(k==='bt')return x.ok?(x.hint?1:2):0;
  const p=x.s/x.t;return p>=.9?3:p>=.7?2:1}
 const dayStars=d=>KEYS.reduce((a,k)=>a+starsFor(d,k),0);
@@ -207,7 +207,9 @@ const starsOf=(s,t)=>s/t>=.9?3:s/t>=.7?2:1;
 const allDays=()=>Object.keys(store).filter(k=>/^d\d+$/.test(k)).map(k=>store[k]);
 
 /* ---------- spelling, quiz content ---------- */
-function spellWords(d){const t=kind(d),r=seeded(d*7919),cw=meta().cw||[];
+function spellWords(d){const b=baseWords(d),pool=month(d)===1?C.CHALLENGE1:C.CHALLENGE2,ch=[];for(let i=0;ch.length<3&&i<10;i++){const w=pool[((ld(d)-1)*3+i)%pool.length];if(!b.includes(w))ch.push(w)}return[...b,...ch]}
+const isChallenge=w=>C.CHALLENGE1.includes(w)||C.CHALLENGE2.includes(w);
+function baseWords(d){const t=kind(d),r=seeded(d*7919),cw=meta().cw||[];
  if(cw.length){const s=((d-1)*5)%cw.length;return Array.from({length:Math.min(5,cw.length)},(_,i)=>cw[(s+i)%cw.length])}
  const base=month(d)===1?0:20;
  if(t==='learn')return C.SPELL[tw(d)*5+(ld(d)-1)%7];
@@ -471,7 +473,7 @@ function spelling(){const d=S.day,m=meta(),trick=(m.ts||[]).slice(0,3),base=spel
  const show=()=>{if(!$('#box'))return;if(i>=words.length){let ts=(m.ts||[]).filter(w=>!right.includes(w));wrong.forEach(w=>{if(!ts.includes(w))ts.push(w)});m.ts=ts.slice(-20);save('meta');
    record('sp',{s:score,t:words.length});return result('Spelling','coral',score,words.length,starsOf(score,words.length),spelling)}
   peeked=false;busy=false;const w=words[i];$('#prog').textContent=`${i+1} of ${words.length}`;
-  $('#box').innerHTML=`<p class="tag">${trick.includes(w)?'Tricky word from before':''}</p><p class="q small">${sp?'Listen, then type the word.':'Look at the word, then it hides. Type it from memory.'}</p>
+  $('#box').innerHTML=`<p class="tag">${trick.includes(w)?'Tricky word from before':isChallenge(w)?'Challenge word!':''}</p><p class="q small">${sp?'Listen, then type the word.':'Look at the word, then it hides. Type it from memory.'}</p>
    <div class="row">${sp?`<button class="act" id="hear">${i===0?'Hear the first word':'Hear the word'}</button>`:''}<button class="act alt" id="peek">${sp?'Peek':'Show the word'}</button></div>
    <p class="peek" id="pw"></p>
    <input class="txt spellin" id="sp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the word">
@@ -498,7 +500,7 @@ function reading(){const d=S.day,P=passage(d),words=P.p.join(' ').split(/\s+/).l
    const wpm=Math.round(words/(sec/60)),m=meta();(m.wpm=m.wpm||[]).push({d,w:wpm,at:Date.now()});m.wpm=m.wpm.slice(-40);save('meta');
    $('#tm').textContent=`${wpm} words per minute! (${words} words in ${Math.round(sec)} seconds)`}};
  $('#go').onclick=()=>{clearInterval(iv);hush();
-  mcq({title:'Reading: '+P.t,col:'green',items:P.q,intro:`<img class="qart" src="${passImg(P)}" alt="">`,onDone:(s,t)=>{
+  mcq({title:'Reading: '+P.t,col:'green',items:[...P.q,...(C.HARDQ[C.PASS.indexOf(P)]||[])],intro:`<img class="qart" src="${passImg(P)}" alt="">`,onDone:(s,t)=>{
    const old=(store['d'+d]||{}).r||{};$('#prog').textContent='Book time';
    $('#box').innerHTML=`<div class="res"><div class="stars">${starStr(starsOf(s,t))}</div><h3>You got ${s} out of ${t}!</h3></div>
     <p class="prompt">Did you read your story book today? Write how many minutes, and the book's name.</p>
@@ -509,7 +511,7 @@ function reading(){const d=S.day,P=passage(d),words=P.p.join(' ').split(/\s+/).l
 
 /* ----- writing with Claude feedback ----- */
 function writing(){const d=S.day,x=(store['d'+d]||{}).w||{},T=target(d);
- const CK=['I used capital letters at the start of sentences and for names.','I ended every sentence with a full stop, ? or !','I used a joining word like because, and, but or so.'];
+ const CK=['I used capital letters and full stops (or ? and !) correctly.','I used joining words like because, although, when or while.','I used at least 3 interesting describing words (like enormous or carefully).','I started my sentences in different ways (like Suddenly, After lunch, or Although).','I checked my spelling and read my writing again to improve it.'];
  shell('Writing','purple',`<p class="prompt">${esc(C.PROMPTS[d-1])}</p>
   <textarea class="txt" id="wt" placeholder="Start writing here…" aria-label="Your writing">${esc(x.text||'')}</textarea>
   <p class="wc" id="wc"></p>
@@ -524,10 +526,10 @@ function writing(){const d=S.day,x=(store['d'+d]||{}).w||{},T=target(d);
  if(x.fb)showFb(x.fb);
  $('#sv').onclick=async()=>{const n=cnt();if(n<3){$('#fb').textContent='Write a little more first!';$('#fb').className='fb bad';return}
   const checks=[...document.querySelectorAll('[data-c]')].filter(c=>c.checked).length,text=wt.value.slice(0,6000);
-  record('w',{text,words:n,checks});const f=$('#fb');f.textContent=`Saved! ${starStr(starsFor(d,'w'))}  You wrote ${n} words.`;f.className='fb good';
+  record('w',{text,words:n,checks,cn:5});const f=$('#fb');f.textContent=`Saved! ${starStr(starsFor(d,'w'))}  You wrote ${n} words.`;f.className='fb good';
   if(!sampleFn)return;
   const a=$('#fbArea');a.innerHTML='<div class="feedback">Claude is reading your writing…</div>';
-  try{const r=await sampleFn(`You are a warm, encouraging primary-school teacher. A 7-year-old boy named Mizyaal, who is a strong learner, wrote the piece below for this task: "${C.PROMPTS[d-1]}"\n\nHis writing:\n"""\n${text}\n"""\n\nWrite feedback he can read by himself, in simple words. Plain text only, no markdown, no emoji. Exactly three short lines, under 90 words in total:\nGreat: one specific thing he did well, quoting a few of his words.\nNext time: one clear thing to improve, with a short example of how.\nNew word: one more ambitious word he could have used, with its meaning.`,{modelTier:'quick',onText:({text})=>{const e=$('#fbArea .feedback');if(e)e.textContent=text||'Claude is reading your writing…'}});
+  try{const r=await sampleFn(`You are a warm, encouraging primary-school teacher. A 7-year-old boy named Mizyaal, who is a strong learner working towards the writing standard of a 9 to 10 year old, wrote the piece below for this task: "${C.PROMPTS[d-1]}"\n\nHis writing:\n"""\n${text}\n"""\n\nWrite feedback he can read by himself, in simple words. Plain text only, no markdown, no emoji. Exactly three short lines, under 90 words in total:\nGreat: one specific thing he did well, quoting a few of his words.\nNext time: one clear way to make it more grown-up (for example varied sentence openers, a fronted adverbial with a comma, paragraphs, speech punctuation or more precise verbs), with a short example using his own sentence.\nNew word: one ambitious word he could have used, with its meaning.`,{modelTier:'quick',onText:({text})=>{const e=$('#fbArea .feedback');if(e)e.textContent=text||'Claude is reading your writing…'}});
    const fbText=(r&&r.text||'').trim().slice(0,800);if(!fbText)throw 0;const dd=day(d);if(dd.w){dd.w.fb=fbText;save('d'+d)}showFb(fbText)}
   catch(e){if(e&&e.code==='not_granted')sampleFn=null;const el=$('#fbArea');if(el)el.innerHTML='<p class="note">Feedback from Claude is not available right now. Your writing is saved.</p>'}}}
 
@@ -551,11 +553,10 @@ function brain(){const d=S.day,[q,a,h]=teaser(d),x=(store['d'+d]||{}).bt;let hin
  $('#box').querySelector('.pad').onclick=e=>{const b=e.target.closest('[data-k]');if(b)press(b.dataset.k)};
  keyHandler=e=>{if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');else if(e.key==='Enter')press('ok')}}
 
-function grammarItems(){const g=C.GRAM,cats=['noun','verb','adjective','adverb'],out=[];
- for(let i=0;i<4;i++){const c=pick(cats),others=cats.filter(x=>x!==c);out.push([`Which word is ${c==='adjective'||c==='adverb'?'an':'a'} ${c}?`,pick(g[c]),pick(g[pick(others)]),pick(g[pick(others)])])}
- out.forEach(o=>{while(o[3]===o[2])o[3]=pick(C.GRAM[pick(['noun','verb'])])});
- shuf(g.sent).slice(0,3).forEach(s=>out.push(['Which sentence is written correctly?',...s]));
- shuf(g.fill).slice(0,3).forEach(f=>out.push([`Choose the right word: ${f[0]}`,f[1],f[2],f[3]]));
+function grammarItems(){const g=C.GRAM,cats=['noun','verb','adjective','adverb','pronoun','preposition','conjunction'],out=[];
+ for(let i=0;i<4;i++){const c=pick(cats),others=cats.filter(x=>x!==c);let w1=pick(g[pick(others)]),w2=pick(g[pick(others)]);while(w2===w1)w2=pick(g[pick(others)]);out.push([`Which word is ${/^[aeiou]/.test(c)?'an':'a'} ${c}?`,pick(g[c]),w1,w2])}
+ shuf([...g.sent.slice(0,3),...g.sent2]).slice(0,4).forEach(s=>out.push(['Which sentence is written correctly?',...s]));
+ shuf([...g.fill.slice(0,4),...g.fill2]).slice(0,4).forEach(f=>out.push([`Choose the right word: ${f[0]}`,f[1],f[2],f[3]]));
  return shuf(out)}
 function grammar(){mcq({title:'Grammar game',col:'purple',items:grammarItems(),onDone:(s,t)=>{record('gr',{s,t});result('Grammar game','purple',s,t,starsOf(s,t),grammar)}})}
 
