@@ -276,21 +276,33 @@ def build_grass():
 
 def build_trees():
     bark = mat("bark", (0.06, 0.04, 0.03), 0.8)
-    leaf = mat("foliage", (0.05, 0.12, 0.03), 0.7, sss=0.2)
+    leafs = [mat("foliage%d" % i, c, 0.95, sss=0.1) for i, c in
+             enumerate([(0.035, 0.09, 0.02), (0.05, 0.12, 0.025), (0.07, 0.13, 0.03)])]
+    for lm_ in leafs:
+        N_, L_, b_ = nodes(lm_)
+        b_.inputs["Specular IOR Level"].default_value = 0.15
+        tc_ = N_.new("ShaderNodeTexCoord"); vo_ = N_.new("ShaderNodeTexVoronoi"); vo_.inputs["Scale"].default_value = 6
+        L_.new(tc_.outputs["Object"], vo_.inputs["Vector"])
+        bu_ = N_.new("ShaderNodeBump"); bu_.inputs["Strength"].default_value = 1.0
+        L_.new(vo_.outputs["Distance"], bu_.inputs["Height"]); L_.new(bu_.outputs["Normal"], b_.inputs["Normal"])
     rnd = random.Random(9)
     for (x, y, s) in [(14, 75, 1.6), (-20, 90, 1.8), (34, 110, 2.2), (2, 130, 2.0), (-45, 120, 2.0)]:
         tr = tube("trunk", 4, 8, bark)
         tr.scale = (0.35 * s, 0.35 * s, 10 * s)
         tr.location = (x, y, 0.0)
-        for c in range(5):
-            off = Vector((rnd.uniform(-2, 2), rnd.uniform(-1.5, 1.5), rnd.uniform(-1, 2))) * s
-            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=rnd.uniform(1.8, 2.8) * s,
-                                                  location=Vector((x, y + 0.5 * 0, 6.5 * s + 4)) + off)
+        tex = bpy.data.textures.new("cl", "CLOUDS"); tex.noise_scale = 0.14; tex.noise_depth = 4
+        for c in range(55):
+            # points in an irregular crown, denser near the top
+            u = rnd.random()
+            a = rnd.uniform(0, 2 * math.pi)
+            rr = 2.6 * s * math.sqrt(rnd.random()) * (1 - 0.35 * u)
+            off = Vector((rr * math.cos(a), rr * 0.7 * math.sin(a), (u * 5.5 - 1.5) * s))
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=rnd.uniform(0.8, 1.3) * s,
+                                                  location=Vector((x, y, 6.5 * s + 4)) + off)
             fo = bpy.context.object
-            fo.data.materials.append(leaf)
+            fo.data.materials.append(rnd.choice(leafs))
             d = fo.modifiers.new("d", "DISPLACE")
-            tex = bpy.data.textures.new("cl", "CLOUDS"); tex.noise_scale = 0.5
-            d.texture = tex; d.strength = 0.9
+            d.texture = tex; d.strength = 0.9 * s
             fo.data.shade_smooth()
 
 
@@ -530,7 +542,7 @@ BUG_OFF = -0.28  # 2D height -> base height offset
 
 
 def elytra_material():
-    m = mat("elytra", (0.6, 0.02, 0.02), rough=0.25, coat=0.5)
+    m = mat("elytra", (0.6, 0.02, 0.02), rough=0.3, coat=0.25)
     N, L, b = nodes(m)
     tc = N.new("ShaderNodeTexCoord")
     vor = N.new("ShaderNodeTexVoronoi"); vor.inputs["Scale"].default_value = 11.0
@@ -548,7 +560,8 @@ def elytra_material():
     bump = N.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.4; bump.invert = True
     L.new(inv.outputs[0], bump.inputs["Height"])
     L.new(bump.outputs["Normal"], b.inputs["Normal"])
-    sss_n = b.inputs["Subsurface Weight"]; sss_n.default_value = 0.15
+    sss_n = b.inputs["Subsurface Weight"]; sss_n.default_value = 0.0
+    b.inputs["Coat Roughness"].default_value = 0.12
     return m
 
 
@@ -634,11 +647,11 @@ def build_bug():
     nb = wm.node_tree.nodes["Principled BSDF"]
     nb.inputs["Alpha"].default_value = 0.09
     nb.inputs["Thin Film Thickness"].default_value = 450
-    nb.inputs["Base Color"].default_value = (0.5, 0.45, 0.35, 1)
+    nb.inputs["Base Color"].default_value = (0.18, 0.14, 0.10, 1)
     nb.inputs["Alpha"].default_value = 1.0
     wn = wm.node_tree
     tr_ = wn.nodes.new("ShaderNodeBsdfTransparent")
-    mx_ = wn.nodes.new("ShaderNodeMixShader"); mx_.inputs[0].default_value = 0.06
+    mx_ = wn.nodes.new("ShaderNodeMixShader"); mx_.inputs[0].default_value = 0.035
     wn.links.new(tr_.outputs[0], mx_.inputs[1]); wn.links.new(nb.outputs[0], mx_.inputs[2])
     wn.links.new(mx_.outputs[0], wn.nodes["Material Output"].inputs["Surface"])
     v = []; f = []
@@ -729,7 +742,7 @@ def update_bug(t):
     wa = ease(t, T_BUZZ, T_BUZZ + 0.2) * (1 - ease(t, T_LAND, T_LAND + 0.25))
     for (w, sgn, k) in BUG["wings"]:
         w.hide_render = wa < 0.02
-        ang = math.radians(10 + 32 * k) * wa
+        ang = math.radians(5 + 42 * k) * wa
         w.location = (RX * 0.25, sgn * 0.12, RZ * 0.7)
         w.rotation_euler = Euler((-sgn * ang, math.radians(-160), sgn * math.radians(25)), "XYZ")
         w.scale = (2.0 * wa, 2.0 * wa, 1)
