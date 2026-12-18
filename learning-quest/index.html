@@ -21,6 +21,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px soli
 button:disabled{cursor:default}
 .top{background:var(--blue);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 14px max(18px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .top h1{font-size:clamp(24px,4vw,34px);flex:1}
+.homeBtn{background:#fff!important;color:var(--blue)!important}
 .pill{background:#fff;color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;font-family:Fredoka,sans-serif;font-size:19px;white-space:nowrap}
 .pill b{color:#e0a100}
 .grown{background:rgba(255,255,255,.18);color:#fff;padding:0 16px;font-weight:700;font-size:15px}
@@ -151,6 +152,7 @@ th{font-size:14px;color:var(--mute)}
 </head>
 <body>
 <header class="top">
+  <button class="grown homeBtn" id="homeBtn" aria-label="Home">🏠 Home</button>
   <h1>Mizyaal's Learning Quest</h1>
   <span class="pill" id="starsPill"><b>★</b> 0 stars</span>
   <button class="grown" id="grownBtn">Grown-ups</button>
@@ -830,6 +832,7 @@ function parent(){keyHandler=null;const u=unlocked(),m=meta();
  $('#cwSave').onclick=()=>{const list=[...new Set($('#cw').value.split(/[,\n]+/).map(s=>s.trim().toLowerCase()).filter(s=>/^[a-z' -]{1,30}$/.test(s)))].slice(0,200);m.cw=list;save('meta');$('#cwMsg').textContent=list.length?` Saved ${list.length} words.`:' Cleared. The app\'s words are back.'}}
 
 const VIEWS={home,m:maths,sp:spelling,r:reading,w:writing,g:explore,race,bt:brain,gr:grammar,parent};
+function goHome(){hush();keyHandler=null;S.view='home';render()}
 function render(){updatePill();(VIEWS[S.view]||home)()}
 main.addEventListener('click',e=>{const t=e.target.closest('[data-day],[data-go],[data-back],[data-month],[data-buddy]');if(!t||t.disabled)return;
  if(t.dataset.day){S.day=+t.dataset.day;home();return}
@@ -838,6 +841,7 @@ main.addEventListener('click',e=>{const t=e.target.closest('[data-day],[data-go]
  if(t.dataset.go){S.view=t.dataset.go;render();return}
  if('back' in t.dataset){hush();S.view='home';render()}});
 $('#grownBtn').onclick=()=>{hush();S.view='parent';render()};
+$('#homeBtn').onclick=goHome;
 render();
 
 /* ---------- platform features ---------- */
