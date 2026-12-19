@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tell lie detector</title>
+<meta name="claude:search" content="Tell is a for-fun lie detector app in the style of a TV forensics overlay. You type the claim being tested, then run it on a live webcam or an uploaded video: it tracks 478 face landmarks, blinks, gaze, lip pressure and voice pitch, and compares them with a calm baseline to show a rising deception meter and a verdict. Dark lab look with a cyan face mesh, a rotating wireframe head and a voice waveform; also called a polygraph or truth meter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#061019;--panel:#0b1b28;--line:#16324a;--ink:#e9f4fb;--dim:#8aa6ba;--cy:#5fd4e8;--red:#ff4d5e;--ok:#5be39a;--amber:#ffc857}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding:18px clamp(16px,3vw,32px) 10px;max-width:1280px;margin:auto}
+h1{font:700 clamp(30px,4vw,44px)/1.05 "Inter Tight",sans-serif;margin:0;letter-spacing:-.02em}
+h1 span{color:var(--cy)}
+header p{margin:0;color:var(--dim);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;padding:0 clamp(16px,3vw,32px) 24px;max-width:1280px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:#000;border:1px solid var(--line);border-radius:14px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#empty{position:relative;text-align:center;padding:24px;color:var(--dim);max-width:420px}
+#empty b{display:block;color:var(--ink);font:500 22px/1.2 "Inter Tight",sans-serif;margin-bottom:6px}
+.tag{position:absolute;top:12px;left:12px;background:#000a;border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:13px;color:var(--dim);z-index:3}
+.tag i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:1px}
+#verdictTag{position:absolute;top:12px;right:12px;z-index:3;font:700 20px/1 "Inter Tight",sans-serif;padding:8px 14px;border-radius:6px;display:none}
+.claimcard{position:absolute;left:6%;right:6%;bottom:5%;background:#fff;color:#0a1620;border-radius:4px;padding:14px 18px 14px;z-index:3;box-shadow:0 10px 30px #0008;display:none}
+.claimcard::before{content:"";display:block;width:28px;height:3px;background:var(--ok);margin-bottom:8px}
+.claimcard div{font:700 clamp(17px,2.2vw,24px)/1.2 "Inter Tight",sans-serif}
+.claimcard small{display:block;color:#4b5f6e;font-size:13px;margin-top:4px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:14px;align-content:start}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:center}
+.meter{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.meter small{color:var(--dim);font-size:13px}
+#prob{font:700 52px/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;margin:4px 0 8px}
+#prob em{font-style:normal;font-size:18px;color:var(--dim);font-weight:500;margin-left:6px}
+.bar{height:6px;background:#12283a;border-radius:3px;overflow:hidden}
+.bar b{display:block;height:100%;width:0;background:var(--cy);transition:width .25s,background .25s}
+#mesh3d{width:150px;height:150px}
+#phase{font-size:14px;color:var(--dim);min-height:42px}
+#phase strong{color:var(--ink)}
+.claim small{color:var(--dim);font-size:13px}
+.claim p{margin:0;display:block;font:500 15px/1.35 Inter,sans-serif;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:6px 0;border-top:1px solid var(--line);vertical-align:middle}
+td:first-child{color:var(--dim);width:38%}
+td:nth-child(2){width:34%;padding-right:10px}
+td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+.hi{color:var(--red)}.mid{color:var(--amber)}.lo{color:var(--ok)}
+.wave{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.wave div{display:flex;justify-content:space-between;color:var(--dim);font-size:13px}
+#wave{width:100%;height:80px;display:block}
+.controls{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label.field{flex:1 1 320px;display:grid;gap:4px;font-size:14px;color:var(--dim)}
+input[type=text]{font:16px Inter,sans-serif;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:#071521;color:var(--ink);min-height:44px}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:#102739;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+button.go{background:var(--cy);color:#04121b;border-color:var(--cy)}
+button.stop{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,.btn:focus-within,input:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+#msg{flex-basis:100%;font-size:14px;color:var(--amber);min-height:1em;margin:0}
+footer{max-width:1280px;margin:auto;padding:0 clamp(16px,3vw,32px) 28px;color:var(--dim);font-size:13px}
+footer strong{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.bar b{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tell<span>.</span></h1>
+  <p>Face and voice stress reader. Type a claim, run the test, watch the meter.</p>
+</header>
+<main>
+  <section class="stage" id="stage">
+    <div id="empty"><b>No subject yet</b>Start your camera, or upload a clip of someone making a claim. The first few seconds become their calm baseline.</div>
+    <video id="video" playsinline muted></video>
+    <canvas id="overlay"></canvas>
+    <span class="tag" id="srcTag" hidden><i></i><span id="srcName">Live</span></span>
+    <span id="verdictTag"></span>
+    <div class="claimcard" id="claimCard"><div id="claimCardText"></div><small id="claimCardSub">Tell is analysing face and voice</small></div>
+  </section>
+
+  <section class="panel">
+    <div class="top">
+      <div class="meter">
+        <small id="meterLabel">Deception probability</small>
+        <div id="prob">0<em>%</em></div>
+        <div class="bar"><b id="probBar"></b></div>
+      </div>
+      <canvas id="mesh3d" width="300" height="300" aria-label="Rotating face wireframe"></canvas>
+    </div>
+    <div id="phase">Loading face model…</div>
+    <div class="claim"><small>Claim under test</small><p id="claimShow">Not set</p></div>
+    <table aria-label="Signals">
+      <tbody id="signals"></tbody>
+    </table>
+  </section>
+
+  <section class="wave">
+    <div><span>Voice and pitch</span><span id="pitchRead">– Hz</span></div>
+    <canvas id="wave"></canvas>
+  </section>
+
+  <form class="controls" id="form">
+    <label class="field">The claim being tested
+      <input type="text" id="claim" placeholder="e.g. I did not eat the last slice of pizza" autocomplete="off">
+    </label>
+    <button type="button" id="camBtn">Start camera</button>
+    <label class="btn">Upload video<input type="file" id="file" accept="video/*"></label>
+    <button type="submit" class="go" id="runBtn" disabled>Run test</button>
+    <button type="button" class="stop" id="stopBtn" hidden>Lock verdict</button>
+    <p id="msg" role="status"></p>
+  </form>
+</main>
+<footer><strong>For fun only.</strong> Blinks, glances, pressed lips and a higher voice come from nerves, effort or bad lighting as often as from lying. No camera or AI system can reliably tell whether someone is lying, so don't use this to judge real people.</footer>
+<script type="module" src="app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#claim').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
