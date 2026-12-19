@@ -107,13 +107,14 @@ footer strong{color:var(--ink)}
       <input type="text" id="claim" placeholder="e.g. I did not eat the last slice of pizza" autocomplete="off">
     </label>
     <button type="button" id="camBtn">Start camera</button>
+    <label class="btn">Record video<input type="file" id="rec" accept="video/*" capture="user"></label>
     <label class="btn">Upload video<input type="file" id="file" accept="video/*"></label>
     <button type="submit" class="go" id="runBtn" disabled>Run test</button>
     <button type="button" class="stop" id="stopBtn" hidden>Lock verdict</button>
     <p id="msg" role="status"></p>
   </form>
 </main>
-<footer><strong>For fun only.</strong> Blinks, glances, pressed lips and a higher voice come from nerves, effort or bad lighting as often as from lying. No camera or AI system can reliably tell whether someone is lying, so don't use this to judge real people.</footer>
+<footer><p>Live camera mode: <a href="https://mohdcat8886.github.io/mohdcat8886/lie-detector/" style="color:var(--cy)">mohdcat8886.github.io/mohdcat8886/lie-detector</a></p><strong>For fun only.</strong> Blinks, glances, pressed lips and a higher voice come from nerves, effort or bad lighting as often as from lying. No camera or AI system can reliably tell whether someone is lying, so don't use this to judge real people.</footer>
 <script type="module" src="app.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#claim').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>

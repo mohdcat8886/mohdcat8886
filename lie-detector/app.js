@@ -111,15 +111,16 @@ function ensureAudio() {
   audioCtx.resume?.();
 }
 
+const BLOCKED = 'Live camera is blocked here. Tap Record video to film yourself with your phone or webcam, then run the test on the clip. For live mode, open the app on its own site (see the link under the app).';
 $('camBtn').addEventListener('click', async () => {
   msg('');
-  if (!navigator.mediaDevices?.getUserMedia) return msg('This browser or frame does not allow the camera. Upload a video instead, or open the app file directly in Chrome, Edge or Safari.');
+  if (!navigator.mediaDevices?.getUserMedia) return msg(BLOCKED);
   ensureAudio();
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true }); }
   catch {
     try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } }); msg('Microphone not available: voice signals are off.'); }
-    catch { return msg('Camera access was blocked. Allow it in the browser, or upload a video instead.'); }
+    catch { return msg(window.top !== window ? BLOCKED : 'Camera access was blocked. Allow the camera for this site in your browser settings, or use Record video.'); }
   }
   stopCam();
   camStream = stream;
@@ -136,7 +137,7 @@ $('camBtn').addEventListener('click', async () => {
   setSource('cam', 'Live camera');
 });
 
-$('file').addEventListener('change', e => {
+const onFile = e => {
   const f = e.target.files[0];
   if (!f) return;
   msg('');
@@ -148,7 +149,9 @@ $('file').addEventListener('change', e => {
   video.loop = false;
   video.addEventListener('loadeddata', () => { video.currentTime = 0.05; }, { once: true });
   setSource('file', f.name.length > 28 ? f.name.slice(0, 26) + '…' : f.name);
-});
+};
+$('file').addEventListener('change', onFile);
+$('rec').addEventListener('change', onFile);
 
 function stopCam() {
   camStream?.getTracks().forEach(t => t.stop());
