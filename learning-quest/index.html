@@ -36,6 +36,15 @@ mark{background:#ffe066;color:inherit;border-radius:6px;padding:1px 3px}
 .mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
 .card{aspect-ratio:1;border-radius:16px;background:var(--purple);font-family:Fredoka,sans-serif;font-size:clamp(18px,3.4vw,28px);color:transparent;box-shadow:0 5px 0 rgba(0,0,0,.2)}
 .card span{visibility:hidden}.card.up{background:#fff;color:var(--ink);border:3px solid var(--purple)}.card.up span{visibility:visible}.card.got{background:#d3f9d8;border-color:#2b8a3e}
+.tlist{display:grid;gap:10px;margin-top:12px}.tles{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:12px 16px;text-align:left;display:grid;gap:2px;font-size:19px}.tles small{font-size:14px;color:var(--mute);font-weight:700}.tles:disabled{opacity:.55}
+.tline{font-family:ui-monospace,Menlo,monospace;font-size:clamp(28px,5vw,44px);text-align:center;background:var(--bg);border-radius:16px;padding:16px 10px;margin-top:10px;letter-spacing:2px;word-break:break-word;cursor:text}
+.tline .tdone{color:#2b8a3e}.tline .tcur{background:var(--sun);border-radius:6px;box-shadow:0 3px 0 #b8860b}
+.kin{display:block;margin:12px auto 0;width:min(100%,420px);font-size:20px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);text-align:center}
+.kbd{margin:16px auto 0;max-width:640px;display:grid;gap:6px;user-select:none}.krow{display:flex;gap:6px;justify-content:center}
+.key{flex:0 0 auto;width:clamp(26px,7.5vw,52px);height:clamp(34px,7.5vw,52px);border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:Fredoka,sans-serif;font-size:clamp(15px,2.6vw,22px);position:relative;color:#1a1a2e;opacity:.85}
+.key i{position:absolute;bottom:2px;font-style:normal;font-size:12px}.key.space{width:min(60%,320px)}
+.key.next{outline:4px solid #e5484d;transform:scale(1.12);opacity:1;z-index:1}
+.fL4,.fR4{background:#ffd6e0}.fL3,.fR3{background:#d0ebff}.fL2,.fR2{background:#d3f9d8}.fL1,.fR1{background:#fff3bf}.fT{background:#e5dbff}
 .pill{background:#fff;color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;font-family:Fredoka,sans-serif;font-size:19px;white-space:nowrap}
 .pill b{color:#e0a100}
 .grown{background:rgba(255,255,255,.18);color:#fff;padding:0 16px;font-weight:700;font-size:15px}
@@ -633,6 +642,7 @@ function home(){keyHandler=null;const u=unlocked();if(S.day>u)S.day=u;const d=S.
     <button class="bon teal" data-go="pop">🎈 Balloon pop<small>${(m.games||{}).pop!==undefined?'Best: '+(m.games||{}).pop:'Pop the right sums'}</small></button>
     <button class="bon green" data-go="wb">🔤 Word builder<small>${(m.games||{}).word!==undefined?'Best: '+(m.games||{}).word+' words':'Unscramble the letters'}</small></button>
     <button class="bon blue" data-go="mem">🃏 Memory match<small>${(m.games||{}).mem!==undefined?'Best: '+(m.games||{}).mem+' moves':'Find the pairs'}</small></button>
+       <button class="bon purple" data-go="kb">⌨️ Keyboard practice<small>${(()=>{const t=(m.games||{}).type||{},k=Object.values(t).filter(x=>x.acc>=90).length;return k?k+' lesson'+(k>1?'s':'')+' done':'Learn to type'})()}</small></button>
    </div>
    ${tc?`<p class="trick">${tc} tricky question${tc>1?'s':''} from before will come back in Maths and Spelling until you get them right.</p>`:''}
   </div></section>
@@ -771,6 +781,46 @@ function memory(){const n=6,set=new Set(),pairs=[];
   if(c1.k===c2.k){found++;e1.classList.add('got');e2.classList.add('got');$('#fb').textContent=`Match! ${pairs[c1.k][0]} = ${pairs[c1.k][1]}`;$('#fb').className='fb good';
    if(found===n){const nb=gbest('mem',moves,true);setTimeout(()=>gameEnd('Memory match','purple',`You found all ${n} pairs in ${moves} moves!`,nb,memory),900)}}
   else{busy=true;$('#fb').textContent='Not a pair. Remember where they are!';$('#fb').className='fb bad';setTimeout(()=>{e1.classList.remove('up');e2.classList.remove('up');busy=false},1000)}})}
+
+/* Keyboard practice: lessons from the home row up to full sentences */
+const KROWS=['qwertyuiop','asdfghjkl;','zxcvbnm,.'];
+const FINGER={q:'L4',a:'L4',z:'L4',w:'L3',s:'L3',x:'L3',e:'L2',d:'L2',c:'L2',r:'L1',f:'L1',v:'L1',t:'L1',g:'L1',b:'L1',y:'R1',h:'R1',n:'R1',u:'R1',j:'R1',m:'R1',i:'R2',k:'R2',',':'R2',o:'R3',l:'R3','.':'R3',p:'R4',';':'R4',' ':'T'};
+const FNAME={L4:'left little finger',L3:'left ring finger',L2:'left middle finger',L1:'left pointer finger',R1:'right pointer finger',R2:'right middle finger',R3:'right ring finger',R4:'right little finger',T:'thumb'};
+const TLESSONS=[
+ {n:'Home row: f and j',why:'Put your pointer fingers on F and J. Feel the little bumps!',items:()=>['fff jjj','fj fj fj','jf jf jf','ff jj fj','fjf jfj','jjf ffj','f j f j','fj jf fj','jjj fff','fjfj jfjf']},
+ {n:'Home row letters',why:'Keep your fingers resting on the home row.',items:()=>shuf(['asdf jkl','dad','sad','lad','ask','fall','all','lads','flask','salad','dash','glass','jak','add','falls']).slice(0,10)},
+ {n:'Top row',why:'Reach up from the home row, then come back.',items:()=>shuf(['we','rut','tree','type','tip','quit','wet','pot','route','pretty','quote','toy','yet','wipe','power']).slice(0,10)},
+ {n:'Bottom row',why:'Reach down from the home row, then come back.',items:()=>shuf(['zoom','van','box','calm','mix','name','cab','next','vex','mango','bench','zinc','crab','number','civic']).slice(0,10)},
+ {n:'Today\'s spelling words',why:'Type your spelling words. Good practice for both!',items:()=>{const w=[];for(let k=Math.max(1,S.day-1);k<=S.day;k++)w.push(...spellWords(k));return shuf([...new Set(w.map(x=>x.toLowerCase()).filter(x=>/^[a-z]+$/.test(x)))]).slice(0,10)}},
+ {n:'Short sentences',why:'Use your thumb for the space bar. Type the full stop too!',items:()=>shuf(['the sun is hot.','i can run fast.','a cat sat on a mat.','we like to read.','the dog is big.','my bag is red.','fish swim in the sea.','i love maths.','the moon is bright.','birds can fly.']).slice(0,8)},
+ {n:'Sentences from your story',why:'Type a real sentence, with capitals and commas.',caps:true,items:()=>(passage(S.day).p.join(' ').match(/[^.!?]+[.!?]/g)||[]).map(t=>t.trim().replace(/[“”"]/g,'').replace(/’/g,"'")).filter(t=>t.length<=60&&/^[A-Za-z0-9 ,.'!?;-]+$/.test(t)).slice(0,5)}];
+function typing(){const tb=(meta().games||{}).type||{},open=Math.min(TLESSONS.length-1,Object.keys(tb).filter(k=>tb[k].acc>=90).length);
+ shell('Keyboard practice','blue',`<p class="q small">Learn to type with the right fingers. Get 90% right to unlock the next lesson.</p>
+  <div class="tlist">${TLESSONS.map((L,k)=>`<button class="tles" data-l="${k}" ${k>open?'disabled':''}><b>${k+1}. ${esc(L.n)}</b><small>${tb[k]?`Best: ${tb[k].wpm} words a minute, ${tb[k].acc}% right`:k>open?'🔒 Locked':'Not tried yet'}</small></button>`).join('')}</div>
+  <p class="note">Works with the iPad's on-screen keyboard or a real keyboard.</p>`);
+ document.querySelectorAll('.tles').forEach(b=>b.onclick=()=>typeLesson(+b.dataset.l))}
+function typeLesson(L){const les=TLESSONS[L];let items=les.items();if(!items.length)items=TLESSONS[5].items();
+ let i=0,pos=0,typed=0,errs=0,t0=0,missKeys={};
+ shell('Keyboard: '+les.n,'blue',`<p class="tag">${esc(les.why)}</p><div class="tline" id="tline"></div><p class="fb" id="tfinger"></p>
+  <input id="kin" class="kin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type here" placeholder="Tap here, then type">
+  <div class="kbd" id="kbd">${KROWS.map((r,ri)=>`<div class="krow" style="padding-left:${ri*18}px">${[...r].map(c=>`<span class="key f${FINGER[c]}" data-c="${c}">${c==='f'||c==='j'?c+'<i>_</i>':c}</span>`).join('')}</div>`).join('')}<div class="krow"><span class="key space fT" data-c=" ">space</span></div></div>`,`1 of ${items.length}`);
+ const draw=()=>{const s=items[i];$('#tline').innerHTML=[...s].map((c,k)=>`<span class="${k<pos?'tdone':k===pos?'tcur':''}">${c===' '?'&nbsp;':esc(c)}</span>`).join('');
+  const nc=s[pos],lc=(nc||'').toLowerCase();document.querySelectorAll('.key').forEach(k=>k.classList.toggle('next',k.dataset.c===lc));
+  $('#tfinger').textContent=nc?(nc===' '?'Space: use your thumb':`"${nc}": use your ${FNAME[FINGER[lc]]||'finger'}${nc!==lc?' and hold Shift':''}`):'';$('#tfinger').className='fb';$('#prog').textContent=`${i+1} of ${items.length}`};
+ const done=()=>{const min=Math.max(1/60,(Date.now()-t0)/60000),wpm=Math.round(typed/5/min),acc=Math.round(100*typed/Math.max(1,typed+errs));
+  const m=meta(),g=m.games||(m.games={}),tb=g.type||(g.type={}),old=tb[L];const better=!old||acc>old.acc||(acc===old.acc&&wpm>old.wpm);if(better){tb[L]={wpm,acc};save('meta')}
+  const worst=Object.entries(missKeys).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>`"${x[0]===' '?'space':x[0]}"`);
+  keyHandler=null;shell('Keyboard: '+les.n,'blue',`<div class="res"><div class="stars">⌨️</div><h3>${wpm} words a minute · ${acc}% right</h3>
+   ${acc>=90?(L<TLESSONS.length-1&&!(old&&old.acc>=90)?'<p class="lvl">Great typing! The next lesson is unlocked.</p>':'<p class="lvl">Great typing!</p>'):'<p class="lvl">Get 90% right to unlock the next lesson. Go slowly and look at the screen, not your fingers.</p>'}
+   ${worst.length?`<p>Keys to practise: ${worst.join(', ')}</p>`:''}
+   <div class="row"><button class="act" id="tl">All lessons</button><button class="act alt" id="ta">Try again</button></div></div>`);
+  $('#tl').onclick=typing;$('#ta').onclick=()=>typeLesson(L)};
+ const press=ch=>{const s=items[i];if(!s)return;if(!t0)t0=Date.now();if(!les.caps&&ch.length===1)ch=ch.toLowerCase();
+  if(ch===s[pos]){pos++;typed++;if(pos>=s.length){i++;pos=0;if(i>=items.length)return done()}draw()}
+  else{errs++;missKeys[s[pos]]=(missKeys[s[pos]]||0)+1;const f=$('#tfinger');f.textContent=`Oops! Find "${s[pos]===' '?'space':s[pos]}".`;f.className='fb bad'}};
+ const kin=$('#kin');kin.addEventListener('input',()=>{const v=kin.value;kin.value='';for(const ch of v)press(ch)});
+ kin.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});
+ $('#tline').onclick=()=>kin.focus();draw();setTimeout(()=>kin.focus(),100)}
 
 function race(){numQuiz({title:'Times-table race',col:'coral',n:0,timer:60,gen:()=>{LV=1;return G.tall()},onDone:s=>{const m=meta(),nb=s>(m.best||0);if(nb){m.best=s;save('meta')}updatePill();
  keyHandler=null;shell('Times-table race','coral',`<div class="res"><h3>${nb?'New best score!':'Time\'s up!'}</h3><p class="big" style="font-size:80px">${s}</p><p style="font-size:20px">correct answers in 60 seconds. Best: ${m.best||s}</p><div class="row"><button class="act" id="again">Race again</button><button class="act alt" data-back>Back to today</button></div></div>`);$('#again').onclick=race}})}
@@ -928,7 +978,7 @@ function parent(){keyHandler=null;const u=unlocked(),m=meta();
   </section>`;window.scrollTo(0,0);
  $('#cwSave').onclick=()=>{const list=[...new Set($('#cw').value.split(/[,\n]+/).map(s=>s.trim().toLowerCase()).filter(s=>/^[a-z' -]{1,30}$/.test(s)))].slice(0,200);m.cw=list;save('meta');$('#cwMsg').textContent=list.length?` Saved ${list.length} words.`:' Cleared. The app\'s words are back.'}}
 
-const VIEWS={home,m:maths,sp:spelling,r:reading,w:writing,g:explore,race,bt:brain,gr:grammar,parent,pop:balloons,wb:wordBuild,mem:memory};
+const VIEWS={home,m:maths,sp:spelling,r:reading,w:writing,g:explore,race,bt:brain,gr:grammar,parent,pop:balloons,wb:wordBuild,mem:memory,kb:typing};
 function goHome(){hush();keyHandler=null;S.view='home';render()}
 function render(){updatePill();(VIEWS[S.view]||home)()}
 main.addEventListener('click',e=>{const t=e.target.closest('[data-day],[data-go],[data-back],[data-month],[data-buddy]');if(!t||t.disabled)return;
