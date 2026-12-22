@@ -116,6 +116,19 @@ th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-a
 .seq i{display:block;font-size:13px;font-style:normal;opacity:.7}
 .pv div.hi{background:rgba(255,210,63,.45);border-color:var(--coral)}
 .steps-n{margin:4px 0;font-weight:700;opacity:.75}
+.abx{--bd:min(34px,4.6vw);display:inline-flex;flex-direction:column;gap:7px;padding:10px 10px;background:#9a6634;border-radius:14px;margin:6px auto;box-shadow:inset 0 0 0 4px #7a4e24}
+.abx.wait{opacity:.6}
+.abr{display:flex;align-items:center;gap:6px;border-radius:8px;padding:2px}
+.abr.hi{background:#ffd23f}
+.abl{width:24px;color:#fff;font-weight:800;font-size:17px;text-align:center;text-shadow:0 1px 0 #0006}
+.abr.hi .abl,.abr.hi .abn{color:#222;text-shadow:none}
+.abw{display:flex;align-items:center;padding:2px 4px;border-radius:6px;background:#fdf6e3 linear-gradient(#0000 calc(50% - 2px),#999 calc(50% - 2px),#999 calc(50% + 2px),#0000 calc(50% + 2px))}
+.abb{all:unset;box-sizing:border-box;display:inline-block;width:var(--bd);height:var(--bd);border-radius:50%;margin:0 1px;box-shadow:inset -3px -3px 0 rgba(0,0,0,.22);flex:none}
+button.abb{cursor:pointer}button.abb:hover{outline:3px solid #fff;outline-offset:1px}
+.abb.dk{filter:brightness(.72)}
+.abb.tgt{outline:3px dashed #222;outline-offset:1px}
+.abg{flex:none;width:calc(var(--bd)*2.2)}
+.abn{width:26px;color:#fff;font-weight:800;font-size:20px;text-align:center;text-shadow:0 1px 0 #0006}
 .wait{opacity:.5;cursor:wait}.gone{visibility:hidden}
 .hint{box-shadow:0 0 0 5px #ffd23f!important;animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.06)}}
@@ -243,7 +256,7 @@ const PRAISE = ["Great job!","Well done!","You got it!","Super reading!","Brilli
 
 /* ---------------- state ---------------- */
 const KEY = "reefschool.v1";
-const blank = () => ({v:1,upd:0,set:{name:"",full:"",interests:"",time:"09:30",mode:"standard",rate:0.85,sound:true,auto:true,calm:false,voice:"airy",remind:false,guide:"first2",strict:true},days:{},sk:{},stars:0,cur:null,reads:[],place:null,rev:[],faith:{},faithList:["Quran","Islam","Dhivehi reading","Dhivehi writing","Reading a book together"],rewards:["Tablet time","Play outside","A snack","TV time","Lego","Swimming"],reward:null,wp:null,term:{words:"",keys:[],notes:""},prac:{},notif:""});
+const blank = () => ({v:1,upd:0,set:{name:"",full:"",interests:"",time:"09:30",mode:"standard",rate:0.85,sound:true,auto:true,calm:false,voice:"airy",remind:false,guide:"first2",strict:true,abacus:true,abOnes:"bottom"},days:{},sk:{},stars:0,cur:null,reads:[],place:null,rev:[],faith:{},faithList:["Quran","Islam","Dhivehi reading","Dhivehi writing","Reading a book together"],rewards:["Tablet time","Play outside","A snack","TV time","Lego","Swimming"],reward:null,wp:null,term:{words:"",keys:[],notes:""},prac:{},notif:""});
 let S = blank();
 try{const x=JSON.parse(localStorage.getItem(KEY)||"null");if(x&&x.v===1)S=Object.assign(blank(),x,{set:Object.assign(blank().set,x.set)})}catch(e){}
 let db=null,uid=null,saving=false,again=false,saveT=null;
@@ -400,7 +413,7 @@ function grid(o){const t=String(o.top),b=String(o.bot);const W=Math.max(t.length
 const seqHTML=(a,lab)=>`<div class="seq">${a.map((v,i)=>`<span class="${v==="?"?"q":""}">${v}${lab?`<i>${i+1}</i>`:""}</span>`).join("")}</div>`;
 function pvChart(N,hi){const x=String(N);return `<div class="pv">${x.split("").map((c,i)=>{const pl=x.length-1-i;return `<div class="${pl===hi?"hi":""}"><span class="small">${PVN[pl]}</span><b>${c}</b></div>`}).join("")}</div>`}
 const Dg=(v,i)=>Math.floor(v/10**i)%10;
-function stAdd(a,b){const n=Math.max(String(a).length,String(b).length),w=String(a+b).length;const ans={},carry={};let c=0;
+function stAddC(a,b){const n=Math.max(String(a).length,String(b).length),w=String(a+b).length;const ans={},carry={};let c=0;
  const g=hi=>grid({top:a,bot:b,op:"+",ans:{...ans},carry:{...carry},hi,w});
  const S=[{say:"Write the numbers in columns: ones under ones, tens under tens. Always start with the ones, on the right.",show:g(null)}];
  for(let i=0;i<n;i++){const x=Dg(a,i),y=Dg(b,i),sm=x+y+c,cin=c,show=g(i);let msg;
@@ -408,7 +421,7 @@ function stAdd(a,b){const n=Math.max(String(a).length,String(b).length),w=String
   S.push({say:`${cap(PL[i])}: ${x} + ${y}${cin?" + 1 carried":""} = ?`,show,a:sm,col:i,after:{say:msg,show:g(i)}})}
  if(c){ans[n]=1;S.push({say:`The carried 1 has nothing to add to, so it goes straight down into the ${PL[n]}.`,show:g(n)})}
  return S}
-function stSub(a,b){const n=String(a).length;const cur=String(a).split("").reverse().map(Number);const ans={},carry={},strike={};
+function stSubC(a,b){const n=String(a).length;const cur=String(a).split("").reverse().map(Number);const ans={},carry={},strike={};
  const g=hi=>grid({top:a,bot:b,op:"−",ans:{...ans},carry:{...carry},strike:{...strike},hi,w:n});
  const S=[{say:"Write the bigger number on top, in columns. Start with the ones, on the right. Always take the bottom away from the top.",show:g(null)}];
  for(let i=0;i<n;i++){const y=Dg(b,i);
@@ -418,7 +431,7 @@ function stSub(a,b){const n=String(a).length;const cur=String(a).split("").rever
   S.push({say:`${cap(PL[i])}: ${x} − ${y} = ?`,show,a:dd,col:i,after:{say:`Write ${dd} in the ${PL[i]}.`,show:g(i)}})}
  if(a-b<10**(n-1)&&n>1)S.push({say:`A 0 at the front does not count. So the answer is ${a-b}.`});
  return S}
-function stCount(f,n,x,y){const sym=`${x} × ${y}`;const S=[{say:`${sym} means ${n} groups of ${f}.`,show:n*f<=60&&n<=10&&f<=10?dots(n,f):""}];
+function stCountC(f,n,x,y){const sym=`${x} × ${y}`;const S=[{say:`${sym} means ${n} groups of ${f}.`,show:n*f<=60&&n<=10&&f<=10?dots(n,f):""}];
  const tip={2:"Tip: the 2 times table is doubling.",5:"Tip: the 5 times table always ends in 5 or 0.",10:"Tip: to times by 10, put a 0 on the end.",4:"Tip: times 4 is double, then double again.",6:"Tip: the 6 times table is double the 3 times table.",9:"Tip: times 9 is times 10, then take away one group."}[f];
  if(n===1){S.push({say:`1 group of ${f} is just ${f}. So what is ${sym}?`,a:f});return S}
  if(tip)S.push({say:tip});const seq=[];for(let i=1;i<n;i++)seq.push(f*i);
@@ -432,6 +445,51 @@ function stWord(a,b,ans){const ops=[["add",a+b,"+"],["take away",a-b,"−"],["ti
  const why={add:'Words like "in all" and "altogether" tell us to add.',"take away":'Words like "got off", "left" and "still" tell us to take away.',times:'Words like "each" and "groups of" tell us to times.',share:'Words like "shared" and "equal" tell us to share.'}[op[0]];
  const S=[{say:"Read the story slowly. Find the two numbers.",show:seqHTML([a,b])},{say:`What do we do with ${a} and ${b}?`,ch:["add","take away","times","share"],a:op[0],after:{say:why}},{say:`So we work out ${a} ${op[2]} ${b}.`}];
  return S.concat(op[0]==="add"?stAdd(a,b):op[0]==="take away"?stSub(a,b):op[0]==="times"?stCount(b,a,a,b):stMissing(b,a))}
+
+/* ---------- abacus (10 beads on each wire) ---------- */
+let useAB=false;
+const ABC=["#e84a3c","#2f7fd8","#2aa35a","#8a4fd0","#e08a00"],ABL=["O","T","H","Th","TTh"],SING=["one","ten","hundred","thousand","ten thousand"];
+const abTop=()=>S.set.abOnes!=="top";
+const digs=(n,W)=>Array.from({length:W},(_,i)=>Dg(n,i));
+function abHTML(v,o){o=o||{};const W=v.length,rows=[];
+ for(let w=0;w<W;w++){const c=v[w];let b="";const bead=(p,on)=>{const t=o.tgt&&(on?p>o.tgt[w]:p<=o.tgt[w])?" tgt":"",cl=`abb${p>5?" dk":""}${t}`,st=`style="background:${ABC[w]}"`;return o.live?`<button class="${cl}" ${st} data-ab="${w},${p}" aria-label="${PL[w]} bead ${p}"></button>`:`<span class="${cl}" ${st}></span>`};
+  for(let p=1;p<=c;p++)b+=bead(p,true);b+=`<span class="abg"></span>`;for(let p=c+1;p<=10;p++)b+=bead(p,false);
+  rows.push(`<div class="abr${o.hi===w?" hi":""}"><span class="abl">${ABL[w]}</span><div class="abw">${b}</div><span class="abn">${o.nums===false?"":c}</span></div>`)}
+ if(abTop())rows.reverse();return `<div class="abx${o.wait?" wait":""}">${rows.join("")}</div>`}
+const beads=n=>`${n} bead${n===1?"":"s"}`;
+function abSay(n,W){const d=digs(n,W),parts=[];for(let i=W-1;i>=0;i--){if(!d[i]&&!parts.length&&i>0)continue;parts.push(d[i]?`${beads(d[i])} on the ${PL[i]} wire`:`none on the ${PL[i]} wire`)}return parts.join(", ")}
+function abStep(S,cur,to,i,say,after){if(cur.join()===to.join()){S.push({say:say+(after?" "+after:""),show:abHTML(to,{hi:i})});return to.slice()}S.push({say,ab:{from:cur.slice(),to:to.slice(),hi:i},show:abHTML(to),after:after?{say:after}:null});return to.slice()}
+function abExch(S,cur,i){const to=cur.slice();to[i]=0;to[i+1]+=1;cur=abStep(S,cur,to,i,`10 ${PL[i]} make 1 ${SING[i+1]}. Push all 10 ${PL[i]} back to the right, and push 1 bead across on the ${PL[i+1]} wire.`);if(cur[i+1]===10)cur=abExch(S,cur,i+1);return cur}
+function abAddPlace(S,cur,i,d,pre){if(!d)return cur;let to=cur.slice();pre=pre||"";
+ if(cur[i]+d<=9){to[i]+=d;return abStep(S,cur,to,i,`${pre}${cap(PL[i])}: add ${d}. Push ${beads(d)} across on the ${PL[i]} wire.`)}
+ const room=10-cur[i],rest=d-room;to[i]=10;
+ cur=abStep(S,cur,to,i,`${pre}${cap(PL[i])}: add ${d}. There ${room===1?"is only 1 bead":`are only ${room} beads`} left on the ${PL[i]} wire. Push ${room===1?"it":"them all"} across.`,`The ${PL[i]} wire is full: 10 ${PL[i]}.${rest?` You still need to add ${rest} more.`:""}`);
+ cur=abExch(S,cur,i);
+ if(rest){to=cur.slice();to[i]+=rest;cur=abStep(S,cur,to,i,`Now add the other ${rest}. Push ${beads(rest)} across on the ${PL[i]} wire.`)}
+ return cur}
+function abBreak(S,cur,j){if(cur[j]===0){S.push({say:`The ${PL[j]} wire is empty too, so first we break 1 ${SING[j+1]}.`,show:abHTML(cur,{hi:j})});cur=abBreak(S,cur,j+1)}
+ const to=cur.slice();to[j]-=1;to[j-1]=10;return abStep(S,cur,to,j,`Break 1 ${SING[j]} into 10 ${PL[j-1]}: push 1 bead back on the ${PL[j]} wire, and push 10 beads across on the ${PL[j-1]} wire.`)}
+function abSubPlace(S,cur,i,d,pre){if(!d)return cur;let to=cur.slice();pre=pre||"";
+ if(cur[i]>=d){to[i]-=d;return abStep(S,cur,to,i,`${pre}${cap(PL[i])}: take away ${d}. Push ${beads(d)} back on the ${PL[i]} wire.`)}
+ const have=cur[i],rem=d-have;
+ if(have){to[i]=0;cur=abStep(S,cur,to,i,`${pre}${cap(PL[i])}: take away ${d}. There ${have===1?"is only 1 bead":`are only ${have} beads`} on the ${PL[i]} wire. Push ${have===1?"it":"them all"} back first.`,`You still need to take away ${rem} more. We need more ${PL[i]}.`)}
+ else S.push({say:`${pre}${cap(PL[i])}: take away ${d}. The ${PL[i]} wire is empty, so we need more ${PL[i]}.`,show:abHTML(cur,{hi:i})});
+ cur=abBreak(S,cur,i+1);
+ to=cur.slice();to[i]-=rem;return abStep(S,cur,to,i,`Now take away ${have?`the other ${rem}`:rem}. Push ${beads(rem)} back on the ${PL[i]} wire.`)}
+function abRead(S,cur,ans,q){const W=cur.length,lead=cur[W-1]===0&&W>1;S.push({say:`${q?q+" ":""}Read the abacus ${abTop()?"from the top wire down":"from the bottom wire up"}, biggest place first.${lead?" An empty wire at the front does not count.":""} What number is it?`,show:abHTML(cur),a:ans})}
+function abSet(S,n,W,say){return abStep(S,Array(W).fill(0),digs(n,W),-1,`${say||"Clear your abacus: push every bead to the right."} Show ${n}: ${abSay(n,W)}.`)}
+function abChain(nums){const tot=nums.reduce((x,y)=>x+y,0),W=Math.max(2,String(tot).length);if(W>5)return null;const S=[];let cur=abSet(S,nums[0],W);
+ for(let k=1;k<nums.length;k++){const b=nums[k];let first=true;for(let i=0;i<W;i++){const d=Dg(b,i);if(!d)continue;cur=abAddPlace(S,cur,i,d,first&&b>9?`Now add ${b}, starting with the ones. `:"");first=false}}
+ abRead(S,cur,tot);return S}
+function abSubN(a,b){if(b>a)return null;const W=Math.max(2,String(a).length);if(W>5)return null;const S=[];let cur=abSet(S,a,W);let first=true;
+ for(let i=0;i<W;i++){const d=Dg(b,i);if(!d)continue;cur=abSubPlace(S,cur,i,d,first&&b>9?`Now take away ${b}, starting with the ones. `:"");first=false}
+ abRead(S,cur,a-b);return S}
+function abTimes(f,n,x,y){const tot=f*n,W=Math.max(2,String(tot).length);const S=[{say:`${x} × ${y} means ${n} groups of ${f}. On the abacus we add ${f}, ${n} times.`}];let cur=abSet(S,f,W,`Clear your abacus. Group 1:`);
+ for(let k=2;k<=n;k++){let first=true;for(let i=0;i<W;i++){const d=Dg(f,i);if(!d)continue;cur=abAddPlace(S,cur,i,d,first?`Group ${k}: add ${f} again. `:"");first=false}}
+ abRead(S,cur,tot,`That is ${n} groups of ${f}.`);return S}
+function stAdd(a,b){return useAB&&abChain([a,b])||stAddC(a,b)}
+function stSub(a,b){return useAB&&abSubN(a,b)||stSubC(a,b)}
+function stCount(f,n,x,y){return useAB&&n>=2&&n<=5&&f*n<=50?abTimes(f,n,x,y):stCountC(f,n,x,y)}
 function stTime(q){const a=String(q.a);let m;const S=[];
  if(m=a.match(/^(\d+) o'clock$/))S.push({say:"Look at the long hand first. It points to 12. That means o'clock."},{say:`Now the short hand. It points to ${m[1]}. So it is ${m[1]} o'clock.`});
  else if(m=a.match(/^half past (\d+)$/))S.push({say:"Look at the long hand first. It points to 6. That means half past."},{say:`Now the short hand. It is just past ${m[1]}. So it is half past ${m[1]}.`});
@@ -440,13 +498,14 @@ function stTime(q){const a=String(q.a);let m;const S=[];
  else if(m=a.match(/^(\d+):(\d+)$/)){const h=+m[1],mm=+m[2],c=[];for(let i=5;i<=mm;i+=5)c.push(i);S.push({say:`Look at the short hand first. It has gone past ${h}. So the hour is ${h}.`},{say:`Now the long hand. It points to ${mm/5}. Count in fives, one for each number on the clock. How many minutes?`,show:seqHTML([...c.slice(0,-1),"?"]),a:mm,after:{say:`${mm} minutes past ${h}. We write it ${a}.`,show:seqHTML(c)}})}
  else return null;
  S.push({say:"Which time is it?",ch:q.ch,a:q.a});return S}
-function stepsFor(q,k){if(!q||!q.q)return null;const t=q.q,N=Number;let m;
+function stepsFor(q,k,noAb){if(!q||!q.q)return null;const t=q.q,N=Number;let m;useAB=!noAb&&S.set.abacus!==false;
  try{
+ if(m=t.match(/^Show (\d+) on the abacus/)){const n=N(m[1]),W=Math.max(2,String(n).length),S2=[];abSet(S2,n,W);return S2}
  if(m=t.match(/^(\d+) \+ (\d+) = \?$/))return stAdd(N(m[1]),N(m[2]));
  if(m=t.match(/^(\d+) − (\d+) = \?$/))return stSub(N(m[1]),N(m[2]));
  if(m=t.match(/^(\d+) × (\d+) = \?$/)){const a=N(m[1]),b=N(m[2]);if(a>=11&&b<=9)return stM21(a,b);const f=tabF(k,a,b);return stCount(f,f===a?b:a,a,b)}
  if(m=t.match(/^(\d+) × \? = (\d+)$/))return stMissing(N(m[1]),N(m[2]));
- if(/^How much money\?/.test(t)){const it=(t.match(/Rf (\d+)/g)||[]).map(x=>N(x.slice(3)));if(it.length<2)return null;const S=[{say:"Add the notes one at a time."}];let run=it[0];for(let i=1;i<it.length;i++){S.push({say:`${run} + ${it[i]} = ?`,a:run+it[i]});run+=it[i]}return S}
+ if(/^How much money\?/.test(t)){const it=(t.match(/Rf (\d+)/g)||[]).map(x=>N(x.slice(3)));if(it.length<2)return null;if(useAB){const c=abChain(it);if(c)return [{say:"Add the notes one at a time on the abacus."},...c]}const S=[{say:"Add the notes one at a time."}];let run=it[0];for(let i=1;i<it.length;i++){S.push({say:`${run} + ${it[i]} = ?`,a:run+it[i]});run+=it[i]}return S}
  if(m=t.match(/costs Rf (\d+)\. You pay with Rf (\d+)/))return [{say:`To find the change, take the price away from the money you paid: ${m[2]} − ${m[1]}.`},...stSub(N(m[2]),N(m[1]))];
  if(m=t.match(/One mango costs Rf (\d+)\. How much do (\d+) mangoes/)){const p=N(m[1]),n=N(m[2]);return [{say:`${n} mangoes at Rf ${p} each is ${n} groups of ${p}.`},...stCount(p,n,n,p).slice(1)]}
  if(m=t.match(/value of the (\d) in (\d+)/)){const d=N(m[1]),n=N(m[2]),v=N(q.a),pl=Math.round(Math.log10(v/d)),x=String(n);const S=[{say:`Put ${n} in a place value chart.`,show:pvChart(n,-1)}];
@@ -581,7 +640,7 @@ function renderStep(){if(!L){go("home");return}const s=L.steps[L.i];const n=L.da
  };
  (T[s.t]||next)()}
 
-function guide(q,k,o){o=o||{};let steps=stepsFor(q,k);if(!steps){o.done&&o.done();return}steps=steps.filter(Boolean);if(o.intro)steps.unshift({say:o.intro});
+function guide(q,k,o){o=o||{};let steps=stepsFor(q,k);if(!steps){o.done&&o.done();return}steps=steps.filter(Boolean);if(steps.some(x=>x.ab)&&L&&!L.abIntro){L.abIntro=true;steps.unshift({say:`Get your abacus. Each wire is one place: ${abTop()?"the bottom wire is ones, then tens, then hundreds going up":"the top wire is ones, then tens, then hundreds going down"}. Beads pushed to the left count. Beads on the right do not count. Do every move on your abacus and on the screen.`,show:abHTML([3,2,1],{nums:true})})}if(o.intro)steps.unshift({say:o.intro});
  const fa=`${q.pre?q.pre+" ":""}${q.a}${q.post?" "+q.post:""}`;let last="";steps.forEach(x=>{if(x.show)last=x.show;if(x.after&&x.after.show)last=x.after.show});
  last=last.replace(/ class="hi"/g,"");steps.push({say:o.demo?`So the answer is ${fa}. Now you know the steps!`:`So the answer is ${fa}. You worked it out, step by step!`,show:last,final:true});
  const showVis=q.vis&&!/class="col"/.test(q.vis);let i=0,clean=true;if(o.help&&L)L.help=(L.help||0)+1;
@@ -593,6 +652,13 @@ function guide(q,k,o){o=o||{};let steps=stepsFor(q,k);if(!steps){o.done&&o.done(
   const solved=(ok,pre)=>{over=true;unkey();if(st.after){if(st.after.show)$("#gshow").innerHTML=st.after.show;$("#gsay").textContent=st.after.say}const f=$("#fb");f.className=ok?"feedback good":"feedback try";f.textContent=pre;say(pre+" "+(st.after?st.after.say:""));fwd()};
   const miss=()=>{tries++;clean=false;chime(false);const f=$("#fb");f.className="feedback try";if(isRush()){f.textContent="Stop. Think. Then try.";say("Stop. Think. Then try.");waitThen('[data-gc]:not(.wrong),[data-gd="ok"]',2500);return}if(tries>=2&&strict()){f.textContent=`It is ${st.a}. Now you ${st.ch?"tap":"type"} it.`;say(f.textContent);if(st.ch)document.querySelectorAll("[data-gc]").forEach(x=>{if(String(st.ch[+x.dataset.gc])===String(st.a))x.classList.add("hint")});return}if(tries>=2){solved(false,`It is ${st.a}.`);return}f.textContent="Not quite. Try again.";say("Not quite. Try again.")};
   if(st.final){if(!o.demo&&!o.help&&clean&&L)addStar();chime(true)}
+  if(st.ab){const tg=st.ab.to,hi=st.ab.hi;
+   if(o.demo){$("#gshow").innerHTML=abHTML(st.ab.from,{hi});setTimeout(()=>{if($("#gshow"))$("#gshow").innerHTML=abHTML(tg,{hi})},1400);const f=$("#fb");f.className="feedback good";f.textContent=st.after?st.after.say:"";if(S.set.auto)setTimeout(()=>say(st.say+" "+(st.after?st.after.say:"")),250);fwd();waitThen("#gnx",thinkMs(st.say)+1400);return}
+   let cur=st.ab.from.slice(),off=0,hint=false,ready=!strict();$("#gin").innerHTML=`<p class="small muted">Tap the beads to move them. Do the same on your own abacus.</p>`;
+   const ren=()=>{$("#gshow").innerHTML=abHTML(cur,{hi,live:!over,tgt:hint&&!over?tg:null,wait:!ready});document.querySelectorAll("[data-ab]").forEach(b=>b.onclick=()=>{if(over||!ready)return;const[w,p]=b.dataset.ab.split(",").map(Number),bf=cur[w];cur[w]=p<=cur[w]?p-1:p;
+     if(Math.abs(cur[w]-tg[w])>Math.abs(bf-tg[w])||(tg[w]===bf&&cur[w]!==bf)){off++;if(off>=3&&!hint){hint=true;clean=false;const f=$("#fb");f.className="feedback try";f.textContent="Move the beads that have a dotted circle.";say(f.textContent)}}
+     if(cur.every((x,j)=>x===tg[j])){over=true;chime(true);ren();solved(true,pick(Math.random,PRAISE))}else ren()})};
+   ren();if(!ready)setTimeout(()=>{ready=true;if(!over&&$("#gshow"))ren()},thinkMs(st.say));if(S.set.auto)setTimeout(()=>say(st.say),250);return}
   if(st.a==null){fwd();waitThen("#gnx",Math.min(4000,thinkMs(st.say)));if(S.set.auto)setTimeout(()=>say(st.say),250);return}
   if(o.demo){$("#gin").innerHTML=`<span class="ans">${esc(String(st.a))}</span>`;if(st.after&&st.after.show)$("#gshow").innerHTML=st.after.show;const f=$("#fb");f.className="feedback good";f.textContent=st.after?st.after.say:"";if(S.set.auto)setTimeout(()=>say(st.say+" It is "+st.a+". "+(st.after?st.after.say:"")),250);fwd();waitThen("#gnx",thinkMs(st.say)+1200);return}
   if(st.ch){$("#gin").innerHTML=`<div class="choices">${st.ch.map((c,j)=>`<button data-gc="${j}">${esc(c)}</button>`).join("")}</div>`;
@@ -708,9 +774,9 @@ Return JSON: {"title": string, "text": string, "questions": [{"q": string, "answ
 /* ---------------- free play ---------------- */
 function play(){L=null;const done=Math.max(1,doneCount());
  $("#app").innerHTML=`${topbar(`<button id="b-back">Home</button>`)}<div class="wrap"><h1>Games</h1><p class="muted">Pick anything. There is no wrong choice.</p><div class="grid2">
- ${[["tt","Times tables","Practise any times table."],["wb","Word builder","Build words from the sounds you learned."],["sw","Tricky word hunt","Find the tricky words."],["lib","Story library","Read any story again."],["gs","Maths step by step","Coral helps you with every step."],["pr","Practice mix","Spelling, tricky words, a story, maths and writing."],["pl","Quick check","A short game to see what you know."],ai?["ai","New story with Coral","Coral writes a story just for you."]:null,ai?["ask","Ask Coral a question","Ask about animals, the sea, anything."]:null].filter(Boolean).map(([id,t,d])=>`<button class="card" data-g="${id}" style="text-align:left;min-height:110px"><h3>${t}</h3><span class="muted" style="font-weight:400">${d}</span></button>`).join("")}</div></div>`;
+ ${[["tt","Times tables","Practise any times table."],["wb","Word builder","Build words from the sounds you learned."],["sw","Tricky word hunt","Find the tricky words."],["lib","Story library","Read any story again."],["gs","Maths step by step","Coral helps you with every step."],["ab","Abacus practice","Show numbers, add and take away on your abacus."],["pr","Practice mix","Spelling, tricky words, a story, maths and writing."],["pl","Quick check","A short game to see what you know."],ai?["ai","New story with Coral","Coral writes a story just for you."]:null,ai?["ask","Ask Coral a question","Ask about animals, the sea, anything."]:null].filter(Boolean).map(([id,t,d])=>`<button class="card" data-g="${id}" style="text-align:left;min-height:110px"><h3>${t}</h3><span class="muted" style="font-weight:400">${d}</span></button>`).join("")}</div></div>`;
  $("#b-back").onclick=()=>go("home");
- document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>({tt:ttPick,wb:()=>freeRun("wb"),sw:()=>freeRun("sw"),lib,ai:()=>aiStory(true),ask:askCoral,pr:startPractice,gs:stepPick,pl:placeStart}[b.dataset.g])())}
+ document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>({tt:ttPick,wb:()=>freeRun("wb"),sw:()=>freeRun("sw"),lib,ai:()=>aiStory(true),ask:askCoral,pr:startPractice,gs:stepPick,ab:abPractice,pl:placeStart}[b.dataset.g])())}
 function freeRun(kind,arg){const max=Math.max(1,Math.min(25,nextDay()>25?25:nextDay()));let i=0;const r=rng(Date.now()%1e9);
  L={day:max,mode:"standard",i:0,stars:0,free:true,steps:[]};
  for(let k=0;k<10;k++){if(kind==="wb"){const d=ri(r,1,max);L.steps.push({t:"build",w:pick(r,PH[d-1][2].filter(w=>w.length<=7))})}else if(kind==="sw")L.steps.push({t:"fsw"});else L.steps.push({t:"ftt",f:arg})}
@@ -725,12 +791,16 @@ function renderFree(){const s=L.steps[L.i];const r=rng(Date.now()%1e9);
  if(s.t==="plisten"){const tw=termWords(),w=s.w;const pool=(tw.length>=3?tw:PH[0][2]).filter(x=>x!==w);ask({h:"Spelling: listen and tap the word.",say:w,ch:shuf(r,[w,...shuf(r,pool).slice(0,2)]),a:w,k:"spell",big:true,rev:{type:"word",w}});return}
  if(s.t==="pmath"){const q=MG[s.k](skill(s.k).lv,r);const kk=q.k||s.k;mathAsk(q,kk,{rev:{type:"math",q:qsave(q),k:kk}});return}
  if(s.t==="pfin"){pracFinish();return}
+ if(s.t==="fab"){guide(s.q,"abacus",{done:next,intro:L.i===0?"Get your abacus. Let's practise together.":""});return}
  if(s.t==="fgs"){const q=MG[s.k](skill(s.k).lv,r);guide(q,q.k||s.k,{done:next,intro:L.i===0?"Let's work these out together, one step at a time.":""});return}
  renderStep()}
 const _next=next;
 next=function(){if(L&&L.free){stopSpeak();L.i++;if(L.i>=L.steps.length){go("play");return}renderFree();window.scrollTo(0,0)}else _next()};
 function stepPick(){const ks=[...new Set(MK)];$("#app").innerHTML=`${topbar(`<button id="b-back">Back</button>`)}<div class="wrap"><h1>Maths step by step</h1><p class="muted">Pick a topic. Coral helps you with every step.</p><div class="words">${ks.map(k=>`<button data-k="${k}" style="font-size:22px">${esc(MI[k][0])}</button>`).join("")}</div></div>`;
  $("#b-back").onclick=()=>go("play");document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{L={day:Math.max(1,Math.min(25,nextDay())),mode:"standard",i:0,stars:0,free:true,steps:[0,1,2,3,4].map(()=>({t:"fgs",k:b.dataset.k})).concat([{t:"ffin"}])};view="lesson";renderFree()})}
+function abPractice(){const R=Math.random,ri=(a,b)=>a+Math.floor(R()*(b-a+1));const o1=ri(6,9),o2=ri(10-o1+1,9),t1=ri(2,7),t2=ri(1,4),u=ri(5,9);
+ const qs=[{q:`Show ${ri(3,9)} on the abacus.`},{q:`Show ${ri(2,9)*10+ri(1,9)} on the abacus.`},{q:`Show ${ri(1,9)*100+ri(0,9)*10+ri(1,9)} on the abacus.`},{q:`${ri(1,4)} + ${ri(1,4)} = ?`},{q:`${o1} + ${o2} = ?`},{q:`${t1*10+u} + ${10-u+ri(0,3)} = ?`},{q:`${ri(6,9)} − ${ri(1,5)} = ?`},{q:`${t1*10+t2+10} − ${ri(t2+1,9)} = ?`}].map(x=>{const m=x.q.match(/^(\d+) ([+−]) (\d+)/);x.a=m?(m[2]==="+"?+m[1]+ +m[3]:+m[1]-m[3]):+x.q.match(/\d+/)[0];return x});
+ L={day:Math.max(1,Math.min(25,nextDay())),mode:"standard",i:0,stars:0,free:true,steps:qs.map(q=>({t:"fab",q})).concat([{t:"ffin"}])};view="lesson";renderFree()}
 function ttPick(){$("#app").innerHTML=`${topbar(`<button id="b-back">Back</button>`)}<div class="stage"><h1>Which times table?</h1><div class="words">${[2,3,4,5,6,7,8,9,10].map(f=>`<button data-f="${f}" style="font-size:36px">${f}</button>`).join("")}</div></div>`;$("#b-back").onclick=()=>go("play");document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>freeRun("tt",+b.dataset.f))}
 function lib(){const max=Math.min(25,nextDay());$("#app").innerHTML=`${topbar(`<button id="b-back">Back</button>`)}<div class="wrap"><h1>Story library</h1><div class="grid2">${ST.slice(0,max).map((s,i)=>`<button class="card" data-s="${i}" style="text-align:left;padding:12px"><img class="thumb" loading="lazy" onerror="this.remove()" src="img/s${String(i+1).padStart(2,"0")}.webp" alt=""><span class="muted small">Day ${i+1}</span><h3>${esc(fill(s[0]))}</h3></button>`).join("")}</div></div>`;$("#b-back").onclick=()=>go("play");
  document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{const i=+b.dataset.s;L={day:i+1,mode:"standard",i:0,stars:0,free:true,steps:[{t:"read"},...ST[i][2].map((q,k)=>({t:"quiz",q,i:k})),{t:"ffin"}]};view="lesson";renderStep()})}
@@ -798,7 +868,7 @@ function sheetHTML(n){const p=PH[n-1],r=rng(n*31337),k=MK[n-1];const words=shuf(
  <h2 class="pb">3. Maths: ${esc(MI[k][0])}</h2>${exampleHTML(k,n)}<div class="mq">${mq}</div>
  <h2>4. Draw and write</h2><p>${esc(fill(w[0]))} Draw a picture, then finish the sentence.</p><div class="box"></div><div class="ln">${esc(fill(w[1]))}</div><div class="ln dash"></div>
  <p class="key">Answers for grown-ups: ${key}</p>`}
-function exampleHTML(k,n){let ex,st;for(let i=0;i<30;i++){ex=MG[k](Math.max(2,skill(k).lv),rng(n*777+i));st=stepsFor(ex,ex.k||k);if(st&&st.some(x=>x&&/carry|Borrow|borrow/.test(x.say+(x.after?x.after.say:""))))break}if(!st)return "";let last="";
+function exampleHTML(k,n){let ex,st;for(let i=0;i<30;i++){ex=MG[k](Math.max(2,skill(k).lv),rng(n*777+i));st=stepsFor(ex,ex.k||k,true);if(st&&st.some(x=>x&&/carry|Borrow|borrow/.test(x.say+(x.after?x.after.say:""))))break}if(!st)return "";let last="";
  const li=st.filter(Boolean).map(x=>{if(x.show)last=x.show;if(x.after&&x.after.show)last=x.after.show;return `<li>${esc(x.say)}${x.a!=null?` <b>→ ${esc(String(x.a))}</b>`:""}${x.after?` ${esc(x.after.say)}`:""}</li>`}).join("");
  return `<div class="ex"><h3>How to do it: ${esc(ex.q)}</h3>${ex.vis&&!/class="col"/.test(ex.vis)?`<div>${ex.vis}</div>`:""}<ol>${li}</ol>${last.replace(/ class="hi"/g,"")}<p><b>Answer: ${esc((ex.pre?ex.pre+" ":"")+ex.a+(ex.post?" "+ex.post:""))}</b></p></div>`}
 function sheet(){const n=sheetDay,body=sheetHTML(n);
@@ -869,7 +939,7 @@ function pPlan(){const W=[["Week 1","13–17 Dec","Short vowels and blends; sett
 function pSettings(){const s=S.set;const days=Array.from({length:25},(_,i)=>`<option value="${i+1}">Day ${i+1} – ${esc(PH[i][0])}</option>`).join("");
  return `<div class="grid2"><div class="card"><h3>About him</h3><p><label>First name<br><input id="s-name" maxlength="24" value="${esc(s.name)}"></label></p><p><label>Full name (for his certificate)<br><input id="s-full" maxlength="60" value="${esc(s.full||"")}"></label></p><p><label>Things he loves<br><input id="s-int" maxlength="120" value="${esc(s.interests)}"></label></p><p><label>Lesson time<br><input id="s-time" type="time" value="${esc(s.time)}"></label></p><p><label>Lesson length<br><select id="s-mode"><option value="short">Short – about 25 minutes</option><option value="standard">Standard – about 45 minutes</option><option value="long">Long – about 60 minutes (adds a new story from Coral)</option></select></label></p></div>
  <div class="card"><h3>Sound and screen</h3><p><label>Coral's voice speed: <b id="rv">${s.rate.toFixed(2)}</b><br><input id="s-rate" type="range" min="0.7" max="1.2" step="0.05" value="${s.rate}"></label></p><p><label>Voice<br><select id="s-voice"><option value="airy">Airy</option><option value="rounded">Rounded</option><option value="buttery">Buttery</option><option value="glassy">Glassy</option></select></label></p><p><label><input type="checkbox" id="s-auto" style="width:auto" ${s.auto?"checked":""}> Read each screen aloud automatically</label></p><p><label><input type="checkbox" id="s-sound" style="width:auto" ${s.sound?"checked":""}> Soft chime on answers</label></p><p><label><input type="checkbox" id="s-calm" style="width:auto" ${s.calm?"checked":""}> Calm mode (no movement at all)</label></p><button id="s-test">${SPK} Test the voice</button></div>
- <div class="card"><h3>Step-by-step maths and no skipping</h3><p><label>When should Coral show the steps?<br><select id="s-guide"><option value="first2">First 2 questions of each lesson, together (recommended)</option><option value="ask">Only when he asks, or after 2 wrong tries</option><option value="all">Every maths question</option></select></label></p><p><label><input type="checkbox" id="s-strict" style="width:auto" ${s.strict!==false?"checked":""}> Think first, no skipping (recommended): answers wait until he has heard the question, help appears only after a real try, and he must finish each question himself</label></p><p class="small muted">He can always tap "Show me the steps". After 2 wrong tries, Coral goes through the steps with him instead of just giving the answer.</p></div>
+ <div class="card"><h3>Step-by-step maths and no skipping</h3><p><label>When should Coral show the steps?<br><select id="s-guide"><option value="first2">First 2 questions of each lesson, together (recommended)</option><option value="ask">Only when he asks, or after 2 wrong tries</option><option value="all">Every maths question</option></select></label></p><p><label><input type="checkbox" id="s-strict" style="width:auto" ${s.strict!==false?"checked":""}> Think first, no skipping (recommended): answers wait until he has heard the question, help appears only after a real try, and he must finish each question himself</label></p><p><label><input type="checkbox" id="s-ab" style="width:auto" ${s.abacus!==false?"checked":""}> Use the abacus for adding, taking away and small times sums (10 beads on each wire)</label></p><p><label>Which wire is ones on his abacus?<br><select id="s-abo"><option value="bottom">Bottom wire is ones (tens above it)</option><option value="top">Top wire is ones (tens below it)</option></select></label></p><p class="small muted">He can always tap "Show me the steps". After 2 wrong tries, Coral goes through the steps with him instead of just giving the answer.</p></div>
  <div class="card"><h3>Lessons</h3><p><label>Jump to a lesson<br><select id="s-day">${days}</select></label></p><button id="s-go">Open this lesson now</button><p class="small muted">Use this to repeat a day or skip ahead. Finished lessons stay finished.</p><hr style="border:0;border-top:1px solid var(--line)"><p><button id="s-reset">Start over…</button></p><div id="rs"></div></div>
  <div class="card"><h3>Daily reminder</h3>${desk&&desk.notification?`<p>${S.set.remind?`Reminders are <b>on</b>. A notification appears at ${esc(S.set.time)} on lesson days if the lesson is not done yet.`:"Get a notification at lesson time on Sunday to Thursday."}</p><button id="s-rem">${S.set.remind?"Turn off reminders":"Turn on reminders"}</button> <span id="remm" class="muted small"></span><p class="small muted">The app must be open or minimised for reminders to work. Closing the window stops them.</p>`:`<p>Reminders work in the installed desktop app. Install it (see below), open it, and come back here to turn them on.</p>`}</div>
  <div class="card"><h3>First–then rewards</h3><p class="small muted">One per line. He picks one on the home screen, and Coral reminds him at the end of the lesson.</p><textarea id="s-rw" style="min-height:120px">${esc(S.rewards.join("\n"))}</textarea></div>
@@ -880,7 +950,7 @@ function bindSettings(){const s=S.set;$("#s-mode").value=s.mode;$("#s-voice").va
  $("#s-test").onclick=()=>{sv();speak(`Hello ${nm()}, I am Coral. This is how fast I talk.`)};
  $("#s-go").onclick=()=>{const n=+$("#s-day").value;if(S.cur&&S.cur.day!==n)S.cur=null;startLesson(n)};
  $("#s-reset").onclick=()=>{$("#rs").innerHTML=`<p>This removes all progress, stars and his reef. Settings stay.</p><button id="rs-y" style="border-color:var(--coral)">Yes, delete progress</button> <button id="rs-n">Keep it</button>`;$("#rs-n").onclick=()=>$("#rs").innerHTML="";$("#rs-y").onclick=()=>{const keep=S.set;S=blank();S.set=keep;save();$("#rs").innerHTML="<p>Progress cleared.</p>"}};
- $("#s-guide").value=s.guide||"first2";$("#s-guide").addEventListener("change",()=>{s.guide=$("#s-guide").value;save()});$("#s-strict").addEventListener("change",()=>{s.strict=$("#s-strict").checked;save()});
+ $("#s-guide").value=s.guide||"first2";$("#s-guide").addEventListener("change",()=>{s.guide=$("#s-guide").value;save()});$("#s-strict").addEventListener("change",()=>{s.strict=$("#s-strict").checked;save()});$("#s-ab").addEventListener("change",()=>{s.abacus=$("#s-ab").checked;save()});$("#s-abo").value=s.abOnes||"bottom";$("#s-abo").addEventListener("change",()=>{s.abOnes=$("#s-abo").value;save()});
  const lines=v=>v.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,12).map(x=>x.slice(0,40));
  $("#s-rw").addEventListener("change",()=>{S.rewards=lines($("#s-rw").value);save()});$("#s-fl").addEventListener("change",()=>{S.faithList=lines($("#s-fl").value);save()});
  const rb=$("#s-rem");if(rb)rb.onclick=async()=>{const m=$("#remm");if(S.set.remind){S.set.remind=false;save();parent();return}
