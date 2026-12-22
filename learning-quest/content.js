@@ -204,3 +204,12 @@ window.QC.PWHY={
 'What is bartering?':'The story says: "Swapping things like this is called bartering", like swapping chickens for shoes without any money.',
 'What is the main message of the story?':'The town only became clean when Robo sorted the rubbish and "everyone started recycling too". So the message is that recycling keeps places clean.',
 'Why did Leo want a better way?':'The story says: "It took four trips, and he always dropped something."'};
+/* which story sentences to highlight when he taps "I don't know" (only where it is not obvious) */
+window.QC.PMARK={
+'What does "souvenir" mean?':['His friends had drawn all over his old cast'],
+'What makes a shadow?':['her teacher drew around her shadow','When the Sun is low, shadows are long'],
+'How do you think Kiko felt when she reached the sea?':['Kiko scurried across the beach','but she did not stop','Her adventure had begun'],
+'What happened when Maya held the magnet over the wooden spoon?':['Next she tried a wooden spoon','Nothing happened'],
+'Why did the magnet stick to the fridge door?':['Magnets pull things made of iron and steel','went to test the fridge door','The magnet stuck tight'],
+'Why did Mia open the jar outside?':['took off the lid','The butterfly flew away over the flowers'],
+'What helped Kiko find the sea?':['It was the Moon, sparkling on the sea','Go towards the light']};

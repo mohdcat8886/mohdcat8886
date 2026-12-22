@@ -22,6 +22,9 @@ button:disabled{cursor:default}
 .top{background:var(--blue);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 14px max(18px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .top h1{font-size:clamp(24px,4vw,34px);flex:1}
 .homeBtn{background:#fff!important;color:var(--blue)!important}
+.need{display:block;font-size:13px;font-weight:800;color:#b42318;margin-top:2px}
+mark{background:#ffe066;color:inherit;border-radius:6px;padding:1px 3px}
+.learn{margin-top:12px}.factcard{background:var(--bg);border-radius:18px;padding:14px 18px;text-align:center}.factcard h3{font-family:Fredoka,sans-serif;margin:10px 0 4px}.factcard p{font-size:21px;line-height:1.5;margin:0}
 .pill{background:#fff;color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;font-family:Fredoka,sans-serif;font-size:19px;white-space:nowrap}
 .pill b{color:#e0a100}
 .grown{background:rgba(255,255,255,.18);color:#fff;padding:0 16px;font-weight:700;font-size:15px}
@@ -38,9 +41,10 @@ main{max-width:1240px;margin:0 auto}
 .mtab{background:rgba(255,255,255,.18);color:#fff;padding:0 14px;font-weight:800;font-size:15px;min-height:44px}
 .mtab.on{background:#fff;color:var(--blue)}
 .stones{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
-.stone{aspect-ratio:1;border-radius:50%;background:#fff;color:var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Fredoka,sans-serif;padding:0;min-height:0;line-height:1;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.stone{position:relative;aspect-ratio:1;border-radius:50%;background:#fff;color:var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Fredoka,sans-serif;padding:0;min-height:0;line-height:1;box-shadow:0 4px 0 rgba(0,0,0,.18)}
 .stone b{font-size:clamp(16px,2.6vw,24px)}
 .stone i{font-style:normal;font-size:12px;color:#c78e00;margin-top:2px}
+.stone.todo{box-shadow:inset 0 0 0 3px #e5484d}.stone.todo::after{content:'';position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:#e5484d}
 .stone.done{background:var(--sun);color:#3b2a00}.stone.done i{color:#3b2a00}
 .stone.lock{background:rgba(255,255,255,.22);color:rgba(255,255,255,.7);box-shadow:none}
 .stone.fun{border-radius:30%}
@@ -195,18 +199,26 @@ function save(id){lsSave();if(!db||!uid)return;const data=JSON.parse(JSON.string
 const day=d=>store['d'+d]||(store['d'+d]={});
 const meta=()=>store.meta||(store.meta={});
 const KEYS=['m','sp','r','w','g'];
-const doneCount=d=>{const x=store['d'+d]||{};return KEYS.filter(k=>x[k]).length};
-function unlocked(){let u=1;for(let d=1;d<DAYS;d++){if(doneCount(d)>=5)u=d+1;else break}return u}
+const PASS_STARS=2;const doneCount=d=>KEYS.filter(k=>starsFor(d,k)>=PASS_STARS).length;
+// Days he reached before the stricter rules (22 Dec 2026) stay open; new days need every earlier day finished.
+const RULE_CHANGE=Date.parse('2026-12-22T02:17:00Z');
+function oldReach(){let u=1,last=1;const pre=x=>x&&!(x.at>RULE_CHANGE);
+ for(let d=1;d<DAYS;d++){const x=store['d'+d]||{};if(KEYS.filter(k=>pre(x[k])).length>=3)u=d+1;else break}
+ for(let d=1;d<=DAYS;d++){const x=store['d'+d]||{};if(KEYS.some(k=>pre(x[k])))last=d}
+ return Math.max(u,last)}
+function strictUnlocked(){let u=1;for(let d=1;d<DAYS;d++){if(doneCount(d)>=5)u=d+1;else break}return u}
+function unlocked(){const m=meta(),r=Math.min(DAYS,Math.max(strictUnlocked(),m.reach||1,oldReach()));if(r>(m.reach||1)){m.reach=r;save('meta')}return r}
+const todoDays=()=>{const u=unlocked(),o=[];for(let d=1;d<u;d++)if(doneCount(d)<5)o.push(d);return o};
 const target=d=>C.TARGET[th(d)];
 function starsFor(d,k){const x=(store['d'+d]||{})[k];if(!x)return 0;
  if(k==='w'){const t=target(d);return x.words>=t&&x.checks>=3?3:x.words>=t/2?2:1}
  if(k==='bt')return x.ok?(x.hint?1:2):0;
- const p=x.s/x.t;return p>=.9?3:p>=.7?2:1}
+ const p=x.s/x.t;return p>=.9?3:p>=.65?2:1}
 const dayStars=d=>KEYS.reduce((a,k)=>a+starsFor(d,k),0);
 const bonusStars=d=>starsFor(d,'bt')+starsFor(d,'gr');
 const totalStars=()=>{let s=0;for(let d=1;d<=DAYS;d++)s+=dayStars(d)+bonusStars(d);return s};
 const starStr=n=>'★'.repeat(n)+'☆'.repeat(Math.max(0,3-n));
-const starsOf=(s,t)=>s/t>=.9?3:s/t>=.7?2:1;
+const starsOf=(s,t)=>s/t>=.9?3:s/t>=.65?2:1;
 const allDays=()=>Object.keys(store).filter(k=>/^d\d+$/.test(k)).map(k=>store[k]);
 
 /* ---------- spelling, quiz content ---------- */
@@ -583,12 +595,12 @@ const ICON={
 function home(){keyHandler=null;const u=unlocked();if(S.day>u)S.day=u;const d=S.day,m=meta(),best=m.best||0;
  if(S.month===2&&u<31)S.month=1;
  const first=S.month===1?1:31;
- const stones=Array.from({length:30},(_,i)=>{const n=first+i,st=n>u?'lock':doneCount(n)>=5?'done':'open',s=dayStars(n);
+ const stones=Array.from({length:30},(_,i)=>{const n=first+i,st=n>u?'lock':doneCount(n)>=5?'done':n<u?'open todo':'open',s=dayStars(n);
   return `<button class="stone ${st}${n===d?' sel':''}${kind(n)==='fun'?' fun':''}" data-day="${n}" ${n>u?'disabled':''} aria-label="Day ${n}${s?', '+s+' stars':''}"><b>${n}</b>${s?`<i>${s}★</i>`:''}</button>`}).join('');
  const lvl=lvlOf(DM[d-1][1][0],d);
  const M=[['m','Maths','+×','blue',`${DM[d-1][0]} · Level ${lvl}`],['sp','Spelling','Ab','coral',spellWords(d).length+' words to spell'+((m.ts||[]).length?' + tricky words':'')],['r','Reading',ICON.r,'green',passage(d).t],['w','Writing',ICON.w,'purple',C.PROMPTS[d-1]],['g','Explore',ICON.g,'sun',themeName(d)]];
  const done=doneCount(d),bi=buddyIdx();
- const msg=done>=5?(d<DAYS?`Amazing! You finished every mission. Day ${d+1} is unlocked.`:'Amazing! You finished the whole quest!'):`Finish all 5 missions to unlock day ${Math.min(d+1,DAYS)}. ${5-done} to go!`;
+ const todo=todoDays(),msg=done<5?`Get at least 2 stars in all 5 missions on this day. ${5-done} to go!`+(todo.filter(x=>x!==d).length&&d===u?` Days with a red dot need stars too before day ${u+1} opens.`:''):todo.length?`This day is finished! To unlock day ${u+1}, first finish day${todo.length>1?'s':''} ${todo.join(', ')} (look for the red dots).`:(d===DAYS?'Amazing! You finished the whole quest!':`Brilliant! This day is finished.${d<u?` Tap day ${u} to keep going!`:''}`);
  const tc=(m.tm||[]).length+(m.ts||[]).length;
  const bt=(store['d'+d]||{}).bt,gr=(store['d'+d]||{}).gr;
  const mins=allDays().reduce((a,x)=>a+(+(x.r||{}).min||0),0);
@@ -596,10 +608,10 @@ function home(){keyHandler=null;const u=unlocked();if(S.day>u)S.day=u;const d=S.
  main.innerHTML=`<section class="hero">
   <div class="left"><img class="art" src="${themeImg(d)}" alt="${esc(themeName(d))}" width="1200" height="671">
   <div class="map"><div class="maphead"><h2>Your learning path</h2><button class="mtab${S.month===1?' on':''}" data-month="1">Month 1</button><button class="mtab${S.month===2?' on':''}" data-month="2" ${u<31?'disabled':''}>${u<31?'Month 2 (locked)':'Month 2'}</button></div><div class="stones">${stones}</div>
-   <div class="legend"><span>Yellow: done</span><span>Rounded square: fun day</span><span>Tap a day to open it</span></div></div></div>
+   <div class="legend"><span>Yellow: done</span><span>Red dot: needs more stars</span><span>Rounded square: fun day</span><span>Tap a day to open it</span></div></div></div>
   <div class="today"><p class="kick">Day ${d} · ${KLAB[kind(d)]} · ${esc(themeName(d))}</p>
    <div class="greet"><img class="buddy" src="img/c${bi}.webp" alt="${BUDDIES[bi][0]}" width="104" height="104"><h2>Hi Mizyaal! Ready for today's quest?</h2></div>
-   <div class="missions">${M.map(([k,n,sym,col,desc])=>`<button class="mis ${col}" data-go="${k}"><span class="sym">${sym}</span><span class="mn">${n}</span><span class="md">${esc(desc)}</span><span class="st" aria-label="${starsFor(d,k)} of 3 stars">${starStr(starsFor(d,k))}</span></button>`).join('')}</div>
+   <div class="missions">${M.map(([k,n,sym,col,desc])=>`<button class="mis ${col}" data-go="${k}"><span class="sym">${sym}</span><span class="mn">${n}</span><span class="md">${esc(desc)}</span><span class="st" aria-label="${starsFor(d,k)} of 3 stars">${starStr(starsFor(d,k))}</span>${starsFor(d,k)===1?'<span class="need">Try again for 2 stars</span>':''}</button>`).join('')}</div>
    <div class="bonus">
     <button class="bon teal" data-go="bt">Brain teaser<small>${bt?(bt.ok?'Solved! '+starStr(starsFor(d,'bt')).slice(0,2):'Have another go'):'Bonus stars'}</small></button>
     <button class="bon purple" data-go="gr">Grammar game<small>${gr?starStr(starsFor(d,'gr')):'Bonus stars'}</small></button>
@@ -624,7 +636,7 @@ function shell(title,col,inner,prog=''){main.innerHTML=`<section class="play ${c
 
 function result(title,col,score,total,stars,again,extra=''){keyHandler=null;
  const words=['','Good try! Practice makes progress.','Great work!','Superstar!'];
- shell(title,col,`<div class="res"><div class="stars" aria-label="${stars} of 3 stars">${starStr(stars)}</div><h3>${words[stars]}</h3><p style="font-size:22px">You got <b>${score}</b> out of <b>${total}</b>.</p>${extra}
+ shell(title,col,`<div class="res"><div class="stars" aria-label="${stars} of 3 stars">${starStr(stars)}</div><h3>${words[stars]}</h3><p style="font-size:22px">You got <b>${score}</b> out of <b>${total}</b>.</p>${stars<PASS_STARS&&title!=='Grammar game'?'<p class="lvl">You need at least 2 stars for this mission to count. Have another go!</p>':''}${extra}
   <div class="row"><button class="act" data-back>Back to today</button>${again?'<button class="act alt" id="again">Try again</button>':''}</div></div>`);
  if(again)$('#again').onclick=again}
 
@@ -659,14 +671,16 @@ function numQuiz({title,col,n,gen,timer=0,onDone}){
  next()}
 
 function mcq({title,col,items,intro='',onDone}){
- let i=0,score=0;
+ let i=0,score=0;const order={},looked={};
  const show=()=>{if(!$('#box'))return;if(i>=items.length){onDone(score,items.length);return}
-  const [q,...o]=items[i],opts=shuf(o);$('#prog').textContent=`${i+1} of ${items.length}`;
-  $('#box').innerHTML=`${intro}<p class="q small">${esc(q)}</p><div class="opts">${opts.map(t=>`<button class="opt">${esc(t)}</button>`).join('')}</div><p class="fb" id="fb"></p>`;
+  const it=items[i],[q,...o]=it,opts=order[i]||(order[i]=shuf(o));$('#prog').textContent=`${i+1} of ${items.length}`;
+  $('#box').innerHTML=`${intro}<p class="q small">${esc(q)}</p><div class="opts">${opts.map(t=>`<button class="opt">${esc(t)}</button>`).join('')}</div><p class="fb" id="fb"></p>${it.learn&&!looked[i]?'<div class="row" id="idkRow"><button class="act alt" id="idk">🤔 I don\'t know</button></div>':''}`;
+  if($('#idk'))$('#idk').onclick=()=>{looked[i]=true;hush();$('#box').innerHTML=`<p class="tag">Read this to find the answer</p><p class="q small">${esc(q)}</p>${it.learn()}<div class="row"><button class="act" id="backQ">I found it! Back to the question</button></div>`;
+   const mk=$('#box').querySelector('mark');if(mk)mk.scrollIntoView({block:'center'});else window.scrollTo(0,0);$('#backQ').onclick=()=>{hush();show();window.scrollTo(0,0)}};
   const bs=[...$('#box').querySelectorAll('.opt')];
-  bs.forEach((b,j)=>b.onclick=()=>{const ok=opts[j]===o[0];bs.forEach((x,k)=>{x.disabled=true;if(opts[k]===o[0])x.classList.add('right')});
-   if(ok){score++;$('#fb').textContent='Correct!';$('#fb').className='fb good'}else{b.classList.add('wrong');$('#fb').textContent='The right answer is shown in green.';$('#fb').className='fb bad'}
-   i++;const why=typeof items[i-1].why==='function'?items[i-1].why():items[i-1].why;
+  bs.forEach((b,j)=>b.onclick=()=>{const ok=opts[j]===o[0];bs.forEach((x,k)=>{x.disabled=true;if(opts[k]===o[0])x.classList.add('right')});if($('#idkRow'))$('#idkRow').remove();
+   if(ok){score+=looked[i]?.5:1;$('#fb').textContent=looked[i]?'Correct! Half a point, because you looked it up.':'Correct!';$('#fb').className='fb good'}else{b.classList.add('wrong');$('#fb').textContent='The right answer is shown in green.';$('#fb').className='fb bad'}
+   i++;const why=typeof it.why==='function'?it.why():it.why;
    if(!why){setTimeout(show,ok?900:2200);return}
    $('#fb').insertAdjacentHTML('afterend','<p class="hint" id="ht"></p><div class="row"><button class="act" id="nextBtn">Next question</button></div>');$('#ht').textContent='Why: '+why;$('#nextBtn').onclick=show})};
  shell(title,col,'');show()}
@@ -723,13 +737,14 @@ function reading(){const d=S.day,P=passage(d),words=P.p.join(' ').split(/\s+/).l
    const wpm=Math.round(words/(sec/60)),m=meta();(m.wpm=m.wpm||[]).push({d,w:wpm,at:Date.now()});m.wpm=m.wpm.slice(-40);save('meta');
    $('#tm').textContent=`${wpm} words per minute! (${words} words in ${Math.round(sec)} seconds)`}};
  $('#go').onclick=()=>{clearInterval(iv);hush();
-  mcq({title:'Reading: '+P.t,col:'green',items:P.q.map(x=>Object.assign([...x],{why:()=>storyWhy(P,x)})),intro:`<img class="qart" src="${passImg(P)}" alt="">`,onDone:(s,t)=>{
+  mcq({title:'Reading: '+P.t,col:'green',items:P.q.map(x=>Object.assign([...x],{why:()=>storyWhy(P,x),learn:()=>storyLearn(P,x)})),intro:`<img class="qart" src="${passImg(P)}" alt="">`,onDone:(s,t)=>{
    const old=(store['d'+d]||{}).r||{};$('#prog').textContent='Book time';
-   $('#box').innerHTML=`<div class="res"><div class="stars">${starStr(starsOf(s,t))}</div><h3>You got ${s} out of ${t}!</h3></div>
+   $('#box').innerHTML=`<div class="res"><div class="stars">${starStr(starsOf(s,t))}</div><h3>You got ${s} out of ${t}!</h3>${starsOf(s,t)<PASS_STARS?'<p class="lvl">You need at least 2 stars for this mission to count. Read the story again and have another go!</p><div class="row"><button class="act alt" id="rdAgain">Try again</button></div>':''}</div>
     <p class="prompt">Did you read your story book today? Write how many minutes, and the book's name.</p>
     <label>Minutes read<br><input class="txt" id="min" inputmode="numeric" value="${esc(old.min||'')}" placeholder="e.g. 20"></label><br><br>
     <label>Book name<br><input class="txt" id="book" value="${esc(old.book||'')}" placeholder="e.g. Fantastic Mr Fox"></label>
     <div class="row"><button class="act" id="fin">Save and finish</button></div>`;
+   if($('#rdAgain'))$('#rdAgain').onclick=reading;
    $('#fin').onclick=()=>{const min=Math.min(600,parseInt($('#min').value,10)||0),book=$('#book').value.trim().slice(0,80);record('r',{s,t,min,book});S.view='home';render()}}})}}
 
 /* ----- writing with Claude feedback ----- */
@@ -749,7 +764,7 @@ function writing(){const d=S.day,x=(store['d'+d]||{}).w||{},T=target(d);
  if(x.fb)showFb(x.fb);
  $('#sv').onclick=async()=>{const n=cnt();if(n<3){$('#fb').textContent='Write a little more first!';$('#fb').className='fb bad';return}
   const checks=[...document.querySelectorAll('[data-c]')].filter(c=>c.checked).length,text=wt.value.slice(0,6000);
-  record('w',{text,words:n,checks});const f=$('#fb');f.textContent=`Saved! ${starStr(starsFor(d,'w'))}  You wrote ${n} words.`;f.className='fb good';
+  record('w',{text,words:n,checks});const f=$('#fb');f.textContent=`Saved! ${starStr(starsFor(d,'w'))}  You wrote ${n} words.`+(starsFor(d,'w')<PASS_STARS?` Write at least ${Math.ceil(T/2)} words to get 2 stars, so this mission counts.`:'');f.className=starsFor(d,'w')<PASS_STARS?'fb bad':'fb good';
   if(!sampleFn)return;
   const a=$('#fbArea');a.innerHTML='<div class="feedback">Claude is reading your writing…</div>';
   try{const r=await sampleFn(`You are a warm, encouraging primary-school teacher. A 7-year-old boy named Mizyaal, who is a strong learner, wrote the piece below for this task: "${C.PROMPTS[d-1]}"\n\nHis writing:\n"""\n${text}\n"""\n\nWrite feedback he can read by himself, in simple words. Plain text only, no markdown, no emoji. Exactly three short lines, under 90 words in total:\nGreat: one specific thing he did well, quoting a few of his words.\nNext time: one clear thing to improve, with a short example of how.\nNew word: one more ambitious word he could have used, with its meaning.`,{modelTier:'quick',onText:({text})=>{const e=$('#fbArea .feedback');if(e)e.textContent=text||'Claude is reading your writing…'}});
@@ -757,7 +772,7 @@ function writing(){const d=S.day,x=(store['d'+d]||{}).w||{},T=target(d);
   catch(e){if(e&&e.code==='not_granted')sampleFn=null;const el=$('#fbArea');if(el)el.innerHTML='<p class="note">Feedback from Claude is not available right now. Your writing is saved.</p>'}}}
 
 function gkWhy(q){for(let b=0;b<C.GK.length;b++){const j=C.GK[b].findIndex(x=>x[0]===q);if(j>=0&&C.GKWHY)return C.GKWHY[b][j]}return''}
-function explore(){const d=S.day,items=gkItems(d).map(x=>Object.assign([...x],{why:gkWhy(x[0])}));
+function explore(){const d=S.day,items=gkItems(d).map(x=>Object.assign([...x],{why:gkWhy(x[0]),learn:gkWhy(x[0])?()=>factLearn(d,x):null}));
  mcq({title:'Explore: '+themeName(d),col:'sun',items,intro:`<img class="qart" src="${themeImg(d)}" alt="">`,onDone:(s,t)=>{record('g',{s,t});result('Explore','sun',s,t,starsOf(s,t),explore)}})}
 
 /* ----- bonus: brain teaser and grammar ----- */
@@ -778,7 +793,17 @@ function brain(){const d=S.day,[q,a,h]=teaser(d),x=(store['d'+d]||{}).bt;let hin
  keyHandler=e=>{if(e.key==='Enter'&&$('#nextBtn')){$('#nextBtn').click();return}if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');else if(e.key==='Enter')press('ok')}}
 
 const STOP=new Set('the a an and or of to in on at is are was were it its it\'s for with as by be he she they we you i his her their them this that what which who why how when where does do did can your from about into than more most very not no yes has have had so but all one'.split(' '));
-function storyWhy(P,item){if(C.PWHY&&C.PWHY[item[0]])return C.PWHY[item[0]];const sents=P.p.join(' ').match(/[^.!?]+[.!?]+["”’']?/g)||[],words=t=>(t.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>!STOP.has(w)&&w.length>2);
+function storyMarks(P,item){const sents=P.p.join(' ').match(/[^.!?]+[.!?]+["”’']?/g)||[];
+ const quotes=((C.PWHY&&C.PWHY[item[0]])||'').match(/"([^"]{6,})"/g)||[];
+ const pm=(C.PMARK&&C.PMARK[item[0]])||[];let hit=pm.length?sents.filter(t=>pm.some(x=>t.includes(x))):sents.filter(t=>quotes.some(qq=>t.includes(qq.slice(1,-1).replace(/[.,!?]$/,''))));
+ if(!hit.length){const w=storyWhy({p:P.p},[item[0],item[1]],true);const m=w.match(/^The story says: "(.*)"$/);if(m)hit=sents.filter(t=>t.trim()===m[1])}
+ return new Set(hit.map(t=>t.trim()))}
+function storyLearn(P,item){const hit=storyMarks(P,item);
+ return `<div class="passage learn">${P.p.map(par=>'<p>'+(par.match(/[^.!?]+[.!?]+["”’']?|[^.!?]+$/g)||[par]).map(t=>hit.has(t.trim())?`<mark>${esc(t.trim())}</mark>`:esc(t.trim())).join(' ')+'</p>').join('')}</div>${hit.size?'<p class="note">The highlighted part will help you.</p>':''}`}
+function factLearn(d,item){const f=gkWhy(item[0]);if(!f)return'';const ans=item[1],i=f.toLowerCase().indexOf(ans.toLowerCase());
+ const body=i>=0?esc(f.slice(0,i))+'<mark>'+esc(f.slice(i,i+ans.length))+'</mark>'+esc(f.slice(i+ans.length)):'<mark>'+esc(f)+'</mark>';
+ return `<div class="learn factcard"><img src="${themeImg(d)}" alt="" class="qart"><h3>Did you know?</h3><p>${body}</p></div>`}
+function storyWhy(P,item,raw){if(!raw&&C.PWHY&&C.PWHY[item[0]])return C.PWHY[item[0]];const sents=P.p.join(' ').match(/[^.!?]+[.!?]+["”’']?/g)||[],words=t=>(t.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>!STOP.has(w)&&w.length>2);
  const key=words(item[1]),qk=words(item[0]),stem=w=>w.replace(/(ing|ed|es|s)$/,'');
  let best='',bs=0;sents.forEach(t=>{const tw=words(t).map(stem);const sc=key.filter(w=>tw.includes(stem(w))).length*2+qk.filter(w=>tw.includes(stem(w))).length;if(sc>bs){bs=sc;best=t.trim()}});
  return bs>=2?`The story says: "${best}"`:`Look back at the story. The answer "${item[1]}" fits what happens there.`}
@@ -810,7 +835,7 @@ function parent(){keyHandler=null;const u=unlocked(),m=meta();
  const wpm=(m.wpm||[]),maxW=Math.max(140,...wpm.map(x=>x.w));
  main.innerHTML=`<section class="parent"><button class="act alt" data-back>Back to the quest</button>
   <h2 style="margin-top:16px">Grown-ups: Mizyaal's progress</h2>
-  <p class="note">${synced?'Progress is saved to your Claude account, so it shows on any device where you open this app signed in.':'Progress is saved on this device. Sign in to Claude to keep it in your account.'} He unlocks the next day by finishing all 5 missions. Month 2 opens after day 30.</p>
+  <p class="note">${synced?'Progress is saved to your Claude account, so it shows on any device where you open this app signed in.':'Progress is saved on this device. Sign in to Claude to keep it in your account.'} He unlocks the next day by getting at least 2 stars in all 5 missions (about 65% right, or half the writing goal). Month 2 opens after day 30.</p>
   <h3>Scores by day</h3>
   <div class="scroll"><table><thead><tr><th>Day</th><th>Maths</th><th>Spelling</th><th>Reading</th><th>Writing</th><th>Explore</th><th>Teaser</th><th>Grammar</th><th>Book time</th><th>Stars</th></tr></thead><tbody>${rows}</tbody></table></div>
   <p class="note">Times-table race best: ${m.best||0} in 60 seconds.</p>
