@@ -25,6 +25,17 @@ button:disabled{cursor:default}
 .need{display:block;font-size:13px;font-weight:800;color:#b42318;margin-top:2px}
 mark{background:#ffe066;color:inherit;border-radius:6px;padding:1px 3px}
 .learn{margin-top:12px}.factcard{background:var(--bg);border-radius:18px;padding:14px 18px;text-align:center}.factcard h3{font-family:Fredoka,sans-serif;margin:10px 0 4px}.factcard p{font-size:21px;line-height:1.5;margin:0}
+.gamesh{color:#fff;font-family:Fredoka,sans-serif;font-size:20px;margin:16px 0 0}
+.sky{position:relative;height:min(60vh,480px);background:linear-gradient(#bfe6ff,#eaf6ff);border-radius:18px;overflow:hidden;margin-top:10px;touch-action:manipulation}
+.balloon{position:absolute;bottom:-90px;width:96px;height:112px;border-radius:50% 50% 46% 46%;color:#1a1a2e;font-family:Fredoka,sans-serif;font-size:19px;font-weight:700;box-shadow:inset -8px -10px 0 rgba(0,0,0,.12);padding:0;transition:transform .2s,opacity .3s}
+.balloon::after{content:'';position:absolute;left:50%;top:100%;width:2px;height:34px;background:#555}
+.balloon.pop{transform:scale(1.5);opacity:0}.balloon.bad{animation:shake .3s;opacity:.4}
+@keyframes shake{25%{translate:-6px}75%{translate:6px}}
+.tiles2{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+.tile2{width:64px;height:64px;border-radius:14px;background:var(--sun);font-family:Fredoka,sans-serif;font-size:32px;box-shadow:0 5px 0 rgba(0,0,0,.2)}.tile2:disabled{opacity:.3}
+.mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.card{aspect-ratio:1;border-radius:16px;background:var(--purple);font-family:Fredoka,sans-serif;font-size:clamp(18px,3.4vw,28px);color:transparent;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.card span{visibility:hidden}.card.up{background:#fff;color:var(--ink);border:3px solid var(--purple)}.card.up span{visibility:visible}.card.got{background:#d3f9d8;border-color:#2b8a3e}
 .pill{background:#fff;color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;font-family:Fredoka,sans-serif;font-size:19px;white-space:nowrap}
 .pill b{color:#e0a100}
 .grown{background:rgba(255,255,255,.18);color:#fff;padding:0 16px;font-weight:700;font-size:15px}
@@ -617,6 +628,12 @@ function home(){keyHandler=null;const u=unlocked();if(S.day>u)S.day=u;const d=S.
     <button class="bon purple" data-go="gr">Grammar game<small>${gr?starStr(starsFor(d,'gr')):'Bonus stars'}</small></button>
     <button class="bon coral" data-go="race">Times-table race<small>Best: ${best}</small></button>
    </div>
+   <h3 class="gamesh">🎮 Fun games</h3>
+   <div class="bonus">
+    <button class="bon teal" data-go="pop">🎈 Balloon pop<small>${(m.games||{}).pop!==undefined?'Best: '+(m.games||{}).pop:'Pop the right sums'}</small></button>
+    <button class="bon green" data-go="wb">🔤 Word builder<small>${(m.games||{}).word!==undefined?'Best: '+(m.games||{}).word+' words':'Unscramble the letters'}</small></button>
+    <button class="bon blue" data-go="mem">🃏 Memory match<small>${(m.games||{}).mem!==undefined?'Best: '+(m.games||{}).mem+' moves':'Find the pairs'}</small></button>
+   </div>
    ${tc?`<p class="trick">${tc} tricky question${tc>1?'s':''} from before will come back in Maths and Spelling until you get them right.</p>`:''}
   </div></section>
   <section class="below">
@@ -699,6 +716,61 @@ function maths(){const d=S.day,[lab,gens]=DM[d-1],n=ld(d)===29?20:kind(d)==='rev
   record('m',{s,t});
   const extra=up?`<p class="lvl">Level up! Next time the questions get harder.</p>`:down?`<p class="lvl">Next time the questions will be a little easier, so you can practise.</p>`:'';
   result('Maths','blue',s,t,starsOf(s,t),maths,extra)}})}
+
+/* ---------- fun games ---------- */
+const gbest=(k,v,lower)=>{const m=meta(),g=m.games||(m.games={});const old=g[k];if(v!==undefined&&(old===undefined||(lower?v<old:v>old))){g[k]=v;save('meta');return true}return false};
+function gameEnd(title,col,line,isBest,again){keyHandler=null;hush();
+ shell(title,col,`<div class="res"><div class="stars">🎉</div><h3>${esc(line)}</h3>${isBest?'<p class="lvl">New best score!</p>':''}
+  <div class="row"><button class="act" data-back>Back to today</button><button class="act alt" id="again">Play again</button></div></div>`);$('#again').onclick=again}
+
+/* Balloon pop: pop every balloon that makes the target number */
+function balloons(){const T=R(10,20),dur=60;let score=0,miss=0,end=Date.now()+dur*1000,last=0,raf=0,id=0,nextAt=0,sinceOk=0;
+ const sumFor=ok=>{const kinds=[()=>{const a=R(1,T-1);return[`${a} + ${T-a}`,T]},()=>{const b=R(1,9);return[`${T+b} − ${b}`,T]},()=>{const f=[2,3,4,5].filter(x=>T%x===0);if(!f.length)return null;const x=pick(f);return[`${x} × ${T/x}`,T]}];
+  let e=null;while(!e)e=pick(kinds)();if(ok)return e[0];let w=T;while(w===T)w=T+pick([-3,-2,-1,1,2,3]);const a=R(1,w-1);return pick([`${a} + ${w-a}`,`${w+2} − 2`,`${w+1} − 1`])};
+ shell('Balloon pop','teal',`<p class="q small">Pop the balloons that make <b>${T}</b>!</p><div class="sky" id="sky"></div><p class="fb" id="fb"></p>`,`${dur}s · Score 0`);
+ const sky=$('#sky'),list=[];
+ const add=()=>{const ok=sinceOk>=2||Math.random()<.45;sinceOk=ok?0:sinceOk+1;const el=document.createElement('button');el.className='balloon';el.style.left=R(2,80)+'%';el.style.background=pick(['#ff6b6b','#4dabf7','#69db7c','#ffd43b','#b197fc','#ff922b']);
+  el.textContent=sumFor(ok);const b={el,ok,y:-90,v:R(60,100)/1000,id:id++};el.onclick=()=>{if(b.gone)return;b.gone=true;
+   if(b.ok){score++;el.classList.add('pop');$('#fb').textContent=`Yes! ${el.textContent} = ${T}`;$('#fb').className='fb good'}
+   else{miss++;el.classList.add('bad');$('#fb').textContent=`Oops! ${el.textContent} is not ${T}`;$('#fb').className='fb bad'}
+   setTimeout(()=>el.remove(),300)};sky.appendChild(el);list.push(b)};
+ const step=t=>{if(!$('#sky'))return;const dt=last?t-last:16;last=t;const left=Math.ceil((end-Date.now())/1000);
+  $('#prog').textContent=`${Math.max(0,left)}s · Score ${score}`;if(left<=0){const nb=gbest('pop',score-miss);return gameEnd('Balloon pop','teal',`You popped ${score} right balloon${score===1?'':'s'}${miss?` (and ${miss} wrong)`:''}!`,nb,balloons)}
+  if(t>=nextAt){add();nextAt=t+R(700,1100)}
+  const H=sky.clientHeight;for(const b of list){if(b.gone)continue;b.y+=b.v*dt;b.el.style.bottom=b.y+'px';if(b.y>H){b.gone=true;b.el.remove()}}
+  raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+
+/* Word builder: tap the letters in the right order */
+function wordBuild(){const d=S.day,pool=[];for(let k=Math.max(1,d-3);k<=d;k++)pool.push(...spellWords(k));
+ const words=shuf([...new Set(pool.filter(w=>/^[a-z]{3,10}$/i.test(w)))]).slice(0,8);let i=0,score=0,built='',used=[],tries=0;
+ if(!words.length){shell('Word builder','coral','<p class="q small">No words yet. Do a spelling mission first!</p>');return}
+ const show=()=>{if(!$('#box'))return;if(i>=words.length){const nb=gbest('word',score);return gameEnd('Word builder','coral',`You built ${score} of ${words.length} words!`,nb,wordBuild)}
+  const w=words[i].toLowerCase();let L=shuf([...w]);while(L.join('')===w&&w.length>2)L=shuf([...w]);built='';used=[];tries=0;$('#prog').textContent=`${i+1} of ${words.length}`;
+  $('#box').innerHTML=`<p class="q small">Tap the letters to spell the word${canSpeak()?'. Tap 🔊 to hear it.':'.'}</p><div class="ans" id="built">&nbsp;</div>
+   <div class="tiles2">${L.map((c,j)=>`<button class="tile2" data-j="${j}">${c}</button>`).join('')}</div><p class="fb" id="fb"></p>
+   <div class="row">${canSpeak()?'<button class="act alt" id="hearW">🔊 Hear it</button>':''}<button class="act alt" id="undo">Undo</button><button class="act alt" id="skipW">Skip</button></div>`;
+  if(canSpeak()){$('#hearW').onclick=()=>say(w);say(w)}
+  const tiles=[...document.querySelectorAll('.tile2')];
+  tiles.forEach(t=>t.onclick=()=>{if(t.disabled)return;t.disabled=true;used.push(t);built+=t.textContent;$('#built').textContent=built;
+   if(built.length===w.length){if(built===w){score++;$('#fb').textContent=pick(['Brilliant!','Super speller!','Yes!']);$('#fb').className='fb good';i++;setTimeout(show,900)}
+    else{tries++;$('#fb').textContent=tries>=2?`It's "${w}". Try the next one!`:'Not quite. Try again!';$('#fb').className='fb bad';
+     if(tries>=2){i++;setTimeout(show,1800)}else setTimeout(()=>{built='';used=[];tiles.forEach(x=>x.disabled=false);if($('#built'))$('#built').innerHTML='&nbsp;'},800)}}});
+  $('#undo').onclick=()=>{const t=used.pop();if(!t)return;t.disabled=false;built=built.slice(0,-1);$('#built').innerHTML=built?esc(built):'&nbsp;'};
+  $('#skipW').onclick=()=>{$('#fb').textContent=`The word was "${w}".`;$('#fb').className='fb bad';i++;setTimeout(show,1500)}};
+ shell('Word builder','coral','');show()}
+
+/* Memory match: find the pairs that go together */
+function memory(){const n=6,set=new Set(),pairs=[];
+ while(pairs.length<n){const t=R(0,2);let p;
+  if(t===0){const a=R(2,9),b=R(2,9);p=[`${a} × ${b}`,String(a*b)]}else if(t===1){const a=R(5,40),b=R(5,40);p=[`${a} + ${b}`,String(a+b)]}else{const b=R(2,9),c=R(2,9);p=[`${b*c} ÷ ${b}`,String(c)]}
+  if(!set.has(p[1])&&!set.has(p[0])){set.add(p[1]);set.add(p[0]);pairs.push(p)}}
+ const cards=shuf(pairs.flatMap((p,k)=>[{t:p[0],k},{t:p[1],k}]));let open=[],moves=0,found=0,busy=false;
+ shell('Memory match','purple',`<p class="q small">Find each sum and its answer!</p><div class="mem">${cards.map((c,j)=>`<button class="card" data-j="${j}"><span>${esc(c.t)}</span></button>`).join('')}</div><p class="fb" id="fb"></p>`,'Moves: 0');
+ document.querySelectorAll('.card').forEach(el=>el.onclick=()=>{if(busy||el.classList.contains('up'))return;const c=cards[+el.dataset.j];el.classList.add('up');open.push([el,c]);
+  if(open.length<2)return;moves++;$('#prog').textContent=`Moves: ${moves}`;const [[e1,c1],[e2,c2]]=open;open=[];
+  if(c1.k===c2.k){found++;e1.classList.add('got');e2.classList.add('got');$('#fb').textContent=`Match! ${pairs[c1.k][0]} = ${pairs[c1.k][1]}`;$('#fb').className='fb good';
+   if(found===n){const nb=gbest('mem',moves,true);setTimeout(()=>gameEnd('Memory match','purple',`You found all ${n} pairs in ${moves} moves!`,nb,memory),900)}}
+  else{busy=true;$('#fb').textContent='Not a pair. Remember where they are!';$('#fb').className='fb bad';setTimeout(()=>{e1.classList.remove('up');e2.classList.remove('up');busy=false},1000)}})}
 
 function race(){numQuiz({title:'Times-table race',col:'coral',n:0,timer:60,gen:()=>{LV=1;return G.tall()},onDone:s=>{const m=meta(),nb=s>(m.best||0);if(nb){m.best=s;save('meta')}updatePill();
  keyHandler=null;shell('Times-table race','coral',`<div class="res"><h3>${nb?'New best score!':'Time\'s up!'}</h3><p class="big" style="font-size:80px">${s}</p><p style="font-size:20px">correct answers in 60 seconds. Best: ${m.best||s}</p><div class="row"><button class="act" id="again">Race again</button><button class="act alt" data-back>Back to today</button></div></div>`);$('#again').onclick=race}})}
@@ -856,7 +928,7 @@ function parent(){keyHandler=null;const u=unlocked(),m=meta();
   </section>`;window.scrollTo(0,0);
  $('#cwSave').onclick=()=>{const list=[...new Set($('#cw').value.split(/[,\n]+/).map(s=>s.trim().toLowerCase()).filter(s=>/^[a-z' -]{1,30}$/.test(s)))].slice(0,200);m.cw=list;save('meta');$('#cwMsg').textContent=list.length?` Saved ${list.length} words.`:' Cleared. The app\'s words are back.'}}
 
-const VIEWS={home,m:maths,sp:spelling,r:reading,w:writing,g:explore,race,bt:brain,gr:grammar,parent};
+const VIEWS={home,m:maths,sp:spelling,r:reading,w:writing,g:explore,race,bt:brain,gr:grammar,parent,pop:balloons,wb:wordBuild,mem:memory};
 function goHome(){hush();keyHandler=null;S.view='home';render()}
 function render(){updatePill();(VIEWS[S.view]||home)()}
 main.addEventListener('click',e=>{const t=e.target.closest('[data-day],[data-go],[data-back],[data-month],[data-buddy]');if(!t||t.disabled)return;
