@@ -196,7 +196,7 @@ const day=d=>store['d'+d]||(store['d'+d]={});
 const meta=()=>store.meta||(store.meta={});
 const KEYS=['m','sp','r','w','g'];
 const doneCount=d=>{const x=store['d'+d]||{};return KEYS.filter(k=>x[k]).length};
-function unlocked(){let u=1;for(let d=1;d<DAYS;d++){if(doneCount(d)>=3)u=d+1;else break}return u}
+function unlocked(){let u=1;for(let d=1;d<DAYS;d++){if(doneCount(d)>=5)u=d+1;else break}return u}
 const target=d=>C.TARGET[th(d)];
 function starsFor(d,k){const x=(store['d'+d]||{})[k];if(!x)return 0;
  if(k==='w'){const t=target(d);return x.words>=t&&x.checks>=3?3:x.words>=t/2?2:1}
@@ -559,7 +559,7 @@ function badgeList(){const m=meta(),D=allDays(),u=unlocked(),st=totalStars();
  const mins=D.reduce((a,x)=>a+(+(x.r||{}).min||0),0),words=D.reduce((a,x)=>a+(+(x.w||{}).words||0),0);
  const perfectSpell=D.filter(x=>x.sp&&x.sp.s===x.sp.t).length,teas=D.filter(x=>x.bt&&x.bt.ok).length,gram=D.filter(x=>x.gr&&x.gr.s/x.gr.t>=.9).length;
  const best=m.best||0,lv=Object.values(m.lv||{}),wpm=Math.max(0,...(m.wpm||[]).map(x=>x.w));
- return[['1','First mission',D.some(x=>KEYS.some(k=>x[k])),'Finish any mission'],['7','One week',u>=8,'Unlock day 8'],['30','Month 1 champion',doneCount(30)>=3,'Finish day 30'],['60','Month 2 champion',doneCount(60)>=3,'Finish day 60'],
+ return[['1','First mission',D.some(x=>KEYS.some(k=>x[k])),'Finish any mission'],['7','One week',u>=8,'Unlock day 8'],['30','Month 1 champion',doneCount(30)>=5,'Finish day 30'],['60','Month 2 champion',doneCount(60)>=5,'Finish day 60'],
  ['×','Speedy tables',best>=20,'Race score of 20'],['××','Tables master',best>=35,'Race score of 35'],['Ab','Super speller',perfectSpell>=5,'5 perfect spelling tests'],['Bk','Bookworm',mins>=150,'Read books for 150 minutes'],
  ['W','Author',words>=500,'Write 500 words'],['?','Puzzle solver',teas>=5,'Solve 5 brain teasers'],['L3','Maths level 3',lv.some(v=>v>=3),'Reach level 3 in maths'],['G','Grammar guru',gram>=3,'3 grammar games at 90%'],
  ['R','Fast reader',wpm>=100,'Read 100 words a minute'],['★','100 stars',st>=100,'Collect 100 stars'],['★★','300 stars',st>=300,'Collect 300 stars'],['★★★','600 stars',st>=600,'Collect 600 stars']]}
@@ -583,12 +583,12 @@ const ICON={
 function home(){keyHandler=null;const u=unlocked();if(S.day>u)S.day=u;const d=S.day,m=meta(),best=m.best||0;
  if(S.month===2&&u<31)S.month=1;
  const first=S.month===1?1:31;
- const stones=Array.from({length:30},(_,i)=>{const n=first+i,st=n>u?'lock':doneCount(n)>=3?'done':'open',s=dayStars(n);
+ const stones=Array.from({length:30},(_,i)=>{const n=first+i,st=n>u?'lock':doneCount(n)>=5?'done':'open',s=dayStars(n);
   return `<button class="stone ${st}${n===d?' sel':''}${kind(n)==='fun'?' fun':''}" data-day="${n}" ${n>u?'disabled':''} aria-label="Day ${n}${s?', '+s+' stars':''}"><b>${n}</b>${s?`<i>${s}★</i>`:''}</button>`}).join('');
  const lvl=lvlOf(DM[d-1][1][0],d);
  const M=[['m','Maths','+×','blue',`${DM[d-1][0]} · Level ${lvl}`],['sp','Spelling','Ab','coral',spellWords(d).length+' words to spell'+((m.ts||[]).length?' + tricky words':'')],['r','Reading',ICON.r,'green',passage(d).t],['w','Writing',ICON.w,'purple',C.PROMPTS[d-1]],['g','Explore',ICON.g,'sun',themeName(d)]];
  const done=doneCount(d),bi=buddyIdx();
- const msg=done>=5?'Amazing! You finished every mission today.':done>=3?'Brilliant! The next day is unlocked.':`Finish 3 missions to unlock day ${Math.min(d+1,DAYS)}.`;
+ const msg=done>=5?(d<DAYS?`Amazing! You finished every mission. Day ${d+1} is unlocked.`:'Amazing! You finished the whole quest!'):`Finish all 5 missions to unlock day ${Math.min(d+1,DAYS)}. ${5-done} to go!`;
  const tc=(m.tm||[]).length+(m.ts||[]).length;
  const bt=(store['d'+d]||{}).bt,gr=(store['d'+d]||{}).gr;
  const mins=allDays().reduce((a,x)=>a+(+(x.r||{}).min||0),0);
@@ -810,7 +810,7 @@ function parent(){keyHandler=null;const u=unlocked(),m=meta();
  const wpm=(m.wpm||[]),maxW=Math.max(140,...wpm.map(x=>x.w));
  main.innerHTML=`<section class="parent"><button class="act alt" data-back>Back to the quest</button>
   <h2 style="margin-top:16px">Grown-ups: Mizyaal's progress</h2>
-  <p class="note">${synced?'Progress is saved to your Claude account, so it shows on any device where you open this app signed in.':'Progress is saved on this device. Sign in to Claude to keep it in your account.'} He unlocks the next day by finishing at least 3 of the 5 missions. Month 2 opens after day 30.</p>
+  <p class="note">${synced?'Progress is saved to your Claude account, so it shows on any device where you open this app signed in.':'Progress is saved on this device. Sign in to Claude to keep it in your account.'} He unlocks the next day by finishing all 5 missions. Month 2 opens after day 30.</p>
   <h3>Scores by day</h3>
   <div class="scroll"><table><thead><tr><th>Day</th><th>Maths</th><th>Spelling</th><th>Reading</th><th>Writing</th><th>Explore</th><th>Teaser</th><th>Grammar</th><th>Book time</th><th>Stars</th></tr></thead><tbody>${rows}</tbody></table></div>
   <p class="note">Times-table race best: ${m.best||0} in 60 seconds.</p>
