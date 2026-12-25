@@ -45,6 +45,10 @@ mark{background:#ffe066;color:inherit;border-radius:6px;padding:1px 3px}
 .key i{position:absolute;bottom:2px;font-style:normal;font-size:12px}.key.space{width:min(60%,320px)}
 .key.next{outline:4px solid #e5484d;transform:scale(1.12);opacity:1;z-index:1}
 .fL4,.fR4{background:#ffd6e0}.fL3,.fR3{background:#d0ebff}.fL2,.fR2{background:#d3f9d8}.fL1,.fR1{background:#fff3bf}.fT{background:#e5dbff}
+.ttgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:12px}.ttb{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:12px;font-size:26px;font-family:Fredoka,sans-serif;display:grid;gap:2px}.ttb small{font-size:13px;color:var(--mute);font-family:inherit}.ttb.done{border-color:#2b8a3e;background:#ebfbee}
+.ttrow{display:flex;align-items:center;gap:12px;padding:6px 10px;border-radius:12px;font-size:clamp(20px,3.4vw,28px);font-family:Fredoka,sans-serif;opacity:.25;transition:opacity .3s}.ttrow.on{opacity:1}.ttrow.cur{background:#fff3bf}.ttrow .eq{min-width:150px}
+.dots{display:flex;flex-wrap:wrap;gap:6px}.grp{display:grid;gap:2px;padding:3px;border-radius:6px;background:#eef2ff}.grp i{width:9px;height:9px;border-radius:50%;background:#4c6ef5;display:block}
+.picw{display:flex;justify-content:center}.spic{max-width:100%;height:auto;margin:4px auto}.lesson{display:grid;gap:8px;justify-items:center}.lesson ul{font-size:clamp(18px,2.6vw,22px);line-height:1.5;text-align:left;margin:0;padding-left:22px}.lesson li{margin:4px 0}
 .pill{background:#fff;color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;font-family:Fredoka,sans-serif;font-size:19px;white-space:nowrap}
 .pill b{color:#e0a100}
 .grown{background:rgba(255,255,255,.18);color:#fff;padding:0 16px;font-weight:700;font-size:15px}
@@ -259,9 +263,12 @@ const FR={'1/2':'½','1/3':'⅓','1/4':'¼','3/4':'¾','2/3':'⅔','1/5':'⅕','
 const FN={4:'quarters',5:'fifths',6:'sixths',7:'sevenths',8:'eighths',9:'ninths',10:'tenths',12:'twelfths'};
 const fr=(n,d)=>FR[n+'/'+d]||(n+'/'+d);
 const SHAPES=[['How many edges does a cube have?',12],['How many faces does a cube have?',6],['How many corners (vertices) does a cube have?',8],['How many sides does a hexagon have?',6],['How many sides does a pentagon have?',5],['How many sides does an octagon have?',8],['How many faces does a square-based pyramid have?',5],['How many edges does a square-based pyramid have?',8],['How many right angles does a rectangle have?',4],['How many faces does a cuboid have?',6],['How many faces does a triangular prism have?',5],['How many sides do 3 triangles have altogether?',9],['How many corners do 2 squares have altogether?',8],['How many sides do a square and a pentagon have altogether?',9],['How many edges does a triangular prism have?',9]];
-const tabs=list=>()=>{if(LV>=3&&Math.random()<.3){const a=R(11,12),b=pick(list.filter(x=>x<10).length?list.filter(x=>x<10):[2,3,4]);return{q:`${a} × ${b}`,a:a*b}}
- const b=pick(list),c=R(2,LV===1?10:12);
- if(LV>=2&&Math.random()<.3)return Math.random()<.5?{q:`? × ${b} = ${b*c}`,a:c}:{q:`${b*c} ÷ ${b} = ?`,a:c};
+const EASYT=[2,3,4,5,10],ttKnown=()=>{const t=(meta().tt)||{};return EASYT.concat(Object.keys(t).filter(k=>t[k]>=90).map(Number))};
+const tabs=list=>()=>{const known=ttKnown(),hard=list.filter(x=>!known.includes(x));
+ if(LV>=3&&Math.random()<.15){const a=R(11,12),b=pick([2,3,4,5]);return{q:`${a} × ${b}`,a:a*b}}
+ let b=pick(list);if(hard.length&&list.length>2&&Math.random()<(LV===1?.75:.6))b=pick(list.filter(x=>known.includes(x)).length?list.filter(x=>known.includes(x)):list);
+ const easy=known.includes(b),c=easy?R(2,LV===1?10:12):R(1,LV===1?5:LV===2?7:10);
+ if(LV>=2&&easy&&Math.random()<.3)return Math.random()<.5?{q:`? × ${b} = ${b*c}`,a:c}:{q:`${b*c} ÷ ${b} = ?`,a:c};
  return Math.random()<.5?{q:`${b} × ${c}`,a:b*c}:{q:`${c} × ${b}`,a:b*c}};
 const G={
  place(){const D=LV===1?(Math.random()<.7?3:4):LV===2?4:5,n=R(10**(D-1),10**D-1),s=String(n),t=R(0,3);
@@ -295,7 +302,7 @@ const G={
   if(t===2){const a=R(1,4);return{q:`What comes next? ${a}, ${a*2}, ${a*4}, ${a*8}, …`,a:a*16}}
   if(t===3){const o=R(1,3);return{q:`What comes next? ${o*o}, ${(o+1)**2}, ${(o+2)**2}, ${(o+3)**2}, …`,a:(o+4)**2}}
   const a=R(1,7);return{q:`What comes next? ${a}, ${a+1}, ${a+3}, ${a+6}, ${a+10}, …`,a:a+15}},
- t2510:tabs([2,5,10]),t34:tabs([3,4]),t67:tabs([6,7]),t89:tabs([8,9,11,12]),tall:tabs([2,3,4,5,6,7,8,9,10,11,12]),
+ t2510:tabs([2,5,10]),t34:tabs([3,4]),t67:tabs([6,7]),t89:tabs([8,9]),tall:tabs([2,3,4,5,6,7,8,9,10,11,12]),
  div(){if(LV===3){const b=R(2,4),c=R(11,13);return{q:`${b*c} ÷ ${b}`,a:c}}const b=R(2,LV===1?7:10),c=R(2,LV===1?8:10);return{q:`${b*c} ÷ ${b}`,a:c}},
  mul21(){if(LV===1){const a=R(10,14),b=R(2,3);return{q:`${a} × ${b}`,a:a*b}}if(LV===2){const a=R(11,21),b=R(2,4);return{q:`${a} × ${b}`,a:a*b}}const a=R(15,42),b=R(2,6);return{q:`${a} × ${b}`,a:a*b}},
  missing(){const t=R(0,3);
@@ -345,6 +352,14 @@ const G={
   if(LV>=2&&Math.random()<.2){return{q:`A rectangle has an area of ${l*w} square cm. It is ${l} cm long. How wide is it?`,a:w}}
   return Math.random()<.7?{q:`A rectangle is ${l} cm long and ${w} cm wide. What is its area in square cm?`,a:l*w}:{q:`A square has sides of ${l} cm. What is its area in square cm?`,a:l*l}}};
 /* ---------- maths hints: worked out from the question text, so old tricky questions get them too ---------- */
+const TT_TIP={2:'Times 2 is doubling. 2 × 7 is 7 + 7.',3:'Times 3: double it, then add one more. 3 × 6 is 12 + 6.',4:'Times 4: double it, then double again. 4 × 6: double 6 is 12, double 12 is 24.',5:'Times 5: answers end in 0 or 5. Or do times 10, then halve it.',
+6:'Times 6: do times 5, then add one more. 6 × 7 is 35 + 7 = 42.',7:'Times 7: do times 5, then add times 2. 7 × 6 is 30 + 12 = 42.',8:'Times 8: double, double, double! 8 × 3: 6, 12, 24.',9:'Times 9: do times 10, then take one away. 9 × 4 is 40 − 4 = 36.',
+10:'Times 10: put a zero on the end.',11:'Times 11 up to 9: write the digit twice. 11 × 4 = 44.',12:'Times 12: do times 10, then add times 2. 12 × 3 is 30 + 6 = 36.'};
+function ttTrick(a,b){if(b>a)[a,b]=[b,a];if(![6,7,8,9].includes(a)||b<3)return'';const o=b;
+ if(a===6)return`Times 6 trick: 5 × ${o} = ${5*o}, then add one more ${o}: ${5*o} + ${o} = ${6*o}.`;
+ if(a===9)return`Times 9 trick: 10 × ${o} = ${10*o}, then take away one ${o}: ${10*o} − ${o} = ${9*o}.`;
+ if(a===8)return`Times 8 trick: double ${o} is ${2*o}, double again is ${4*o}, double again is ${8*o}.`;
+ return`Times 7 trick: 5 × ${o} = ${5*o} and 2 × ${o} = ${2*o}. ${5*o} + ${2*o} = ${7*o}.`}
 function hintOf(qq){const s=qq.replace(/(\d),(\d)/g,'$1$2'),N=(s.match(/\d+(\.\d+)?/g)||[]).map(Number),has=t=>s.includes(t);let m;
  const parts=n=>{const d=String(n),out=[];for(let i=0;i<d.length;i++)if(d[i]!=='0')out.push(+d[i]*10**(d.length-1-i));return out};
  const placeName=p=>['ones','tens','hundreds','thousands','ten thousands'][p]||'place';
@@ -374,6 +389,8 @@ function hintOf(qq){const s=qq.replace(/(\d),(\d)/g,'$1$2'),N=(s.match(/\d+(\.\d
   if(a>=13){const t=a-a%10,o=a%10;return o?`Split ${a} into ${t} + ${o}. Work out ${t} × ${b} = ${t*b} and ${o} × ${b} = ${o*b}, then add them.`:`Work out ${t/10} × ${b}, then times by 10.`}
   if(a===10)return`Times 10: put a zero on the end of ${b}.`;if(a===11)return`11 × ${b} is 10 × ${b} plus one more ${b}.`;if(a===12)return`12 × ${b} is 10 × ${b} = ${10*b}, plus 2 × ${b} = ${2*b}.`;
   if(b===4)return`Times 4 means double it, then double again. Double ${a} is ${2*a}.`;
+  if(b===3)return`Times 3: double ${a} is ${2*a}. Add one more ${a}.`;if(b===2)return`Times 2 is doubling: ${a} + ${a}.`;if(b===5)return`Times 5: work out 10 × ${a} = ${10*a}, then halve it.`;
+  if([6,7,8,9].includes(a)){if(a===6)return`Times 6 trick: work out 5 × ${b} = ${5*b}, then add one more ${b}.`;if(a===9)return`Times 9 trick: work out 10 × ${b} = ${10*b}, then take away one ${b}.`;if(a===8)return`Times 8 trick: double ${b}, double again, double again.`;return`Times 7 trick: work out 5 × ${b} = ${5*b} and 2 × ${b} = ${2*b}, then add them.`}
   return`You know ${a} × ${b-1} = ${a*(b-1)}. Add one more ${a}.`}
  if(m=s.match(/^\? \+ (\d+) = (\d+)$/))return`What do you add to ${m[1]} to make ${m[2]}? Count up from ${m[1]} to ${m[2]}, or work out ${m[2]} − ${m[1]}.`;
  if(m=s.match(/^(\d+) − \? = (\d+)$/))return`What is the gap between ${m[2]} and ${m[1]}? Count up from ${m[2]} to ${m[1]}.`;
@@ -458,7 +475,7 @@ function explainOf(q){const s=q.q.replace(/(\d),(\d)/g,'$1$2'),A=q.a,F=fmt,so=` 
  if(m=s.match(/^(\d+) ÷ \? = (\d+)$/))return`${A} × ${m[2]} = ${m[1]}, so ${m[1]} ÷ ${A} = ${m[2]}.`;
  if(m=s.match(/^(\d+) × (\d+)$/)){let a=+m[1],b=+m[2];if(b>a)[a,b]=[b,a];
   if(a>=11&&a%10){const t=a-a%10,o=a%10;return`${a} = ${t} + ${o}. ${t} × ${b} = ${t*b} and ${o} × ${b} = ${o*b}. ${t*b} + ${o*b} = ${A}.`}
-  return`${b} lots of ${a}: ${Array.from({length:Math.min(b,12)},(_,i)=>a*(i+1)).join(', ')}. So ${a} × ${b} = ${A}.`}
+  const tk=ttTrick(a,b);return`${b} lots of ${a}: ${Array.from({length:Math.min(b,12)},(_,i)=>a*(i+1)).join(', ')}. So ${a} × ${b} = ${A}.`+(tk?' '+tk:'')}
  if(m=s.match(/^\? \+ (\d+) = (\d+)$/))return`${m[2]} − ${m[1]} = ${A}. Check: ${A} + ${m[1]} = ${m[2]}.`;
  if(m=s.match(/^(\d+) − \? = (\d+)$/))return`${m[1]} − ${m[2]} = ${A}. Check: ${m[1]} − ${A} = ${m[2]}.`;
  if(m=s.match(/remainder when (\d+) is divided by (\d+)/)){const n=+m[1],b=+m[2],k=Math.floor(n/b);return`${b} × ${k} = ${b*k}, and ${b} × ${k+1} = ${b*(k+1)} is too big. ${n} − ${b*k} = ${A} left over.`}
@@ -557,7 +574,7 @@ const fixNull=(g,q)=>{if(q.a!==null)return q;
 const ALL1=['place','round','add','sub','mental','words','tall','div','frac','time','money','measure','shapes','perim','area','seq'];
 const ALL2=['place','round','add','sub','mental','words','tall','mul21','missing','rem','frac','fadd','dec','time','measure','angles','perim','area','seq'];
 const DM=[['Place value',['place']],['Rounding',['round']],['Adding with carrying',['add']],['Taking away with borrowing',['sub']],['Mental maths and word problems',['mental','words']],['Review quiz',['place','round','add','sub','mental']],['Fun mix',['add','sub','money']],
-['Tables of 2, 5 and 10',['t2510']],['Tables of 3 and 4',['t34']],['Tables of 6 and 7',['t67']],['Tables of 8, 9, 11 and 12',['t89']],['Division',['div']],['Times-table test',['tall']],['Fun mix',['tall','div','add']],
+['Tables of 2, 5 and 10',['t2510']],['Tables of 3 and 4',['t34']],['Tables of 6 and 7',['t67']],['Tables of 8 and 9',['t89']],['Division',['div']],['Times-table test',['tall']],['Fun mix',['tall','div','add']],
 ['Fractions',['frac']],['Fractions of numbers',['frac']],['Time',['time']],['Money',['money']],['Measuring',['measure']],['Review quiz',['frac','time','money','measure']],['Fun mix',['tall','frac','money']],
 ['Shapes',['shapes']],['Perimeter',['perim']],['Area',['area']],['Word problems',['words']],['Patterns and multi-step problems',['words','seq']],['Review quiz',['shapes','perim','area','words']],['Fun mix',ALL1],['Final test',ALL1],['Champion round',ALL1],
 ['Place value to 100,000 and beyond',['place']],['Rounding big numbers',['round']],['Adding big numbers',['add']],['Taking away big numbers',['sub']],['Mental maths: × 10, × 100, ÷ 100',['mental']],['Review quiz',['place','round','add','sub','mental']],['Fun mix',['words','money']],
@@ -642,7 +659,8 @@ function home(){keyHandler=null;const u=unlocked();if(S.day>u)S.day=u;const d=S.
     <button class="bon teal" data-go="pop">🎈 Balloon pop<small>${(m.games||{}).pop!==undefined?'Best: '+(m.games||{}).pop:'Pop the right sums'}</small></button>
     <button class="bon green" data-go="wb">🔤 Word builder<small>${(m.games||{}).word!==undefined?'Best: '+(m.games||{}).word+' words':'Unscramble the letters'}</small></button>
     <button class="bon blue" data-go="mem">🃏 Memory match<small>${(m.games||{}).mem!==undefined?'Best: '+(m.games||{}).mem+' moves':'Find the pairs'}</small></button>
-       <button class="bon purple" data-go="kb">⌨️ Keyboard practice<small>${(()=>{const t=(m.games||{}).type||{},k=Object.values(t).filter(x=>x.acc>=90).length;return k?k+' lesson'+(k>1?'s':'')+' done':'Learn to type'})()}</small></button>
+       <button class="bon coral" data-go="tt">✖️ Times-table trainer<small>${(()=>{const t=m.tt||{},k=Object.values(t).filter(x=>x>=90).length;return k?k+' table'+(k>1?'s':'')+' mastered':'Learn the tricks'})()}</small></button>
+    <button class="bon purple" data-go="kb">⌨️ Keyboard practice<small>${(()=>{const t=(m.games||{}).type||{},k=Object.values(t).filter(x=>x.acc>=90).length;return k?k+' lesson'+(k>1?'s':'')+' done':'Learn to type'})()}</small></button>
    </div>
    ${tc?`<p class="trick">${tc} tricky question${tc>1?'s':''} from before will come back in Maths and Spelling until you get them right.</p>`:''}
   </div></section>
@@ -669,12 +687,12 @@ function result(title,col,score,total,stars,again,extra=''){keyHandler=null;
 
 function numQuiz({title,col,n,gen,timer=0,onDone}){
  let i=0,score=0,ans='',cur=null,locked=false,iv=null,streak=0,hinted=false;const end=Date.now()+timer*1000,log=[];
- shell(title,col,`<p class="tag" id="tag"></p><p class="q" id="q"></p><div class="ans" id="ans" aria-live="polite">?</div><p class="fb" id="fb"></p><div id="hintBox"></div>
+ shell(title,col,`<p class="tag" id="tag"></p><p class="q" id="q"></p><div id="pic" class="picw"></div><div class="ans" id="ans" aria-live="polite">?</div><p class="fb" id="fb"></p><div id="hintBox"></div>
   ${timer?'':'<div class="row" id="hintRow"><button class="act alt" id="hintBtn">💡 Need a hint?</button></div>'}
   <div class="pad">${[1,2,3,4,5,6,7,8,9,'del',0,'ok'].map(k=>`<button data-k="${k}" class="${k==='del'?'del':k==='ok'?'ok':''}">${k==='del'?'Delete':k==='ok'?'Check':k}</button>`).join('')}</div>`);
  const fb=(t,c)=>{const e=$('#fb');e.textContent=t;e.className='fb '+c};
  const finish=()=>{clearInterval(iv);keyHandler=null;onDone(score,timer?score:n,log)};
- const next=()=>{if(!$('#q'))return;if(!timer&&i>=n)return finish();cur=gen(streak);ans='';locked=false;hinted=false;if($('#hintBox'))$('#hintBox').innerHTML='';if($('#hintBtn'))$('#hintBtn').hidden=false;$('#q').textContent=cur.q;$('#q').className=cur.q.length>40?'q small':'q';$('#ans').textContent='?';fb('','');
+ const next=()=>{if(!$('#q'))return;if(!timer&&i>=n)return finish();cur=gen(streak);ans='';locked=false;hinted=false;if($('#pic'))$('#pic').innerHTML=shapePic(cur.q);if($('#hintBox'))$('#hintBox').innerHTML='';if($('#hintBtn'))$('#hintBtn').hidden=false;$('#q').textContent=cur.q;$('#q').className=cur.q.length>40?'q small':'q';$('#ans').textContent='?';fb('','');
   $('#tag').textContent=cur.t?'Tricky one from before':cur.boost?'Challenge question!':'';if(!timer)$('#prog').textContent=`${i+1} of ${n}`};
  const showHint=(lead)=>{const b=$('#hintBox');if(!b)return;b.innerHTML='<p class="hint" id="ht"></p>';$('#ht').textContent=lead+hintOf(cur.q);if($('#hintBtn'))$('#hintBtn').hidden=true};
  const showWhy=(given)=>{const b=$('#hintBox'),ex=explainOf(cur);
@@ -713,7 +731,50 @@ function mcq({title,col,items,intro='',onDone}){
  shell(title,col,'');show()}
 
 /* ----- maths with adaptive levels and tricky review ----- */
+/* Pictures for shape questions, drawn from the question text */
+function shapePic(q){let m;const T=(x,y,t,c='#1a1a2e',a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="17" font-weight="700" fill="${c}" font-family="Fredoka,sans-serif">${t}</text>`;
+ const svg=(w,h,b)=>`<svg class="spic" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="picture">${b}</svg>`;
+ const rect=(l,w,{grid,lab,cut,qw}={})=>{const U=Math.min(44,420/l,230/w),W=l*U,H=w*U,x0=50,y0=30;let b=`<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="3"/>`;
+  if(grid){for(let i=1;i<l;i++)b+=`<line x1="${x0+i*U}" y1="${y0}" x2="${x0+i*U}" y2="${y0+H}" stroke="#74c0fc"/>`;for(let j=1;j<w;j++)b+=`<line x1="${x0}" y1="${y0+j*U}" x2="${x0+W}" y2="${y0+j*U}" stroke="#74c0fc"/>`}
+  if(cut){const [c,d]=cut;b+=`<rect x="${x0+W-c*U}" y="${y0}" width="${c*U}" height="${d*U}" fill="#ffe3e3" stroke="#e03131" stroke-width="2" stroke-dasharray="5 4"/>`+T(x0+W-c*U/2,y0+d*U/2+6,'cut','#e03131')}
+  b+=T(x0+W/2,y0-8,l+' cm')+T(x0-8,y0+H/2+6,qw?'?':w+' cm',qw?'#e03131':'#1a1a2e','end');
+  if(lab)b+=T(x0+W/2,y0+H+22,l+' cm')+T(x0+W+8,y0+H/2+6,w+' cm','#1a1a2e','start');
+  return svg(W+130,H+60,b)};
+ if(m=q.match(/rectangle is (\d+) cm long and (\d+) cm wide\. What is its perimeter/))return rect(+m[1],+m[2],{lab:1});
+ if(m=q.match(/square has sides of (\d+) cm\. What is its perimeter/))return rect(+m[1],+m[1],{lab:1});
+ if(m=q.match(/rectangle is (\d+) cm long and (\d+) cm wide\. What is its area/))return rect(+m[1],+m[2],{grid:1});
+ if(m=q.match(/square has sides of (\d+) cm\. What is its area/))return rect(+m[1],+m[1],{grid:1});
+ if(m=q.match(/rectangle is (\d+) cm by (\d+) cm\. A (\d+) cm by (\d+) cm piece/))return rect(+m[1],+m[2],{grid:1,cut:[+m[3],+m[4]]});
+ if(m=q.match(/area of (\d+) square cm\. It is (\d+) cm long/))return rect(+m[2],+m[1]/+m[2],{qw:1});
+ if(m=q.match(/triangle has sides of (\d+) cm, (\d+) cm and (\d+) cm/))return svg(300,190,`<polygon points="40,160 260,160 120,30" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="3"/>`+T(150,184,m[1]+' cm')+T(208,90,m[2]+' cm','#1a1a2e','start')+T(70,90,m[3]+' cm','#1a1a2e','end'));
+ if(m=q.match(/Two angles of a triangle are (\d+)° and (\d+)°/))return svg(300,190,`<polygon points="40,160 260,160 120,30" fill="#fff9db" stroke="#f59f00" stroke-width="3"/>`+T(72,152,m[1]+'°')+T(222,152,m[2]+'°')+T(120,64,'?','#e03131'));
+ if(m=q.match(/right angle is split into two parts\. One part is (\d+)°/)){const a=+m[1]*Math.PI/180,x=40+150*Math.cos(a),y=170-150*Math.sin(a);
+  return svg(230,190,`<line x1="40" y1="170" x2="200" y2="170" stroke="#1a1a2e" stroke-width="3"/><line x1="40" y1="170" x2="40" y2="15" stroke="#1a1a2e" stroke-width="3"/><rect x="40" y="152" width="18" height="18" fill="none" stroke="#1a1a2e" stroke-width="2"/><line x1="40" y1="170" x2="${x}" y2="${y}" stroke="#f59f00" stroke-width="3"/>`
+   +T(40+70*Math.cos(a/2),170-70*Math.sin(a/2)+6,m[1]+'°')+T(40+70*Math.cos((a+Math.PI/2)/2),170-70*Math.sin((a+Math.PI/2)/2)+6,'?','#e03131'))}
+ if(/degrees|right angles make/.test(q)){const arc=(cx,deg,lab)=>{const r=34,e=deg*Math.PI/180,x=cx+r*Math.cos(-e),y=80+r*Math.sin(-e),big=deg>180?1:0;
+  return (deg>=360?`<circle cx="${cx}" cy="80" r="${r}" fill="#fff3bf" stroke="#f59f00" stroke-width="3"/>`:`<path d="M${cx},80 L${cx+r},80 A${r},${r} 0 ${big} 0 ${x.toFixed(1)},${y.toFixed(1)} Z" fill="#fff3bf" stroke="#f59f00" stroke-width="3"/>`)
+   +`<line x1="${cx}" y1="80" x2="${cx+50}" y2="80" stroke="#1a1a2e" stroke-width="3"/>`+(deg<360?`<line x1="${cx}" y1="80" x2="${(cx+50*Math.cos(-e)).toFixed(1)}" y2="${(80+50*Math.sin(-e)).toFixed(1)}" stroke="#1a1a2e" stroke-width="3"/>`:'')+T(cx,150,lab)};
+  return svg(390,165,arc(70,90,'quarter turn')+arc(200,180,'half turn')+arc(320,360,'full turn'))}
+ if(m=q.match(/sides does an? (hexagon|pentagon|octagon)/)){const n={pentagon:5,hexagon:6,octagon:8}[m[1]],pts=Array.from({length:n},(_,i)=>{const t=-Math.PI/2+i*2*Math.PI/n;return`${110+80*Math.cos(t)},${100+80*Math.sin(t)}`}).join(' ');
+  return svg(220,200,`<polygon points="${pts}" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="3"/>`)}
+ if(/cube|cuboid/.test(q))return svg(200,180,`<polygon points="40,60 120,60 120,140 40,140" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="3"/><polygon points="40,60 80,25 160,25 120,60" fill="#d0ebff" stroke="#1c7ed6" stroke-width="3"/><polygon points="120,60 160,25 160,105 120,140" fill="#a5d8ff" stroke="#1c7ed6" stroke-width="3"/><polyline points="40,140 80,105 160,105" fill="none" stroke="#1c7ed6" stroke-width="2" stroke-dasharray="5 4"/><line x1="80" y1="25" x2="80" y2="105" stroke="#1c7ed6" stroke-width="2" stroke-dasharray="5 4"/>`);
+ return''}
+/* A short lesson before shape quizzes */
+const SLESSON={perim:{t:'Perimeter',pic:'A rectangle is 5 cm long and 3 cm wide. What is its perimeter',say:'Perimeter is the distance all the way round the outside of a shape. Imagine an ant walking round the edge. Add up every side. For this rectangle: 5 plus 3 plus 5 plus 3 is 16 centimetres. A rectangle has two long sides and two short sides, so you can also do: 5 plus 3 is 8, double 8 is 16.',
+  pts:['Perimeter = the distance <b>all the way round</b> the edge.','Imagine an ant walking round the outside. 🐜','Add up <b>every</b> side: 5 + 3 + 5 + 3 = <b>16 cm</b>.','Rectangle shortcut: long + short, then double it. (5 + 3 = 8, double 8 = 16.)','A square has 4 equal sides: side × 4.']},
+ area:{t:'Area',pic:'A rectangle is 5 cm long and 3 cm wide. What is its area',say:'Area is how much space is inside a shape. We measure it in squares. Count the squares that cover this rectangle. There are 3 rows, and each row has 5 squares. 3 rows of 5 is 15. So area is length times width: 5 times 3 is 15 square centimetres.',
+  pts:['Area = how much <b>space inside</b> a shape.','We count the <b>squares</b> that cover it.','3 rows of 5 squares = 5 + 5 + 5 = <b>15 square cm</b>.','Shortcut: length × width (5 × 3 = 15).','Perimeter goes <b>round</b> the edge. Area <b>fills</b> the inside.']},
+ shapes:{t:'Shapes',pic:'How many edges does a cube have?',say:'A face is a flat surface. An edge is where two faces meet. A corner, or vertex, is where edges meet. A cube has 6 faces, 12 edges and 8 corners. Count the edges like this: 4 round the top, 4 round the bottom, and 4 going up the sides.',
+  pts:['<b>Face</b>: a flat side you could put a sticker on.','<b>Edge</b>: a line where two faces meet.','<b>Corner (vertex)</b>: a point where edges meet.','A cube: 6 faces, 12 edges, 8 corners.','Pentagon 5 sides, hexagon 6 sides, octagon 8 sides (like an octopus! 🐙).']},
+ angles:{t:'Angles',pic:'A right angle is split into two parts. One part is 30°',say:'An angle is the amount of turn. A right angle is a quarter turn, like the corner of a book. It is 90 degrees. A straight line is a half turn, which is 180 degrees. A full turn is 360 degrees. If a right angle is split into two parts, the two parts add up to 90.',
+  pts:['An angle is an amount of <b>turn</b>.','Right angle (corner of a book) = quarter turn = <b>90°</b>.','Straight line = half turn = <b>180°</b>. Full turn = <b>360°</b>.','Parts of a right angle add up to 90. (30 + 60 = 90.)','The 3 angles in a triangle add up to 180°.']}};
+function shapeLesson(gens,go){const ks=gens.filter(g=>SLESSON[g]);let i=0;
+ const page=()=>{const L=SLESSON[ks[i]];shell('Learn first: '+L.t,'blue',`<div class="lesson">${shapePic(L.pic)}<ul>${L.pts.map(p=>`<li>${p}</li>`).join('')}</ul></div>
+  <div class="row">${canSpeak()?'<button class="act alt" id="lsay">🔊 Read it to me</button>':''}<button class="act" id="lnext">${i<ks.length-1?'Next':'Start the quiz'}</button></div>`);
+  if($('#lsay'))$('#lsay').onclick=()=>say(L.say);$('#lnext').onclick=()=>{hush();if(++i<ks.length)page();else go()}};page()}
+
 function maths(){const d=S.day,[lab,gens]=DM[d-1],n=ld(d)===29?20:kind(d)==='review'?15:10,m=meta();
+ if(maths.seen!==d&&gens.length<=4&&gens.some(g=>SLESSON[g])){maths.seen=d;return shapeLesson(gens,maths)}
  const tricky=(m.tm||[]).slice(0,3).map(x=>Object.assign({t:1},x));let k=0;const order=shuf(gens);
  const gen=streak=>{if(tricky.length)return tricky.shift();const g=order[k++%order.length],base=lvlOf(g,d),L=Math.min(3,base+(streak>=5&&base<3?1:0));LV=L;const q=fixNull(g,G[g]());q.g=g;q.boost=L>base;return q};
  numQuiz({title:`Maths: ${lab}`,col:'blue',n,gen,onDone:(s,t,log)=>{
@@ -772,7 +833,7 @@ function wordBuild(){const d=S.day,pool=[];for(let k=Math.max(1,d-3);k<=d;k++)po
 /* Memory match: find the pairs that go together */
 function memory(){const n=6,set=new Set(),pairs=[];
  while(pairs.length<n){const t=R(0,2);let p;
-  if(t===0){const a=R(2,9),b=R(2,9);p=[`${a} × ${b}`,String(a*b)]}else if(t===1){const a=R(5,40),b=R(5,40);p=[`${a} + ${b}`,String(a+b)]}else{const b=R(2,9),c=R(2,9);p=[`${b*c} ÷ ${b}`,String(c)]}
+  if(t===0){const a=pick(ttKnown()),b=R(2,10);p=[`${a} × ${b}`,String(a*b)]}else if(t===1){const a=R(5,40),b=R(5,40);p=[`${a} + ${b}`,String(a+b)]}else{const b=pick([2,3,4,5,10]),c=R(2,10);p=[`${b*c} ÷ ${b}`,String(c)]}
   if(!set.has(p[1])&&!set.has(p[0])){set.add(p[1]);set.add(p[0]);pairs.push(p)}}
  const cards=shuf(pairs.flatMap((p,k)=>[{t:p[0],k},{t:p[1],k}]));let open=[],moves=0,found=0,busy=false;
  shell('Memory match','purple',`<p class="q small">Find each sum and its answer!</p><div class="mem">${cards.map((c,j)=>`<button class="card" data-j="${j}"><span>${esc(c.t)}</span></button>`).join('')}</div><p class="fb" id="fb"></p>`,'Moves: 0');
@@ -822,7 +883,34 @@ function typeLesson(L){const les=TLESSONS[L];let items=les.items();if(!items.len
  kin.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});
  $('#tline').onclick=()=>kin.focus();draw();setTimeout(()=>kin.focus(),100)}
 
-function race(){numQuiz({title:'Times-table race',col:'coral',n:0,timer:60,gen:()=>{LV=1;return G.tall()},onDone:s=>{const m=meta(),nb=s>(m.best||0);if(nb){m.best=s;save('meta')}updatePill();
+/* Times-table trainer: learn a table with dots, tricks and speech, then practise */
+function ttHome(){const t=meta().tt||{};
+ shell('Times-table trainer','coral',`<p class="q small">Pick a table. Learn it with the trick, then practise. Get 9 out of 10 to master it! ⭐</p>
+  <p class="note">Start with 2, 3, 4, 5 and 10. Then try 6, 9 and 8, and 7 last.</p>
+  <div class="ttgrid">${[2,3,4,5,10,6,9,8,7,11,12].map(n=>`<button class="ttb ${t[n]>=90?'done':''}" data-t="${n}">× ${n}<small>${t[n]>=90?'⭐ Mastered':t[n]!==undefined?'Best '+Math.round(t[n]/10)+'/10':'Not tried'}</small></button>`).join('')}</div>`);
+ document.querySelectorAll('.ttb').forEach(b=>b.onclick=()=>ttLearn(+b.dataset.t))}
+const NUMW=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
+function ttLearn(n){let k=0,iv=null;
+ const dots=c=>`<div class="dots">${Array.from({length:c},()=>`<div class="grp" style="grid-template-columns:repeat(${Math.min(n,6)},9px)">${'<i></i>'.repeat(n)}</div>`).join('')}</div>`;
+ shell('Learn the '+n+' times table','coral',`<p class="hint">💡 ${esc(TT_TIP[n])}</p>
+  <div id="rows">${Array.from({length:10},(_,i)=>`<div class="ttrow" id="tr${i+1}"><span class="eq">${i+1} × ${n} = ${(i+1)*n}</span>${n<=6?dots(i+1):''}</div>`).join('')}</div>
+  <div class="row"><button class="act alt" id="play">🔊 Read it to me</button><button class="act" id="prac">Practise ×${n}</button></div>`);
+ const show=i=>{for(let j=1;j<=10;j++){const r=$('#tr'+j);if(!r)return;r.classList.toggle('on',j<=i);r.classList.toggle('cur',j===i)}};
+ const step=()=>{if(!$('#rows')){clearInterval(iv);return}k++;show(k);say(`${NUMW[k]} ${NUMW[n]+(k===1?'':n===6?'es':'s')} ${k===1?'is':'are'} ${k*n}`);if(k>=10){clearInterval(iv);iv=null;setTimeout(()=>show(10),1500)}};
+ $('#play').onclick=()=>{hush();clearInterval(iv);k=0;step();iv=setInterval(step,2600)};
+ $('#prac').onclick=()=>{clearInterval(iv);hush();ttPractise(n)};
+ show(10);document.querySelectorAll('.ttrow').forEach(r=>r.classList.add('on'))}
+function ttPractise(n){const order=shuf([1,2,3,4,5,6,7,8,9,10]);let i=0;const old=LV;
+ numQuiz({title:'Practise the '+n+' times table',n:10,col:'coral',gen:()=>{const c=order[i++%10];const r=Math.random();return r<.5?{q:`${c} × ${n}`,a:c*n}:r<.8?{q:`${n} × ${c}`,a:c*n}:{q:`? × ${n} = ${c*n}`,a:c}},
+  onDone:(sc,tot,log)=>{const pct=Math.round(100*log.filter(x=>x.ok&&!x.h).length/10),m=meta(),t=m.tt||(m.tt={}),was=t[n]>=90;if(t[n]===undefined||pct>t[n]){t[n]=pct;save('meta')}
+   const miss=log.filter(x=>!x.ok).map(x=>esc(x.q.q.replace('?',x.q.a)+(x.q.q.includes('?')?'':' = '+x.q.a)));
+   keyHandler=null;shell('Practise the '+n+' times table','coral',`<div class="res"><div class="stars">${pct>=90?'⭐':'💪'}</div><h3>${Math.round(pct/10)} out of 10</h3>
+    <p class="lvl">${pct>=90?(was?'Still a master!':'You mastered the '+n+' times table!'):'Get 9 out of 10 to master it. Look at the trick again, then have another go.'}</p>
+    ${miss.length?`<p>Practise these: ${miss.join(', ')}</p>`:''}<p class="hint">💡 ${esc(TT_TIP[n])}</p>
+    <div class="row"><button class="act alt" id="tl">Learn again</button><button class="act" id="ta">Try again</button><button class="act alt" id="th">All tables</button></div></div>`);
+   $('#tl').onclick=()=>ttLearn(n);$('#ta').onclick=()=>ttPractise(n);$('#th').onclick=ttHome;LV=old}})}
+
+function race(){numQuiz({title:'Times-table race',col:'coral',n:0,timer:60,gen:()=>{LV=1;const b=pick(ttKnown()),c=R(2,10);return Math.random()<.5?{q:`${b} × ${c}`,a:b*c}:{q:`${c} × ${b}`,a:b*c}},onDone:s=>{const m=meta(),nb=s>(m.best||0);if(nb){m.best=s;save('meta')}updatePill();
  keyHandler=null;shell('Times-table race','coral',`<div class="res"><h3>${nb?'New best score!':'Time\'s up!'}</h3><p class="big" style="font-size:80px">${s}</p><p style="font-size:20px">correct answers in 60 seconds. Best: ${m.best||s}</p><div class="row"><button class="act" id="again">Race again</button><button class="act alt" data-back>Back to today</button></div></div>`);$('#again').onclick=race}})}
 
 /* ----- spelling with tricky words ----- */
@@ -952,7 +1040,7 @@ function parent(){keyHandler=null;const u=unlocked(),m=meta();
   return `<tr><td>Day ${n}</td><td>${f(x.m)}</td><td>${f(x.sp)}</td><td>${f(x.r)}</td><td>${x.w?esc(x.w.words)+' words':'–'}</td><td>${f(x.g)}</td><td>${x.bt&&x.bt.ok?'Solved':'–'}</td><td>${f(x.gr)}</td><td>${x.r&&x.r.min?esc(x.r.min)+' min':'–'}</td><td>${dayStars(n)+bonusStars(n)}</td></tr>`}).join('');
  const writings=Array.from({length:u},(_,i)=>i+1).filter(n=>(store['d'+n]||{}).w).reverse().map(n=>{const w=store['d'+n].w,b=(store['d'+n].r||{}).book;
   return `<h3>Day ${n}${b?' · Reading: '+esc(b):''}</h3><p class="note">${esc(C.PROMPTS[n-1])}</p><div class="wtext">${esc(w.text)}</div>${w.fb?`<p class="note"><b>Claude's feedback:</b></p><div class="wtext" style="background:#efe8ff;color:#2a1660">${esc(w.fb)}</div>`:''}`}).join('');
- const lvNames={place:'Place value',round:'Rounding',add:'Adding',sub:'Taking away',mental:'Mental maths',words:'Word problems',seq:'Patterns',t2510:'Tables 2, 5, 10',t34:'Tables 3, 4',t67:'Tables 6, 7',t89:'Tables 8, 9, 11, 12',tall:'All tables',div:'Division',mul21:'Multiplying',missing:'Missing numbers',rem:'Remainders',frac:'Fractions',fadd:'Adding fractions',dec:'Decimals',time:'Time',money:'Money',measure:'Measuring',shapes:'Shapes',angles:'Angles',perim:'Perimeter',area:'Area'};
+ const lvNames={place:'Place value',round:'Rounding',add:'Adding',sub:'Taking away',mental:'Mental maths',words:'Word problems',seq:'Patterns',t2510:'Tables 2, 5, 10',t34:'Tables 3, 4',t67:'Tables 6, 7',t89:'Tables 8, 9',tall:'All tables',div:'Division',mul21:'Multiplying',missing:'Missing numbers',rem:'Remainders',frac:'Fractions',fadd:'Adding fractions',dec:'Decimals',time:'Time',money:'Money',measure:'Measuring',shapes:'Shapes',angles:'Angles',perim:'Perimeter',area:'Area'};
  const lv=Object.entries(m.lv||{});
  const wpm=(m.wpm||[]),maxW=Math.max(140,...wpm.map(x=>x.w));
  main.innerHTML=`<section class="parent"><button class="act alt" data-back>Back to the quest</button>
@@ -978,7 +1066,7 @@ function parent(){keyHandler=null;const u=unlocked(),m=meta();
   </section>`;window.scrollTo(0,0);
  $('#cwSave').onclick=()=>{const list=[...new Set($('#cw').value.split(/[,\n]+/).map(s=>s.trim().toLowerCase()).filter(s=>/^[a-z' -]{1,30}$/.test(s)))].slice(0,200);m.cw=list;save('meta');$('#cwMsg').textContent=list.length?` Saved ${list.length} words.`:' Cleared. The app\'s words are back.'}}
 
-const VIEWS={home,m:maths,sp:spelling,r:reading,w:writing,g:explore,race,bt:brain,gr:grammar,parent,pop:balloons,wb:wordBuild,mem:memory,kb:typing};
+const VIEWS={home,m:maths,sp:spelling,r:reading,w:writing,g:explore,race,bt:brain,gr:grammar,parent,pop:balloons,wb:wordBuild,mem:memory,kb:typing,tt:ttHome};
 function goHome(){hush();keyHandler=null;S.view='home';render()}
 function render(){updatePill();(VIEWS[S.view]||home)()}
 main.addEventListener('click',e=>{const t=e.target.closest('[data-day],[data-go],[data-back],[data-month],[data-buddy]');if(!t||t.disabled)return;
