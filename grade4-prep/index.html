@@ -820,22 +820,23 @@ function readStep(st,kind,after,img){const title=fill(st[0]),text=fill(st[1]);co
  const html=sents.map((s,i)=>`<span class="s" data-s="${i}">${wordsHTML(s)}</span>`).join(" ");
  const canDic=!!dic;
  shell(`<h2>${esc(title)}</h2>${img?`<img class="photo" onerror="this.remove()" src="${img}" alt="${esc(title)}">`:""}${teacher(kind==="story"?"First, listen and follow the yellow line. Then it is your turn to read.":"Let's find out something new. Listen and follow along.")}<div class="passage" id="pg">${html}</div>
- <div class="row" style="justify-content:center"><button class="go" id="b-listen">${SPK} Read it to me</button><button id="b-slow">Read it slowly</button>${kind==="story"?`<button id="b-turn" class="${S.set.full!==false?"go":""}">My turn to read</button>`:""}</div>
+ <div class="row" style="justify-content:center"><button class="go" id="b-listen">${SPK} Read it to me</button><button id="b-slow">Read it slowly</button><button id="b-stopr">■ Stop</button>${kind==="story"?`<button id="b-turn" class="${S.set.full!==false?"go":""}">My turn to read</button>`:""}</div>
  <p class="feedback" id="fb"></p><p class="muted small">Click any word to sound it out.</p><div id="turn"></div><button class="go big" id="nx" style="margin-top:12px">Next</button>`);
  const hl=i=>document.querySelectorAll("#pg .s").forEach((e,j)=>e.classList.toggle("on",j===i));
  const read=rate=>readAlong($("#pg"),sents,{rate,onLine:hl,onEnd:()=>{hl(-1);if(kind!=="story"||S.set.full===false)reveal();else{const h=$("#nxh");if(h)h.textContent="Now it is your turn. Press \"My turn to read\". Next appears when you finish."}}});
- $("#b-listen").onclick=()=>read();$("#b-slow").onclick=()=>read(Math.max(.7,S.set.rate-.15));
+ $("#b-listen").onclick=()=>read();$("#b-stopr").onclick=()=>{const f=afterStop;afterStop=null;stopSpeak();hlClear();hl(-1);if(f)f()};$("#b-slow").onclick=()=>read(Math.max(.7,S.set.rate-.15));
  $("#nx").onclick=()=>{stopSpeak();after()};let shown=!strict();const nxb=$("#nx");const reveal=()=>{if(shown)return;shown=true;nxb.style.display="";const h=$("#nxh");if(h)h.remove()};readDone=reveal;
  const mustRead=kind==="story"&&S.set.full!==false;if(mustRead)shown=false;
  if(!shown){nxb.style.display="none";nxb.insertAdjacentHTML("beforebegin",`<p class="muted" id="nxh">${mustRead?"Listen to the story, then press \"My turn to read\". Next appears when you finish reading.":kind==="story"?"Listen to the whole story, or read it aloud, then Next will appear.":"Listen to the whole page, then Next will appear."}</p>`);if(!mustRead)setTimeout(reveal,Math.max(20000,text.split(/\s+/).length*600/S.set.rate))}
  const tb=$("#b-turn");if(tb)tb.onclick=()=>lineTurn(sents);
  setTimeout(()=>{if(S.set.auto)read()},300)}
 function norm(s){return s.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' ]/g," ").split(/\s+/).filter(Boolean)}
+let afterStop=null;
 function lineTurn(sents){stopSpeak();hlClear();const box=$("#turn"),sp=[...document.querySelectorAll("#pg .s")];let i=0,hitT=0,totT=0,again=0;
  const cur=()=>sp.forEach((e,j)=>e.classList.toggle("cur",j===i));
  const fin=()=>{sp.forEach(e=>e.classList.remove("cur"));const pct=totT?Math.round(hitT/totT*100):95;S.reads.push({d:L?L.day:0,p:pct,ts:Date.now(),g:dic?0:1});if(S.reads.length>200)S.reads.shift();save();if(pct>=70&&L)addStar();
   const msg=pct>=90?"Wow! You read the whole story!":pct>=70?"Great reading! Click the wavy words to sound them out.":"Well done for reading every line. Click the wavy words to practise them.";box.innerHTML=`<div class="card" style="margin-top:10px"><h3>${esc(msg)}</h3>${dic?`<div class="bar"><i style="width:${pct}%"></i></div><p class="small muted">About ${pct}% of words heard. Coral sometimes mishears.</p>`:""}<button id="b-again">Read it again</button></div>`;chime(true);speak(msg);readDone&&readDone();$("#b-again").onclick=()=>lineTurn(sents)};
- const model=after=>{if(!sp[i]||!sp[i].isConnected)return;readAlong(sp[i],sents[i],{groups:[[...sp[i].querySelectorAll(".w")]],onEnd:after})};
+ const model=after=>{if(!sp[i]||!sp[i].isConnected)return;afterStop=after;readAlong(sp[i],sents[i],{groups:[[...sp[i].querySelectorAll(".w")]],onEnd:()=>{afterStop=null;after()}})};
  const nextLine=()=>{again=0;i++;if(i>=sents.length)fin();else ask1()};
  const ask1=()=>{if(!sp[i]||!sp[i].isConnected)return;cur();sp[i].scrollIntoView({block:"center",behavior:"smooth"});const ws=[...sp[i].querySelectorAll(".w")];ws.forEach(w=>w.classList.remove("hit","miss"));
   if(dic){box.innerHTML=`<div class="card" style="margin-top:10px"><p style="font-size:22px"><b>Line ${i+1} of ${sents.length}:</b> read the yellow line out loud. Press Done when you finish.</p><button class="go big" id="b-done">Done</button> <button id="b-help">Help me with this line</button><p class="muted" id="live"></p></div>`;
