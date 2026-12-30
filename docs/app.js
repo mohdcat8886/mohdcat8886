@@ -65,7 +65,7 @@ const base64 = b => new Promise((ok, no) => {
 
 // ---------- Gemini ----------
 class ApiError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
-async function call(path, signal, body) {
+async function call(path, signal, body, read = res => res.json().catch(() => ({}))) {
   let res;
   try {
     res = await fetch(API + path, { signal, method: body ? 'POST' : 'GET',
@@ -75,8 +75,8 @@ async function call(path, signal, body) {
     if (e.name === 'AbortError') throw e;
     throw new ApiError("Couldn't reach Google. Check your internet connection and try again.", 0);
   }
+  if (res.ok) return read(res);
   const data = await res.json().catch(() => ({}));
-  if (res.ok) return data;
   const why = data.error?.message || '';
   if (res.status === 401 || res.status === 403 || /api key/i.test(why))
     throw new ApiError(`Google didn't accept the key. Check it and save it again. (${why || res.status})`, 401);
@@ -84,31 +84,62 @@ async function call(path, signal, body) {
   throw new ApiError(`Google returned an error (${res.status}). ${why}`, res.status);
 }
 // Names change over time, so ask which models exist and take the newest standard Flash ones.
-async function pickModels(signal) {
+// The answer is kept for a day so each translation doesn't have to ask again.
+async function pickModels(signal, fresh) {
+  const kept = store.get('models', null);
+  if (!fresh && kept?.list?.length && Date.now() - kept.at < 864e5) return kept.list;
   const { models = [] } = await call('models?pageSize=1000', signal);
   const ok = models.filter(m => m.supportedGenerationMethods?.includes('generateContent')).map(m => m.name.replace('models/', ''));
   const ver = n => parseFloat(n.split('-')[1]) || 0;
   const list = ok.filter(n => /^gemini-[\d.]+-flash$/.test(n)).sort((a, b) => ver(b) - ver(a));
   if (ok.includes('gemini-flash-latest')) list.push('gemini-flash-latest');
   if (!list.length) throw new ApiError("This key has no Gemini Flash model available.", 404);
+  store.set('models', { at: Date.now(), list: list.slice(0, 3) });
   return list.slice(0, 3);
 }
 const wait = (ms, signal) => new Promise((ok, no) => {
   const t = setTimeout(ok, ms);
   signal.addEventListener('abort', () => { clearTimeout(t); no(new DOMException('', 'AbortError')); }, { once: true });
 });
-async function translate(piece, models, signal) {
+// Read the answer as it is written. onText gets the whole text so far.
+async function readStream(res, onText) {
+  const reader = res.body.getReader(), dec = new TextDecoder();
+  let rest = '', text = '', finish = '', blocked = '';
+  const line = l => {
+    if (!l.startsWith('data:')) return;
+    const d = JSON.parse(l.slice(5));
+    if (d.error) throw new ApiError(`Google returned an error. ${d.error.message || ''}`, d.error.code || 500);
+    const c = d.candidates?.[0];
+    text += (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+    finish = c?.finishReason || finish; blocked = d.promptFeedback?.blockReason || blocked;
+    if (text.trim()) onText(text.trim());
+  };
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      rest += dec.decode(value, { stream: !done });
+      const lines = rest.split(/\r?\n/); rest = done ? '' : lines.pop();
+      lines.forEach(line);
+      if (done) break;
+    }
+  } catch (e) {
+    if (e.name === 'AbortError' || e instanceof ApiError) throw e;
+    throw new ApiError('The connection to Google dropped. Try again.', 503);
+  }
+  text = text.trim();
+  if (blocked || (finish && !text)) throw new ApiError(`Google returned no translation (${blocked || finish}).`, 422);
+  if (!finish) throw new ApiError('Google stopped before finishing. Try again.', 503);
+  return finish === 'STOP' ? text : text + '\n[translation cut off here]';
+}
+async function translate(piece, models, signal, onText) {
   const body = { contents: [{ role: 'user', parts: [{ text: PROMPT },
     { inlineData: { mimeType: piece.type.split(';')[0] || 'audio/mp4', data: await base64(piece) } }] }],
     generationConfig: { temperature: 0 } };
   let last;
   for (const [i, m] of models.entries()) {
     try {
-      const out = await call(`models/${m}:generateContent`, signal, body);
-      const c = out.candidates?.[0];
-      const text = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
-      if (!text) throw new ApiError(`Google returned no translation (${out.promptFeedback?.blockReason || c?.finishReason || 'empty answer'}).`, 422);
-      return c.finishReason === 'MAX_TOKENS' ? text + '\n[translation cut off here]' : text;
+      onText('');
+      return await call(`models/${m}:streamGenerateContent?alt=sse`, signal, body, res => readStream(res, onText));
     } catch (e) {
       last = e;
       // Another model can help when one is missing, busy or over its limit.
@@ -117,6 +148,13 @@ async function translate(piece, models, signal) {
     }
   }
   throw last;
+}
+// Compressed formats worth sending as they are, by file ending or type.
+function original(b, name) {
+  const t = /^audio\/(x-)?(m4a|mp4)|\.m4a$/i, all = [[t, 'audio/mp4'], [/^audio\/(mpeg|mp3)|\.mp3$/i, 'audio/mp3'],
+    [/^audio\/ogg|\.(ogg|opus)$/i, 'audio/ogg'], [/^audio\/(x-)?aac|\.aac$/i, 'audio/aac']];
+  const type = (all.find(([re]) => re.test(b.type)) || all.find(([re]) => re.test(name)))?.[1];
+  return type && !/^video/.test(b.type) && !store.get('refused', []).includes(type) ? b.slice(0, b.size, type) : null;
 }
 
 // ---------- page ----------
@@ -143,31 +181,56 @@ function step(msg, done) { $('status').textContent = msg; $('bar').value = done;
 
 async function run() {
   if (!key) { show('setup', true); $('key').focus(); $('setup').scrollIntoView({ block: 'center' }); return; }
-  job = new AbortController(); const { signal } = job, name = label, done = [];
+  job = new AbortController(); const { signal } = job, name = label, texts = [], ready = [];
   fail(''); show('result', false); refresh();
-  const put = () => { $('text').textContent = done.join('\n\n'); show('result', true); };
+  // Show finished parts in order, plus what has arrived of the next one.
+  const put = () => {
+    let n = 0; while (ready[n]) n++;
+    const t = texts.slice(0, n + 1).filter(Boolean).join('\n\n');
+    $('text').textContent = t; show('result', !!t);
+  };
   try {
     step('Preparing the audio', 0.05);
-    let parts;
+    let parts, spare = null;
     try { parts = split(await decode(blob)).map(wav); }
     catch {
       // This browser can't decode the format; Google may still be able to.
       if (blob.size > 14e6) throw new ApiError("This browser can't open that audio format. Convert it to MP3 or M4A and try again.", 0);
       parts = [blob];
     }
+    const same = parts.length === 1 && parts[0] !== blob && original(blob, name);
+    if (same && same.size < parts[0].size) { spare = parts[0]; parts = [same]; }
     signal.throwIfAborted();
-    const models = await pickModels(signal);
-    for (const [i, p] of parts.entries()) {
-      step(parts.length > 1 ? `Translating part ${i + 1} of ${parts.length}` : 'Translating', (i + 0.3) / parts.length);
-      done.push(await translate(p, models, signal)); put();
-    }
-    past = [{ name, when: new Date().toLocaleString(), text: done.join('\n\n') }, ...past].slice(0, 30);
+    let models = await pickModels(signal);
+    const total = parts.length; let next = 0, count = 0;
+    const progress = () => step(total > 1 ? `Translating: ${count} of ${total} parts done` : 'Translating', (count + 0.3) / total);
+    const one = async i => {
+      const go = p => translate(p, models, signal, t => { texts[i] = t; put(); });
+      try { return await go(parts[i]); }
+      catch (e) {
+        if (e.status === 404) { models = await pickModels(signal, true); return go(parts[i]); }
+        if (e.status !== 400 || !spare) throw e;
+        store.set('refused', [...store.get('refused', []), parts[i].type]);   // use WAV from now on
+        return go(spare);
+      }
+    };
+    const worker = async () => {
+      while (next < total) {
+        const i = next++;
+        texts[i] = await one(i); ready[i] = true; count++; put(); if (count < total) progress();
+      }
+    };
+    progress();
+    await Promise.all([worker(), worker()]);   // two at once: quicker, without using up a free key's limit
+    past = [{ name, when: new Date().toLocaleString(), text: texts.join('\n\n') }, ...past].slice(0, 30);
     store.set('past', past);
   } catch (e) {
+    job.abort();   // stop the other part too
+    const some = !$('result').hidden;
     if (e.name !== 'AbortError') {
-      fail((e instanceof ApiError ? e.message : `Something went wrong: ${e.message}`) + (done.length ? ' The text below is only the first part.' : ''));
+      fail((e instanceof ApiError ? e.message : `Something went wrong: ${e.message}`) + (some ? ' The text below is incomplete.' : ''));
       if (e.status === 401) show('setup', true);
-    } else if (done.length) fail('Cancelled. The text below is only the first part.');
+    } else if (some) fail('Cancelled. The text below is incomplete.');
   } finally { job = null; refresh(); }
 }
 
@@ -196,7 +259,7 @@ for (const t of ['dragover', 'dragleave', 'drop']) $('drop').addEventListener(t,
 });
 $('go').onclick = run; $('rec').onclick = record; $('stop').onclick = () => job?.abort();
 $('save').onclick = () => {
-  key = $('key').value.trim(); store.set('key', key); $('key').value = '';
+  key = $('key').value.trim(); store.set('key', key); store.set('models', null); $('key').value = '';
   show('setup', !key); fail(''); refresh(); if (key && blob && !job) run();
 };
 $('change').onclick = () => { key = ''; store.set('key', ''); show('setup', true); refresh(); $('key').focus(); };
@@ -214,7 +277,7 @@ function useLink() {
   history.replaceState(null, '', location.pathname);   // keep the key out of the address bar
   if (!/^[\w.-]{20,200}$/.test(k)) { fail('That setup link is incomplete. Ask for it to be sent again.'); return; }
   if (key && key !== k && !confirm('Replace the key saved in this browser with the one from this link?')) return;
-  key = k; store.set('key', key);
+  key = k; store.set('key', key); store.set('models', null);
   $('note').textContent = 'The app is set up. Choose an audio file to begin.'; show('note', true);
   show('setup', false); refresh();
 }
