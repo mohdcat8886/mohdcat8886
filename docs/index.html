@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://generativelanguage.googleapis.com; media-src blob:; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Arabic audio to English</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffc83d'/%3E%3Cpath d='M8 13v6M13 8v16M18 11v10M23 14v4' stroke='%23231a4d' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--top:light-dark(#ffc83d,#2b2060);--topink:light-dark(#231a4d,#fff);--bg:light-dark(#fff,#15102e);--ink:light-dark(#231a4d,#f3f0ff);--soft:light-dark(#5b5479,#b9b1dc);--line:light-dark(#d9d4e8,#443a78);--btn:light-dark(#231a4d,#ffc83d);--btnink:light-dark(#fff,#231a4d);--bad:light-dark(#b3152b,#ff9aa8)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header,main{padding:28px max(16px,calc(50vw - 360px))}
+header{background:var(--top);color:var(--topink)}
+h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:0 0 20px;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 10px}
+p{margin:0 0 12px}
+.drop{display:block;border:2px dashed currentColor;border-radius:18px;padding:28px 18px;text-align:center;cursor:pointer}
+.drop.over{background:#fff3}
+.drop b{display:block;font-size:20px;overflow-wrap:anywhere}
+.drop:focus-within,button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #4f7cff;outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button{font:600 17px/1 inherit;font-family:inherit;min-height:48px;padding:0 20px;border-radius:12px;border:2px solid currentColor;background:none;color:inherit;cursor:pointer}
+button.main{background:var(--btn);color:var(--btnink);border-color:var(--btn);flex:1 1 200px}
+button:disabled{opacity:.45;cursor:default}
+audio{width:100%;margin-top:14px}
+input[type=password]{width:100%;font-size:16px;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+section{padding:22px 0;border-bottom:1px solid var(--line)}
+#text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:19px}
+#error{color:var(--bad);font-weight:600}
+small,.soft{color:var(--soft);font-size:15px}
+progress{width:100%;height:10px;accent-color:#4f7cff}
+details{padding:12px 0;border-bottom:1px solid var(--line)}
+summary{cursor:pointer;min-height:32px;overflow-wrap:anywhere}
+details p{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}
+a{color:inherit}
+ol{padding-left:22px;margin:0 0 14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Arabic audio to English text</h1>
+  <label class="drop" id="drop"><input class="sr" id="file" type="file" accept="audio/*,video/mp4,.m4a,.mp3,.wav,.ogg,.opus,.aac,.amr">
+    <b id="name">Choose an audio file</b><span id="info">Voice notes, M4A, MP3, WAV, OGG</span></label>
+  <audio id="player" controls hidden></audio>
+  <div class="row">
+    <button id="rec" type="button">Record</button>
+    <button id="go" type="button" class="main" disabled>Translate to English</button>
+  </div>
+</header>
+<main>
+  <section id="setup" hidden>
+    <h2>One-time setup: add your Gemini key</h2>
+    <ol>
+      <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and sign in with Google.</li>
+      <li>Create an API key and copy it.</li>
+      <li>Paste it here.</li>
+    </ol>
+    <label for="key">Gemini API key</label>
+    <input id="key" type="password" autocomplete="off" spellcheck="false">
+    <div class="row"><button id="save" type="button" class="main">Save key</button></div>
+    <p class="soft" style="margin-top:12px">The key is saved only in this browser and sent only to Google. Don't save it on a shared device.</p>
+  </section>
+  <section id="work" hidden aria-live="polite"><p id="status"></p><progress id="bar" max="1" value="0"></progress><div class="row"><button id="stop" type="button">Cancel</button></div></section>
+  <p id="error" role="alert" hidden style="margin-top:20px"></p>
+  <section id="result" hidden>
+    <h2>English</h2>
+    <p id="text"></p>
+    <div class="row"><button id="copy" type="button">Copy</button><button id="dl" type="button">Save as text file</button></div>
+  </section>
+  <section id="past" hidden><h2>Earlier translations</h2><div id="list"></div><div class="row"><button id="clear" type="button">Delete all</button></div></section>
+  <p class="soft" style="margin-top:20px">Your recording is sent to Google Gemini to be translated. Google may use content sent with a free key to improve its products, so avoid private recordings. Machine translation can be wrong; check anything important.</p>
+  <button id="change" type="button" hidden>Change or remove key</button>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
