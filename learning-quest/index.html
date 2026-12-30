@@ -43,7 +43,7 @@ mark{background:#ffe066;color:inherit;border-radius:6px;padding:1px 3px}
 .kbd{margin:16px auto 0;max-width:640px;display:grid;gap:6px;user-select:none}.krow{display:flex;gap:6px;justify-content:center}
 .key{flex:0 0 auto;width:clamp(26px,7.5vw,52px);height:clamp(34px,7.5vw,52px);border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:Fredoka,sans-serif;font-size:clamp(15px,2.6vw,22px);position:relative;color:#1a1a2e;opacity:.85}
 .key i{position:absolute;bottom:2px;font-style:normal;font-size:12px}.key.space{width:min(60%,320px)}
-.key.next{outline:4px solid #e5484d;transform:scale(1.12);opacity:1;z-index:1}
+.key{cursor:pointer}.key:active{transform:scale(.92)}.key.next{outline:4px solid #e5484d;transform:scale(1.12);opacity:1;z-index:1}
 .fL4,.fR4{background:#ffd6e0}.fL3,.fR3{background:#d0ebff}.fL2,.fR2{background:#d3f9d8}.fL1,.fR1{background:#fff3bf}.fT{background:#e5dbff}
 .ttgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:12px}.ttb{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:12px;font-size:26px;font-family:Fredoka,sans-serif;display:grid;gap:2px}.ttb small{font-size:13px;color:var(--mute);font-family:inherit}.ttb.done{border-color:#2b8a3e;background:#ebfbee}
 .ttrow{display:flex;align-items:center;gap:12px;padding:6px 10px;border-radius:12px;font-size:clamp(20px,3.4vw,28px);font-family:Fredoka,sans-serif;opacity:.25;transition:opacity .3s}.ttrow.on{opacity:1}.ttrow.cur{background:#fff3bf}.ttrow .eq{min-width:150px}
@@ -863,7 +863,7 @@ function typing(){const tb=(meta().games||{}).type||{},open=Math.min(TLESSONS.le
 function typeLesson(L){const les=TLESSONS[L];let items=les.items();if(!items.length)items=TLESSONS[5].items();
  let i=0,pos=0,typed=0,errs=0,t0=0,missKeys={};
  shell('Keyboard: '+les.n,'blue',`<p class="tag">${esc(les.why)}</p><div class="tline" id="tline"></div><p class="fb" id="tfinger"></p>
-  <input id="kin" class="kin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type here" placeholder="Tap here, then type">
+  <input id="kin" class="kin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type here" placeholder="Tap here to type" enterkeyhint="next" inputmode="text">
   <div class="kbd" id="kbd">${KROWS.map((r,ri)=>`<div class="krow" style="padding-left:${ri*18}px">${[...r].map(c=>`<span class="key f${FINGER[c]}" data-c="${c}">${c==='f'||c==='j'?c+'<i>_</i>':c}</span>`).join('')}</div>`).join('')}<div class="krow"><span class="key space fT" data-c=" ">space</span></div></div>`,`1 of ${items.length}`);
  const draw=()=>{const s=items[i];$('#tline').innerHTML=[...s].map((c,k)=>`<span class="${k<pos?'tdone':k===pos?'tcur':''}">${c===' '?'&nbsp;':esc(c)}</span>`).join('');
   const nc=s[pos],lc=(nc||'').toLowerCase();document.querySelectorAll('.key').forEach(k=>k.classList.toggle('next',k.dataset.c===lc));
@@ -876,11 +876,17 @@ function typeLesson(L){const les=TLESSONS[L];let items=les.items();if(!items.len
    ${worst.length?`<p>Keys to practise: ${worst.join(', ')}</p>`:''}
    <div class="row"><button class="act" id="tl">All lessons</button><button class="act alt" id="ta">Try again</button></div></div>`);
   $('#tl').onclick=typing;$('#ta').onclick=()=>typeLesson(L)};
- const press=ch=>{const s=items[i];if(!s)return;if(!t0)t0=Date.now();if(!les.caps&&ch.length===1)ch=ch.toLowerCase();
+ const press=ch=>{const s=items[i];if(!s||!$('#tline'))return;ch=({'’':"'",'‘':"'",'“':'"','”':'"','\u00a0':' '})[ch]||ch;if(ch==='\n'||ch==='\r')return;if(!t0)t0=Date.now();if(!les.caps&&ch.length===1)ch=ch.toLowerCase();
   if(ch===s[pos]){pos++;typed++;if(pos>=s.length){i++;pos=0;if(i>=items.length)return done()}draw()}
   else{errs++;missKeys[s[pos]]=(missKeys[s[pos]]||0)+1;const f=$('#tfinger');f.textContent=`Oops! Find "${s[pos]===' '?'space':s[pos]}".`;f.className='fb bad'}};
- const kin=$('#kin');kin.addEventListener('input',()=>{const v=kin.value;kin.value='';for(const ch of v)press(ch)});
- kin.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});
+ const kin=$('#kin');
+ /* iPad: stop the letters going into the box, so autocorrect, auto-capitals and the double-space full stop can't change them */
+ kin.addEventListener('beforeinput',e=>{e.preventDefault();if(e.inputType==='insertText'&&e.data)for(const ch of e.data)press(ch)});
+ kin.addEventListener('input',()=>{const v=kin.value;kin.value='';for(const ch of v)press(ch)});
+ kin.addEventListener('compositionend',()=>{kin.value=''});
+ kin.addEventListener('focus',()=>setTimeout(()=>{const t=$('#tline');if(t)t.scrollIntoView({block:'start',behavior:'smooth'})},350));
+ document.querySelectorAll('#kbd .key').forEach(k=>k.onclick=()=>{press(k.dataset.c);kin.focus({preventScroll:true})});
+ kin.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Tab')e.preventDefault()});
  $('#tline').onclick=()=>kin.focus();draw();setTimeout(()=>kin.focus(),100)}
 
 /* Times-table trainer: learn a table with dots, tricks and speech, then practise */
