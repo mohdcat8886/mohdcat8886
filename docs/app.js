@@ -131,6 +131,36 @@ async function readStream(res, onText) {
   if (!finish) throw new ApiError('Google stopped before finishing. Try again.', 503);
   return finish === 'STOP' ? text : text + '\n[translation cut off here]';
 }
+// Give up on a request that stays silent, so the page never waits forever.
+async function limited(ms, signal, work) {
+  const c = new AbortController(), stop = () => c.abort();
+  let late = false, t;
+  const alive = () => { clearTimeout(t); t = setTimeout(() => { late = true; c.abort(); }, ms); };
+  signal.addEventListener('abort', stop, { once: true }); if (signal.aborted) c.abort();
+  alive();
+  try { return await work(c.signal, alive); }
+  catch (e) {
+    if (late && !signal.aborted) throw new ApiError('Google took too long to answer. Try again.', 504);
+    throw e;
+  } finally { clearTimeout(t); signal.removeEventListener('abort', stop); }
+}
+function readWhole(out) {
+  const c = out.candidates?.[0];
+  const text = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
+  if (!text) throw new ApiError(`Google returned no translation (${out.promptFeedback?.blockReason || c?.finishReason || 'empty answer'}).`, 422);
+  return c.finishReason && c.finishReason !== 'STOP' ? text + '\n[translation cut off here]' : text;
+}
+async function ask(m, body, signal, onText) {
+  try {
+    return await limited(45000, signal, (sig, alive) => call(`models/${m}:streamGenerateContent?alt=sse`, sig, body,
+      res => readStream(res, t => { alive(); onText(t); })));
+  } catch (e) {
+    // Live text failed for some other reason: ask for the whole answer at once.
+    if (signal.aborted || [401, 404, 429].includes(e.status)) throw e;
+    onText('');
+    return readWhole(await limited(90000, signal, sig => call(`models/${m}:generateContent`, sig, body)));
+  }
+}
 async function translate(piece, models, signal, onText) {
   const body = { contents: [{ role: 'user', parts: [{ text: PROMPT },
     { inlineData: { mimeType: piece.type.split(';')[0] || 'audio/mp4', data: await base64(piece) } }] }],
@@ -139,7 +169,7 @@ async function translate(piece, models, signal, onText) {
   for (const [i, m] of models.entries()) {
     try {
       onText('');
-      return await call(`models/${m}:streamGenerateContent?alt=sse`, signal, body, res => readStream(res, onText));
+      return await ask(m, body, signal, onText);
     } catch (e) {
       last = e;
       // Another model can help when one is missing, busy or over its limit.
@@ -149,14 +179,6 @@ async function translate(piece, models, signal, onText) {
   }
   throw last;
 }
-// Compressed formats worth sending as they are, by file ending or type.
-function original(b, name) {
-  const t = /^audio\/(x-)?(m4a|mp4)|\.m4a$/i, all = [[t, 'audio/mp4'], [/^audio\/(mpeg|mp3)|\.mp3$/i, 'audio/mp3'],
-    [/^audio\/ogg|\.(ogg|opus)$/i, 'audio/ogg'], [/^audio\/(x-)?aac|\.aac$/i, 'audio/aac']];
-  const type = (all.find(([re]) => re.test(b.type)) || all.find(([re]) => re.test(name)))?.[1];
-  return type && !/^video/.test(b.type) && !store.get('refused', []).includes(type) ? b.slice(0, b.size, type) : null;
-}
-
 // ---------- page ----------
 function setAudio(b, name) {
   blob = b; label = name; fail('');
@@ -191,15 +213,13 @@ async function run() {
   };
   try {
     step('Preparing the audio', 0.05);
-    let parts, spare = null;
+    let parts;
     try { parts = split(await decode(blob)).map(wav); }
     catch {
       // This browser can't decode the format; Google may still be able to.
       if (blob.size > 14e6) throw new ApiError("This browser can't open that audio format. Convert it to MP3 or M4A and try again.", 0);
       parts = [blob];
     }
-    const same = parts.length === 1 && parts[0] !== blob && original(blob, name);
-    if (same && same.size < parts[0].size) { spare = parts[0]; parts = [same]; }
     signal.throwIfAborted();
     let models = await pickModels(signal);
     const total = parts.length; let next = 0, count = 0;
@@ -209,9 +229,7 @@ async function run() {
       try { return await go(parts[i]); }
       catch (e) {
         if (e.status === 404) { models = await pickModels(signal, true); return go(parts[i]); }
-        if (e.status !== 400 || !spare) throw e;
-        store.set('refused', [...store.get('refused', []), parts[i].type]);   // use WAV from now on
-        return go(spare);
+        throw e;
       }
     };
     const worker = async () => {
