@@ -829,6 +829,7 @@ function readStep(st,kind,after,img){const title=fill(st[0]),text=fill(st[1]);co
  const mustRead=kind==="story"&&S.set.full!==false;if(mustRead)shown=false;
  if(!shown){nxb.style.display="none";nxb.insertAdjacentHTML("beforebegin",`<p class="muted" id="nxh">${mustRead?"Listen to the story, then press \"My turn to read\". Next appears when you finish reading.":kind==="story"?"Listen to the whole story, or read it aloud, then Next will appear.":"Listen to the whole page, then Next will appear."}</p>`);if(!mustRead)setTimeout(reveal,Math.max(20000,text.split(/\s+/).length*600/S.set.rate))}
  const tb=$("#b-turn");if(tb)tb.onclick=()=>lineTurn(sents);
+ if(mustRead){nxb.insertAdjacentHTML("afterend",`<p style="margin-top:18px"><button class="small" id="b-gnx" style="opacity:.6">Grown-up: hold 3 seconds to show Next</button></p>`);const g=$("#b-gnx");let ht=null;const down=e=>{e.preventDefault();g.textContent="Keep holding…";ht=setTimeout(()=>{reveal();g.remove()},3000*TS())};const up=()=>{clearTimeout(ht);if(g.isConnected)g.textContent="Grown-up: hold 3 seconds to show Next"};g.addEventListener("pointerdown",down);g.addEventListener("pointerup",up);g.addEventListener("pointerleave",up)}
  setTimeout(()=>{if(S.set.auto)read()},300)}
 function norm(s){return s.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' ]/g," ").split(/\s+/).filter(Boolean)}
 let afterStop=null;
@@ -836,13 +837,13 @@ function lineTurn(sents){stopSpeak();hlClear();const box=$("#turn"),sp=[...docum
  const cur=()=>sp.forEach((e,j)=>e.classList.toggle("cur",j===i));
  const fin=()=>{sp.forEach(e=>e.classList.remove("cur"));const pct=totT?Math.round(hitT/totT*100):95;S.reads.push({d:L?L.day:0,p:pct,ts:Date.now(),g:dic?0:1});if(S.reads.length>200)S.reads.shift();save();if(pct>=70&&L)addStar();
   const msg=pct>=90?"Wow! You read the whole story!":pct>=70?"Great reading! Click the wavy words to sound them out.":"Well done for reading every line. Click the wavy words to practise them.";box.innerHTML=`<div class="card" style="margin-top:10px"><h3>${esc(msg)}</h3>${dic?`<div class="bar"><i style="width:${pct}%"></i></div><p class="small muted">About ${pct}% of words heard. Coral sometimes mishears.</p>`:""}<button id="b-again">Read it again</button></div>`;chime(true);speak(msg);readDone&&readDone();$("#b-again").onclick=()=>lineTurn(sents)};
- const model=after=>{if(!sp[i]||!sp[i].isConnected)return;afterStop=after;readAlong(sp[i],sents[i],{groups:[[...sp[i].querySelectorAll(".w")]],onEnd:()=>{afterStop=null;after()}})};
+ const model=after=>{if(!sp[i]||!sp[i].isConnected)return;let done=false;const go=()=>{if(done)return;done=true;clearTimeout(wd);afterStop=null;after()};afterStop=go;const wd=setTimeout(go,(String(sents[i]).length*110+4000)/(S.set.rate||1)*TS());readAlong(sp[i],sents[i],{groups:[[...sp[i].querySelectorAll(".w")]],onEnd:go})};
  const nextLine=()=>{again=0;i++;if(i>=sents.length)fin();else ask1()};
  const ask1=()=>{if(!sp[i]||!sp[i].isConnected)return;cur();sp[i].scrollIntoView({block:"center",behavior:"smooth"});const ws=[...sp[i].querySelectorAll(".w")];ws.forEach(w=>w.classList.remove("hit","miss"));
   if(dic){box.innerHTML=`<div class="card" style="margin-top:10px"><p style="font-size:22px"><b>Line ${i+1} of ${sents.length}:</b> read the yellow line out loud. Press Done when you finish.</p><button class="go big" id="b-done">Done</button> <button id="b-help">Help me with this line</button><p class="muted" id="live"></p></div>`;
    let heard="";const offF=dic.onFinal?dic.onFinal(({text})=>{heard+=" "+text;const l=$("#live");if(l)l.textContent=heard}):null;const offP=dic.onPartial?dic.onPartial(({text})=>{const l=$("#live");if(l)l.textContent=heard+" "+text}):null;let part="";
    dic.start().catch(()=>{});
-   const stop=async()=>{try{await dic.stop()}catch(e){}if(typeof offF==="function")offF();if(typeof offP==="function")offP()};
+   const stop=async()=>{try{await Promise.race([dic.stop(),new Promise(r=>setTimeout(r,2000))])}catch(e){}if(typeof offF==="function")offF();if(typeof offP==="function")offP()};
    $("#b-help").onclick=async()=>{await stop();if(L)L.help=(L.help||0)+1;speak("Listen, then you read it.");setTimeout(()=>model(()=>ask1()),900)};
    $("#b-done").onclick=async()=>{const bd=$("#b-done");if(bd.disabled)return;bd.disabled=true;await stop();const said=norm(heard);const tw=ws.map(e=>norm(e.dataset.w)[0]||"");const n=tw.length,m=said.length;
     const D=Array.from({length:n+1},()=>new Uint16Array(m+1));for(let a=n-1;a>=0;a--)for(let b=m-1;b>=0;b--)D[a][b]=tw[a]===said[b]?D[a+1][b+1]+1:Math.max(D[a+1][b],D[a][b+1]);
