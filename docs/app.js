@@ -65,7 +65,8 @@ const base64 = b => new Promise((ok, no) => {
 });
 
 // ---------- Gemini ----------
-class ApiError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
+// 'http' marks an answer from Google itself, as opposed to a lost connection or our own time limit.
+class ApiError extends Error { constructor(msg, status, http = false) { super(msg); this.status = status; this.http = http; } }
 async function call(path, signal, body, read = res => res.json().catch(() => ({}))) {
   let res;
   try {
@@ -81,22 +82,28 @@ async function call(path, signal, body, read = res => res.json().catch(() => ({}
   const why = data.error?.message || '';
   if (res.status === 401 || res.status === 403 || /api key/i.test(why))
     throw new ApiError(`Google didn't accept the key. Check it and save it again. (${why || res.status})`, 401);
-  if (res.status === 429) throw new ApiError('Your Google limit is used up for now. Wait a minute, or try again tomorrow.', 429);
-  throw new ApiError(`Google returned an error (${res.status}). ${why}`, res.status);
+  if (res.status === 429) throw new ApiError('Your Google limit is used up for now. Wait a minute, or try again tomorrow.', 429, true);
+  if (res.status >= 500) throw new ApiError('Google is overloaded right now. Try again in a few minutes.', res.status, true);
+  throw new ApiError(`Google returned an error (${res.status}). ${why}`, res.status, true);
 }
 // Names change over time, so ask which models exist and take the newest standard Flash ones.
 // The answer is kept for a day so each translation doesn't have to ask again.
 async function pickModels(signal, fresh) {
-  const kept = store.get('models', null);
-  if (!fresh && kept?.list?.length && Date.now() - kept.at < 864e5) return kept.list;
+  const kept = store.get('models2', null);
+  if (!fresh && kept?.list?.length && Date.now() - kept.at < 864e5) {
+    const good = store.get('good', '');   // the one that answered last time goes first
+    return [...kept.list].sort((a, b) => (b === good) - (a === good));
+  }
   const { models = [] } = await call('models?pageSize=1000', signal);
   const ok = models.filter(m => m.supportedGenerationMethods?.includes('generateContent')).map(m => m.name.replace('models/', ''));
   const ver = n => parseFloat(n.split('-')[1]) || 0;
-  const list = ok.filter(n => /^gemini-[\d.]+-flash$/.test(n)).sort((a, b) => ver(b) - ver(a));
-  if (ok.includes('gemini-flash-latest')) list.push('gemini-flash-latest');
-  if (!list.length) throw new ApiError("This key has no Gemini Flash model available.", 404);
-  store.set('models', { at: Date.now(), list: list.slice(0, 3) });
-  return list.slice(0, 3);
+  const pick = (re, n) => ok.filter(m => re.test(m)).sort((a, b) => ver(b) - ver(a)).slice(0, n);
+  // Lite models are less exact but rarely busy, so they come last.
+  const list = [...pick(/^gemini-[\d.]+-flash$/, 3), ...pick(/^gemini-[\d.]+-flash-lite$/, 1)];
+  if (!list.length) list.push(...ok.filter(m => m === 'gemini-flash-latest'));
+  if (!list.length) throw new ApiError('This key has no Gemini Flash model available.', 422);
+  store.set('models2', { at: Date.now(), list }); store.set('good', '');
+  return list;
 }
 const wait = (ms, signal) => new Promise((ok, no) => {
   const t = setTimeout(ok, ms);
@@ -109,7 +116,7 @@ async function readStream(res, onText) {
   const line = l => {
     if (!l.startsWith('data:')) return;
     const d = JSON.parse(l.slice(5));
-    if (d.error) throw new ApiError(`Google returned an error. ${d.error.message || ''}`, d.error.code || 500);
+    if (d.error) throw new ApiError(`Google returned an error. ${d.error.message || ''}`, d.error.code || 500, true);
     const c = d.candidates?.[0];
     text += (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
     finish = c?.finishReason || finish; blocked = d.promptFeedback?.blockReason || blocked;
@@ -160,29 +167,55 @@ async function ask(m, body, signal, onText) {
       res => readStream(res, t => { alive(); onText(t); })));
   } catch (e) {
     // Live text failed for some other reason: ask for the whole answer at once.
-    if (signal.aborted || [401, 404, 429].includes(e.status)) throw e;
-    onText(''); note = 'Google is slow to answer, trying another way';
+    // An overloaded or missing model won't do better the second time, so leave it to the next one.
+    if (signal.aborted || [401, 404, 429].includes(e.status) || (e.http && e.status >= 500)) throw e;
+    onText('');
     return readWhole(await limited(60000, signal, sig => call(`models/${m}:generateContent`, sig, body)));
   }
 }
+// Ask the first model; bring in the next when it fails or says nothing for a while. The first to write text wins.
+const PATIENCE = 12000;
 async function translate(piece, models, signal, onText) {
   const body = { contents: [{ role: 'user', parts: [{ text: PROMPT },
     { inlineData: { mimeType: piece.type.split(';')[0] || 'audio/mp4', data: await base64(piece) } }] }],
     generationConfig: { temperature: 0 } };
-  let last;
-  for (const [i, m] of models.entries()) {
-    try {
-      onText('');
-      return await ask(m, body, signal, onText);
-    } catch (e) {
-      last = e;
-      // Another model can help when one is missing, busy or over its limit.
-      if (![404, 429].includes(e.status) && !(e.status >= 500)) throw e;
-      if (i < models.length - 1) { note = 'Trying another Google model'; await wait(1000, signal); }
-    }
-  }
-  throw last;
+  signal.throwIfAborted();
+  onText('');
+  return new Promise((ok, no) => {
+    const running = new Set(), tried = [];
+    let i = 0, leader = null, timer, over = false;
+    const finish = (settle, value) => {
+      over = true; clearTimeout(timer); signal.removeEventListener('abort', cancel);
+      running.forEach(c => c.abort()); settle(value);
+    };
+    const cancel = () => finish(no, new DOMException('', 'AbortError'));
+    const launch = () => {
+      clearTimeout(timer);
+      const m = models[i++], c = new AbortController();
+      running.add(c);
+      if (i < models.length) timer = setTimeout(() => { note = 'Google is slow, also asking another model'; launch(); }, PATIENCE);
+      ask(m, body, c.signal, t => {
+        if (over || c.signal.aborted) return;
+        if (t && !leader) { leader = c; clearTimeout(timer); note = ''; running.forEach(x => x !== c && x.abort()); }
+        if (leader === c) onText(t);
+      }).then(t => {
+        if (over || c.signal.aborted) return;
+        store.set('good', m); finish(ok, t);
+      }, e => {
+        running.delete(c);
+        if (over || c.signal.aborted) return;
+        if (leader === c) { leader = null; onText(''); }
+        tried.push(`${m}: ${e.status || 'no connection'}`);
+        if (e.status === 401) { finish(no, e); return; }
+        if (i < models.length) { note = `Google error ${e.status || ''} from one model, trying another`; launch(); }
+        else if (!running.size) { e.tried = tried.join(', '); finish(no, e); }
+      });
+    };
+    signal.addEventListener('abort', cancel, { once: true });
+    launch();
+  });
 }
+
 // ---------- page ----------
 function setAudio(b, name) {
   blob = b; label = name; fail('');
@@ -236,7 +269,9 @@ async function run() {
       try { return await go(parts[i]); }
       catch (e) {
         if (e.status === 404) { models = await pickModels(signal, true); return go(parts[i]); }
-        throw e;
+        if (!(e.http && e.status >= 500)) throw e;
+        note = 'All Google models are busy, trying once more'; await wait(5000, signal);
+        return go(parts[i]);
       }
     };
     const worker = async () => {
@@ -253,7 +288,7 @@ async function run() {
     job.abort();   // stop the other part too
     const some = !$('result').hidden;
     if (e.name !== 'AbortError') {
-      fail((e instanceof ApiError ? e.message : `Something went wrong: ${e.message}`) + (some ? ' The text below is incomplete.' : ''));
+      fail((e instanceof ApiError ? e.message : `Something went wrong: ${e.message}`) + (some ? ' The text below is incomplete.' : '') + (e.tried ? ` [${e.tried}]` : ''));
       if (e.status === 401) show('setup', true);
     } else if (some) fail('Cancelled. The text below is incomplete.');
   } finally { clearInterval(ticking); job = null; refresh(); }
@@ -284,7 +319,7 @@ for (const t of ['dragover', 'dragleave', 'drop']) $('drop').addEventListener(t,
 });
 $('go').onclick = run; $('rec').onclick = record; $('stop').onclick = () => job?.abort();
 $('save').onclick = () => {
-  key = $('key').value.trim(); store.set('key', key); store.set('models', null); $('key').value = '';
+  key = $('key').value.trim(); store.set('key', key); store.set('models2', null); $('key').value = '';
   show('setup', !key); fail(''); refresh(); if (key && blob && !job) run();
 };
 $('change').onclick = () => { key = ''; store.set('key', ''); show('setup', true); refresh(); $('key').focus(); };
@@ -302,7 +337,7 @@ function useLink() {
   history.replaceState(null, '', location.pathname);   // keep the key out of the address bar
   if (!/^[\w.-]{20,200}$/.test(k)) { fail('That setup link is incomplete. Ask for it to be sent again.'); return; }
   if (key && key !== k && !confirm('Replace the key saved in this browser with the one from this link?')) return;
-  key = k; store.set('key', key); store.set('models', null);
+  key = k; store.set('key', key); store.set('models2', null);
   $('note').textContent = 'The app is set up. Choose an audio file to begin.'; show('note', true);
   show('setup', false); refresh();
 }
