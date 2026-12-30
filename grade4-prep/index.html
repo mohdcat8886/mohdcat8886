@@ -157,6 +157,7 @@ button.abb{cursor:pointer}button.abb:hover{outline:3px solid #fff;outline-offset
 .reward{font-size:34px;font-weight:700;background:var(--card);border:3px dashed var(--sea);border-radius:18px;padding:14px 22px;display:inline-block;margin:10px}
 .then{font-weight:700;font-size:16px;white-space:nowrap}
 @media print{.noprint{display:none!important}html,body{background:#fff!important}.sheet{padding:0!important;max-width:none!important;box-shadow:none!important}.sheet .pb{break-before:page}}
+.rfoot{position:sticky;bottom:0;z-index:5;background:var(--bg);padding:6px 8px 10px;margin-top:8px;box-shadow:0 -8px 14px -6px rgba(0,0,0,.15);text-align:center}.rfoot .card{margin-top:4px!important;padding:10px 14px}.rfoot .card p{margin:4px 0}.rfoot #nxh{margin:4px 0}.rfoot p:has(#b-gnx){margin:6px 0 0!important}
 </style>
 </head>
 <body>
@@ -821,14 +822,14 @@ function readStep(st,kind,after,img){const title=fill(st[0]),text=fill(st[1]);co
  const canDic=!!dic;
  shell(`<h2>${esc(title)}</h2>${img?`<img class="photo" onerror="this.remove()" src="${img}" alt="${esc(title)}">`:""}${teacher(kind==="story"?"First, listen and follow the yellow line. Then it is your turn to read.":"Let's find out something new. Listen and follow along.")}<div class="passage" id="pg">${html}</div>
  <div class="row" style="justify-content:center"><button class="go" id="b-listen">${SPK} Read it to me</button><button id="b-slow">Read it slowly</button><button id="b-stopr">■ Stop</button>${kind==="story"?`<button id="b-turn" class="${S.set.full!==false?"go":""}">My turn to read</button>`:""}</div>
- <p class="feedback" id="fb"></p><p class="muted small">Click any word to sound it out.</p><div id="turn"></div><button class="go big" id="nx" style="margin-top:12px">Next</button>`);
+ <p class="feedback" id="fb"></p><p class="muted small">Click any word to sound it out.</p><div class="rfoot"><div id="turn"></div><button class="go big" id="nx" style="margin-top:8px">Next</button></div>`);
  const hl=i=>document.querySelectorAll("#pg .s").forEach((e,j)=>e.classList.toggle("on",j===i));
  const read=rate=>readAlong($("#pg"),sents,{rate,onLine:hl,onEnd:()=>{hl(-1);if(kind!=="story"||S.set.full===false)reveal();else{const h=$("#nxh");if(h)h.textContent="Now it is your turn. Press \"My turn to read\". Next appears when you finish."}}});
  $("#b-listen").onclick=()=>read();$("#b-stopr").onclick=()=>{const f=afterStop;afterStop=null;stopSpeak();hlClear();hl(-1);if(f)f()};$("#b-slow").onclick=()=>read(Math.max(.7,S.set.rate-.15));
- $("#nx").onclick=()=>{stopSpeak();after()};let shown=!strict();const nxb=$("#nx");const reveal=()=>{if(shown)return;shown=true;nxb.style.display="";const h=$("#nxh");if(h)h.remove()};readDone=reveal;
+ $("#nx").onclick=()=>{stopSpeak();after()};let shown=!strict();const nxb=$("#nx");const reveal=()=>{if(shown)return;shown=true;nxb.style.display="";const h=$("#nxh");if(h)h.remove();const gb=$("#b-gnx");if(gb)gb.parentNode.remove()};readDone=reveal;
  const mustRead=kind==="story"&&S.set.full!==false;if(mustRead)shown=false;
  if(!shown){nxb.style.display="none";nxb.insertAdjacentHTML("beforebegin",`<p class="muted" id="nxh">${mustRead?"Listen to the story, then press \"My turn to read\". Next appears when you finish reading.":kind==="story"?"Listen to the whole story, or read it aloud, then Next will appear.":"Listen to the whole page, then Next will appear."}</p>`);if(!mustRead)setTimeout(reveal,Math.max(20000,text.split(/\s+/).length*600/S.set.rate))}
- const tb=$("#b-turn");if(tb)tb.onclick=()=>lineTurn(sents);
+ const tb=$("#b-turn");if(tb)tb.onclick=()=>{const x=$("#nxh");if(x)x.style.display="none";lineTurn(sents)};
  if(mustRead){nxb.insertAdjacentHTML("afterend",`<p style="margin-top:18px"><button class="small" id="b-gnx" style="opacity:.6">Grown-up: hold 3 seconds to show Next</button></p>`);const g=$("#b-gnx");let ht=null;const down=e=>{e.preventDefault();g.textContent="Keep holding…";ht=setTimeout(()=>{reveal();g.remove()},3000*TS())};const up=()=>{clearTimeout(ht);if(g.isConnected)g.textContent="Grown-up: hold 3 seconds to show Next"};g.addEventListener("pointerdown",down);g.addEventListener("pointerup",up);g.addEventListener("pointerleave",up)}
  setTimeout(()=>{if(S.set.auto)read()},300)}
 function norm(s){return s.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' ]/g," ").split(/\s+/).filter(Boolean)}
