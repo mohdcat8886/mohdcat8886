@@ -132,7 +132,7 @@ function setAudio(b, name) {
 function refresh() {
   $('go').disabled = !blob || !!job || !!recorder;
   $('file').disabled = $('rec').disabled = !!job;
-  show('work', !!job); show('change', !!key);
+  show('work', !!job); show('keys', !!key);
   show('past', past.length > 0);
   $('list').replaceChildren(...past.map(p => {
     const d = document.createElement('details'), s = document.createElement('summary'), t = document.createElement('p');
@@ -200,6 +200,25 @@ $('save').onclick = () => {
   show('setup', !key); fail(''); refresh(); if (key && blob && !job) run();
 };
 $('change').onclick = () => { key = ''; store.set('key', ''); show('setup', true); refresh(); $('key').focus(); };
+// A setup link carries the key after '#', a part browsers never send to the web server.
+$('share').onclick = async () => {
+  const link = `${location.origin}${location.pathname}#key=${encodeURIComponent(key)}`;
+  try { await navigator.clipboard.writeText(link); $('share').textContent = 'Link copied'; }
+  catch { $('share').textContent = "Couldn't copy the link"; }
+  setTimeout(() => { $('share').textContent = 'Copy private setup link'; }, 2000);
+};
+function useLink() {
+  if (!location.hash.startsWith('#key=')) return;
+  let k = '';
+  try { k = decodeURIComponent(location.hash.slice(5)).trim(); } catch { /* damaged link */ }
+  history.replaceState(null, '', location.pathname);   // keep the key out of the address bar
+  if (!/^[\w.-]{20,200}$/.test(k)) { fail('That setup link is incomplete. Ask for it to be sent again.'); return; }
+  if (key && key !== k && !confirm('Replace the key saved in this browser with the one from this link?')) return;
+  key = k; store.set('key', key);
+  $('note').textContent = 'The app is set up. Choose an audio file to begin.'; show('note', true);
+  show('setup', false); refresh();
+}
+addEventListener('hashchange', useLink);
 $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText($('text').textContent); $('copy').textContent = 'Copied'; }
   catch { $('copy').textContent = 'Select the text to copy'; }
@@ -211,4 +230,4 @@ $('dl').onclick = () => {
 };
 $('clear').onclick = () => { past = []; store.set('past', past); refresh(); };
 if (!navigator.mediaDevices || !window.MediaRecorder) show('rec', false);
-show('setup', !key); refresh();
+show('setup', !key); refresh(); useLink();

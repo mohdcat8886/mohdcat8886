@@ -52,6 +52,7 @@ ol{padding-left:22px;margin:0 0 14px}
   </div>
 </header>
 <main>
+  <p id="note" role="status" hidden style="font-weight:600"></p>
   <section id="setup" hidden>
     <h2>One-time setup: add your Gemini key</h2>
     <ol>
@@ -73,7 +74,10 @@ ol{padding-left:22px;margin:0 0 14px}
   </section>
   <section id="past" hidden><h2>Earlier translations</h2><div id="list"></div><div class="row"><button id="clear" type="button">Delete all</button></div></section>
   <p class="soft" style="margin-top:20px">Your recording is sent to Google Gemini to be translated. Google may use content sent with a free key to improve its products, so avoid private recordings. Machine translation can be wrong; check anything important.</p>
-  <button id="change" type="button" hidden>Change or remove key</button>
+  <div id="keys" hidden>
+    <div class="row"><button id="share" type="button">Copy private setup link</button><button id="change" type="button">Change or remove key</button></div>
+    <p class="soft" style="margin-top:12px">The setup link contains your key. Send it only to someone you trust: anyone who has it can use your Google limit.</p>
+  </div>
 </main>
 <script src="app.js"></script>
 </body>
