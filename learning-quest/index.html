@@ -878,17 +878,17 @@ function typeLesson(L){const les=TLESSONS[L];let items=les.items();if(!items.len
    <div class="row"><button class="act" id="tl">All lessons</button><button class="act alt" id="ta">Try again</button></div></div>`);
   $('#tl').onclick=typing;$('#ta').onclick=()=>typeLesson(L)};
  const press=ch=>{const s=items[i];if(!s||!$('#tline'))return;ch=({'’':"'",'‘':"'",'“':'"','”':'"','\u00a0':' '})[ch]||ch;if(ch==='\n'||ch==='\r')return;if(!t0)t0=Date.now();if(!les.caps&&ch.length===1)ch=ch.toLowerCase();
-  if(ch===s[pos]){pos++;typed++;if(pos>=s.length){i++;pos=0;if(i>=items.length)return done()}draw()}
-  else{errs++;missKeys[s[pos]]=(missKeys[s[pos]]||0)+1;const kb=$('#kin');if(kb){kb.classList.remove('kbad');void kb.offsetWidth;kb.classList.add('kbad')}const f=$('#tfinger');f.textContent=`Oops! Find "${s[pos]===' '?'space':s[pos]}".`;f.className='fb bad'}};
+  if(ch===s[pos]){wrong='';pos++;typed++;if(pos>=s.length){i++;pos=0;if(i>=items.length)return done()}draw()}
+  else{errs++;wrong=ch;missKeys[s[pos]]=(missKeys[s[pos]]||0)+1;const kb=$('#kin');if(kb){kb.classList.remove('kbad');void kb.offsetWidth;kb.classList.add('kbad')}const f=$('#tfinger');f.textContent=/[^\x00-\x7f’‘“”]/.test(ch)?'Your iPad keyboard is not set to English. Tap the 🌐 globe key (bottom left of the keyboard) until you see English letters.':`You pressed "${ch===' '?'space':ch}". Find "${s[pos]===' '?'space':s[pos]}".`;f.className='fb bad'}};
  const kin=$('#kin');
  /* The box shows the letters typed correctly on this line. We compare the box with what it showed before,
     so letters arrive however the iPad sends them (keys, predictive text, autocorrect, a real keyboard). */
- let shown='',comp=false;
- const sync=()=>{const k=$('#kin');if(!k)return;shown=items[i]?items[i].slice(0,pos):'';if(k.value!==shown)k.value=shown};
- const onType=()=>{if(comp||!$('#kin'))return;const v=kin.value;let k=0;while(k<shown.length&&k<v.length&&shown[k]===v[k])k++;
+ let shown='',wrong='';
+ const sync=()=>{const k=$('#kin');if(!k)return;shown=items[i]?items[i].slice(0,pos)+wrong:'';if(k.value!==shown)k.value=shown};
+ const onType=()=>{if(!$('#kin'))return;const v=kin.value;let k=0;while(k<shown.length&&k<v.length&&shown[k]===v[k])k++;
   const add=v.slice(k);for(const ch of add){press(ch);if(!$('#kin'))return}sync()};
  kin.addEventListener('input',onType);
- kin.addEventListener('compositionstart',()=>{comp=true});kin.addEventListener('compositionend',()=>{comp=false;onType()});
+ kin.addEventListener('compositionend',onType);
  kin.addEventListener('focus',()=>setTimeout(()=>{const t=$('#tline');if(t)t.scrollIntoView({block:'start',behavior:'smooth'})},350));
  document.querySelectorAll('#kbd .key').forEach(k=>k.onclick=()=>{press(k.dataset.c);sync();kin.focus({preventScroll:true})});
  kin.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Tab')e.preventDefault()});
