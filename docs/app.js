@@ -94,7 +94,7 @@ async function pickModels(signal, fresh) {
     const good = store.get('good', '');   // the one that answered last time goes first
     return [...kept.list].sort((a, b) => (b === good) - (a === good));
   }
-  const { models = [] } = await call('models?pageSize=1000', signal);
+  const { models = [] } = await limited(15000, signal, sig => call('models?pageSize=1000', sig));
   const ok = models.filter(m => m.supportedGenerationMethods?.includes('generateContent')).map(m => m.name.replace('models/', ''));
   const ver = n => parseFloat(n.split('-')[1]) || 0;
   const pick = (re, n) => ok.filter(m => re.test(m)).sort((a, b) => ver(b) - ver(a)).slice(0, n);
@@ -105,6 +105,7 @@ async function pickModels(signal, fresh) {
   store.set('models2', { at: Date.now(), list }); store.set('good', '');
   return list;
 }
+const isLite = m => m.endsWith('-lite');
 const wait = (ms, signal) => new Promise((ok, no) => {
   const t = setTimeout(ok, ms);
   signal.addEventListener('abort', () => { clearTimeout(t); no(new DOMException('', 'AbortError')); }, { once: true });
@@ -163,18 +164,18 @@ async function ask(m, body, signal, onText) {
   const quick = parseFloat(m.split('-')[1]) >= 3
     ? { ...body, generationConfig: { ...body.generationConfig, thinkingConfig: { thinkingLevel: 'low' } } } : body;
   try {
-    return await limited(30000, signal, (sig, alive) => call(`models/${m}:streamGenerateContent?alt=sse`, sig, quick,
+    return await limited(75000, signal, (sig, alive) => call(`models/${m}:streamGenerateContent?alt=sse`, sig, quick,
       res => readStream(res, t => { alive(); onText(t); })));
   } catch (e) {
     // Live text failed for some other reason: ask for the whole answer at once.
     // An overloaded or missing model won't do better the second time, so leave it to the next one.
-    if (signal.aborted || [401, 404, 429].includes(e.status) || (e.http && e.status >= 500)) throw e;
+    if (signal.aborted || [401, 404, 429].includes(e.status) || e.status >= 500 && (e.http || e.status === 504)) throw e;
     onText('');
     return readWhole(await limited(60000, signal, sig => call(`models/${m}:generateContent`, sig, body)));
   }
 }
 // Ask the first model; bring in the next when it fails or says nothing for a while. The first to write text wins.
-const PATIENCE = 12000;
+const PATIENCE = 8000;
 async function translate(piece, models, signal, onText) {
   const body = { contents: [{ role: 'user', parts: [{ text: PROMPT },
     { inlineData: { mimeType: piece.type.split(';')[0] || 'audio/mp4', data: await base64(piece) } }] }],
@@ -200,7 +201,8 @@ async function translate(piece, models, signal, onText) {
         if (leader === c) onText(t);
       }).then(t => {
         if (over || c.signal.aborted) return;
-        store.set('good', m); finish(ok, t);
+        if (!isLite(m)) store.set('good', m);
+        finish(ok, t);
       }, e => {
         running.delete(c);
         if (over || c.signal.aborted) return;
@@ -214,6 +216,36 @@ async function translate(piece, models, signal, onText) {
     signal.addEventListener('abort', cancel, { once: true });
     launch();
   });
+}
+
+// The lite model answers in seconds; the better ones can be busy or slow. Ask both, show the quick
+// version first, and swap in the better one if it arrives within EXTRA of the quick one.
+const EXTRA = 60000;
+async function both(piece, models, signal, onText, onQuick) {
+  const lite = models.filter(isLite), best = models.filter(m => !isLite(m));
+  if (!lite.length || !best.length) return { text: await translate(piece, models, signal, onText), quick: !best.length };
+  const c = new AbortController(), stop = () => c.abort();
+  signal.addEventListener('abort', stop, { once: true }); if (signal.aborted) stop();
+  let draft = '', timer;
+  const settle = p => p.then(text => ({ text }), error => ({ error }));
+  try {
+    const main = settle(translate(piece, best, c.signal, t => { if (!draft && t) onText(t); }));
+    const fast = settle(translate(piece, lite, c.signal, t => { if (t) { draft = t; onText(t); } }));
+    const first = await Promise.race([main, fast.then(() => null)]);
+    if (first?.text) return { text: first.text, quick: false };
+    const f = await fast;
+    if (signal.aborted) throw new DOMException('', 'AbortError');
+    if (f.error) {
+      draft = '';
+      const m = await main;
+      if (m.error) { m.error.tried = [m.error.tried, f.error.tried].filter(Boolean).join(', '); throw m.error; }
+      return { text: m.text, quick: false };
+    }
+    onText(f.text); onQuick(f.text);
+    const m = await Promise.race([main, new Promise(ok => { timer = setTimeout(ok, EXTRA, null); })]);
+    if (signal.aborted) throw new DOMException('', 'AbortError');
+    return m?.text ? { text: m.text, quick: false } : { text: f.text, quick: true };
+  } finally { clearTimeout(timer); signal.removeEventListener('abort', stop); c.abort(); }
 }
 
 // ---------- page ----------
@@ -236,20 +268,28 @@ function refresh() {
     s.textContent = `${p.name} (${p.when})`; t.textContent = p.text; d.append(s, t); return d;
   }));
 }
-let doing = '', since = 0;
-function tell() { $('status').textContent = `${note || doing} (${clock((Date.now() - since) / 1000)})`; }
+let doing = '', since = 0, improving = false;
+function tell() { $('status').textContent = `${improving ? 'Quick version ready below. Getting a more accurate one' : note || doing} (${clock((Date.now() - since) / 1000)})`; }
 function step(msg, done) { doing = msg; $('bar').value = done; tell(); }
 
 async function run() {
   if (!key) { show('setup', true); $('key').focus(); $('setup').scrollIntoView({ block: 'center' }); return; }
-  job = new AbortController(); const { signal } = job, name = label, texts = [], ready = [];
+  job = new AbortController(); const { signal } = job, name = label, texts = [], ready = [], quick = [], drafts = [];
   fail(''); show('result', false); refresh();
-  note = ''; since = Date.now(); const ticking = setInterval(tell, 1000);
+  note = ''; improving = false; since = Date.now(); show('grade', false); const ticking = setInterval(tell, 1000);
   // Show finished parts in order, plus what has arrived of the next one.
   const put = () => {
-    let n = 0; while (ready[n]) n++;
+    let n = 0; while (ready[n] || drafts[n]) n++;
     const t = texts.slice(0, n + 1).filter(Boolean).join('\n\n');
     $('text').textContent = t; show('result', !!t);
+  };
+  let total = 0;
+  const complete = () => {
+    const light = quick.some(Boolean);
+    $('grade').textContent = "This is the quick version from a lighter Google model, because the better ones were busy. For a more accurate one, translate again later.";
+    show('grade', light); put();
+    past = [{ name, when: new Date().toLocaleString(), text: texts.join('\n\n') }, ...past].slice(0, 30);
+    store.set('past', past);
   };
   try {
     step('Preparing the audio', 0.05);
@@ -262,10 +302,13 @@ async function run() {
     }
     signal.throwIfAborted();
     let models = await pickModels(signal);
-    const total = parts.length; let next = 0, count = 0;
+    total = parts.length; let next = 0, count = 0;
     const progress = () => step(total > 1 ? `Translating: ${count} of ${total} parts done` : 'Translating', (count + 0.3) / total);
     const one = async i => {
-      const go = p => translate(p, models, signal, t => { texts[i] = t; put(); });
+      const go = p => both(p, models, signal, t => { texts[i] = t; put(); }, () => {
+        drafts[i] = quick[i] = true; put();
+        if (Object.keys(drafts).length === total) { improving = true; $('stop').textContent = 'Keep the quick version'; tell(); }
+      });
       try { return await go(parts[i]); }
       catch (e) {
         if (e.status === 404) { models = await pickModels(signal, true); return go(parts[i]); }
@@ -277,21 +320,22 @@ async function run() {
     const worker = async () => {
       while (next < total) {
         const i = next++;
-        texts[i] = await one(i); ready[i] = true; count++; note = ''; put(); if (count < total) progress();
+        const a = await one(i); texts[i] = a.text; quick[i] = a.quick; ready[i] = true; count++; note = ''; put(); if (count < total) progress();
       }
     };
     progress();
     await Promise.all([worker(), worker()]);   // two at once: quicker, without using up a free key's limit
-    past = [{ name, when: new Date().toLocaleString(), text: texts.join('\n\n') }, ...past].slice(0, 30);
-    store.set('past', past);
+    complete();
   } catch (e) {
+    const chosen = signal.aborted;
     job.abort();   // stop the other part too
+    if (chosen && total && improving) { complete(); return; }
     const some = !$('result').hidden;
     if (e.name !== 'AbortError') {
       fail((e instanceof ApiError ? e.message : `Something went wrong: ${e.message}`) + (some ? ' The text below is incomplete.' : '') + (e.tried ? ` [${e.tried}]` : ''));
       if (e.status === 401) show('setup', true);
     } else if (some) fail('Cancelled. The text below is incomplete.');
-  } finally { clearInterval(ticking); job = null; refresh(); }
+  } finally { clearInterval(ticking); improving = false; $('stop').textContent = 'Cancel'; job = null; refresh(); }
 }
 
 async function record() {
