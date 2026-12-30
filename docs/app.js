@@ -15,6 +15,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('a2e.' + k, JSON.stringify(v)); } catch { /* private mode: lasts until reload */ } },
 };
 let key = store.get('key', ''), past = store.get('past', []);
+let note = '';               // extra detail beside the progress text
 let blob = null, label = '', url = '', job = null, recorder = null;
 
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -151,14 +152,17 @@ function readWhole(out) {
   return c.finishReason && c.finishReason !== 'STOP' ? text + '\n[translation cut off here]' : text;
 }
 async function ask(m, body, signal, onText) {
+  // Translating needs little deliberation; Gemini 3 and later can be told so, which gets the first words sooner.
+  const quick = parseFloat(m.split('-')[1]) >= 3
+    ? { ...body, generationConfig: { ...body.generationConfig, thinkingConfig: { thinkingLevel: 'low' } } } : body;
   try {
-    return await limited(45000, signal, (sig, alive) => call(`models/${m}:streamGenerateContent?alt=sse`, sig, body,
+    return await limited(30000, signal, (sig, alive) => call(`models/${m}:streamGenerateContent?alt=sse`, sig, quick,
       res => readStream(res, t => { alive(); onText(t); })));
   } catch (e) {
     // Live text failed for some other reason: ask for the whole answer at once.
     if (signal.aborted || [401, 404, 429].includes(e.status)) throw e;
-    onText('');
-    return readWhole(await limited(90000, signal, sig => call(`models/${m}:generateContent`, sig, body)));
+    onText(''); note = 'Google is slow to answer, trying another way';
+    return readWhole(await limited(60000, signal, sig => call(`models/${m}:generateContent`, sig, body)));
   }
 }
 async function translate(piece, models, signal, onText) {
@@ -174,7 +178,7 @@ async function translate(piece, models, signal, onText) {
       last = e;
       // Another model can help when one is missing, busy or over its limit.
       if (![404, 429].includes(e.status) && !(e.status >= 500)) throw e;
-      if (i < models.length - 1) await wait(1000, signal);
+      if (i < models.length - 1) { note = 'Trying another Google model'; await wait(1000, signal); }
     }
   }
   throw last;
@@ -199,12 +203,15 @@ function refresh() {
     s.textContent = `${p.name} (${p.when})`; t.textContent = p.text; d.append(s, t); return d;
   }));
 }
-function step(msg, done) { $('status').textContent = msg; $('bar').value = done; }
+let doing = '', since = 0;
+function tell() { $('status').textContent = `${note || doing} (${clock((Date.now() - since) / 1000)})`; }
+function step(msg, done) { doing = msg; $('bar').value = done; tell(); }
 
 async function run() {
   if (!key) { show('setup', true); $('key').focus(); $('setup').scrollIntoView({ block: 'center' }); return; }
   job = new AbortController(); const { signal } = job, name = label, texts = [], ready = [];
   fail(''); show('result', false); refresh();
+  note = ''; since = Date.now(); const ticking = setInterval(tell, 1000);
   // Show finished parts in order, plus what has arrived of the next one.
   const put = () => {
     let n = 0; while (ready[n]) n++;
@@ -235,7 +242,7 @@ async function run() {
     const worker = async () => {
       while (next < total) {
         const i = next++;
-        texts[i] = await one(i); ready[i] = true; count++; put(); if (count < total) progress();
+        texts[i] = await one(i); ready[i] = true; count++; note = ''; put(); if (count < total) progress();
       }
     };
     progress();
@@ -249,7 +256,7 @@ async function run() {
       fail((e instanceof ApiError ? e.message : `Something went wrong: ${e.message}`) + (some ? ' The text below is incomplete.' : ''));
       if (e.status === 401) show('setup', true);
     } else if (some) fail('Cancelled. The text below is incomplete.');
-  } finally { job = null; refresh(); }
+  } finally { clearInterval(ticking); job = null; refresh(); }
 }
 
 async function record() {
