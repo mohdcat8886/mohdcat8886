@@ -856,7 +856,7 @@ const TLESSONS=[
  {n:'Today\'s spelling words',why:'Type your spelling words. Good practice for both!',items:()=>{const w=[];for(let k=Math.max(1,S.day-1);k<=S.day;k++)w.push(...spellWords(k));return shuf([...new Set(w.map(x=>x.toLowerCase()).filter(x=>/^[a-z]+$/.test(x)))]).slice(0,10)}},
  {n:'Short sentences',why:'Use your thumb for the space bar. Type the full stop too!',items:()=>shuf(['the sun is hot.','i can run fast.','a cat sat on a mat.','we like to read.','the dog is big.','my bag is red.','fish swim in the sea.','i love maths.','the moon is bright.','birds can fly.']).slice(0,8)},
  {n:'Sentences from your story',why:'Type a real sentence, with capitals and commas.',caps:true,items:()=>(passage(S.day).p.join(' ').match(/[^.!?]+[.!?]/g)||[]).map(t=>t.trim().replace(/[“”"]/g,'').replace(/’/g,"'")).filter(t=>t.length<=60&&/^[A-Za-z0-9 ,.'!?;-]+$/.test(t)).slice(0,5)}];
-function typing(){const tb=(meta().games||{}).type||{},open=Math.min(TLESSONS.length-1,Object.keys(tb).filter(k=>tb[k].acc>=90).length);
+function typing(){keyHandler=null;const tb=(meta().games||{}).type||{},open=Math.min(TLESSONS.length-1,Object.keys(tb).filter(k=>tb[k].acc>=90).length);
  shell('Keyboard practice','blue',`<p class="q small">Learn to type with the right fingers. Get 90% right to unlock the next lesson.</p>
   <div class="tlist">${TLESSONS.map((L,k)=>`<button class="tles" data-l="${k}" ${k>open?'disabled':''}><b>${k+1}. ${esc(L.n)}</b><small>${tb[k]?`Best: ${tb[k].wpm} words a minute, ${tb[k].acc}% right`:k>open?'🔒 Locked':'Not tried yet'}</small></button>`).join('')}</div>
   <p class="note">Works with the iPad's on-screen keyboard or a real keyboard.</p>`);
@@ -864,7 +864,8 @@ function typing(){const tb=(meta().games||{}).type||{},open=Math.min(TLESSONS.le
 function typeLesson(L){const les=TLESSONS[L];let items=les.items();if(!items.length)items=TLESSONS[5].items();
  let i=0,pos=0,typed=0,errs=0,t0=0,missKeys={};
  shell('Keyboard: '+les.n,'blue',`<p class="tag">${esc(les.why)}</p><div class="tline" id="tline"></div><p class="fb" id="tfinger"></p>
-  <input id="kin" class="kin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type here" placeholder="Tap here, then type" enterkeyhint="next" inputmode="text">
+  <input id="kin" class="kin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type here" placeholder="Type on your keyboard" enterkeyhint="next" inputmode="none">
+  <p class="note" style="text-align:center">⌨️ Use a real keyboard (Bluetooth or a keyboard case). The iPad's pop-up keyboard is switched off here, so you learn on real keys.</p>
   <div class="kbd" id="kbd">${KROWS.map((r,ri)=>`<div class="krow" style="padding-left:${ri*18}px">${[...r].map(c=>`<span class="key f${FINGER[c]}" data-c="${c}">${c==='f'||c==='j'?c+'<i>_</i>':c}</span>`).join('')}</div>`).join('')}<div class="krow"><span class="key space fT" data-c=" ">space</span></div></div>`,`1 of ${items.length}`);
  const draw=()=>{const s=items[i];$('#tline').innerHTML=[...s].map((c,k)=>`<span class="${k<pos?'tdone':k===pos?'tcur':''}">${c===' '?'&nbsp;':esc(c)}</span>`).join('');
   const nc=s[pos],lc=(nc||'').toLowerCase();document.querySelectorAll('.key').forEach(k=>k.classList.toggle('next',k.dataset.c===lc));
@@ -884,14 +885,17 @@ function typeLesson(L){const les=TLESSONS[L];let items=les.items();if(!items.len
  /* The box shows the letters typed correctly on this line. We compare the box with what it showed before,
     so letters arrive however the iPad sends them (keys, predictive text, autocorrect, a real keyboard). */
  let shown='',wrong='';
- const sync=()=>{const k=$('#kin');if(!k)return;shown=items[i]?items[i].slice(0,pos)+wrong:'';if(k.value!==shown)k.value=shown};
+ const sync=()=>{const k=$('#kin');if(!k)return;shown=items[i]?items[i].slice(0,pos)+wrong:'';if(k.value!==shown)k.value=shown;try{k.setSelectionRange(shown.length,shown.length)}catch(e){}};
  const onType=()=>{if(!$('#kin'))return;const v=kin.value;let k=0;while(k<shown.length&&k<v.length&&shown[k]===v[k])k++;
   const add=v.slice(k);for(const ch of add){press(ch);if(!$('#kin'))return}sync()};
  kin.addEventListener('input',onType);
  kin.addEventListener('compositionend',onType);
+ kin.addEventListener('click',()=>{try{kin.setSelectionRange(kin.value.length,kin.value.length)}catch(e){}});
  kin.addEventListener('focus',()=>setTimeout(()=>{const t=$('#tline');if(t)t.scrollIntoView({block:'start',behavior:'smooth'})},350));
  /* The keyboard picture is only a guide: tapping it does not type. Tapping it opens the real keyboard. */
  $('#kbd').onclick=()=>kin.focus({preventScroll:true});
+ /* a real keyboard also works when the box is not selected */
+ keyHandler=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key.length===1){e.preventDefault();press(e.key);sync()}};
  kin.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Tab')e.preventDefault()});
  $('#tline').onclick=()=>kin.focus();draw();setTimeout(()=>kin.focus(),100)}
 
